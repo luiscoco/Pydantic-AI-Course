@@ -2,7 +2,12 @@
 prompt's infographic placed right under it. The original document is not changed.
 
 Run through build_illustrated_doc.ps1 (it first makes the smaller JPEG copies in docx_img/).
+
+Options: --first N --last M keep only the modules inside prompts N..M (the title and intro stay), and
+--out NAME writes to ROOT/NAME. Used to make files small enough for GitHub (under 50 MB), e.g.
+  --first 1 --last 125 --out "Learn Pydantic AI in 250 Prompts - Illustrated (Part 1).docx"
 """
+import argparse
 import re
 import struct
 import sys
@@ -56,6 +61,14 @@ def keep_with_next(p: str) -> str:
 
 
 def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--first", type=int, default=1)
+    ap.add_argument("--last", type=int, default=250)
+    ap.add_argument("--out", help="output file name in the project root")
+    args = ap.parse_args()
+    dst = ROOT / args.out if args.out else DST
+    partial = (args.first, args.last) != (1, 250)
+
     with zipfile.ZipFile(SRC) as z:
         parts = {name: z.read(name) for name in z.namelist()}
     doc = parts["word/document.xml"].decode("utf-8")
@@ -71,6 +84,7 @@ def main():
 
     rels = parts["word/_rels/document.xml.rels"].decode("utf-8")
     module_range, out, pos, added, missing = None, [], 0, 0, []
+    title_done = False
     for m in PARA.finditer(doc):
         p = m.group()
         text = "".join(TEXT.findall(p)).strip()
@@ -79,6 +93,13 @@ def main():
         mod = re.match(r"Module \d+: .+ \((\d+)–(\d+)\)$", text)
         if mod:
             module_range = (int(mod[1]), int(mod[2]))
+        in_part = module_range is None or (args.first <= module_range[0] and module_range[1] <= args.last)
+        if partial and not in_part and text:
+            continue  # a module outside this part: drop its heading, intro and prompts
+        if partial and not title_done and text:
+            title_done = True  # the first paragraph is the title: say which part this is
+            head, tag, tail = p.rpartition("</w:t>")
+            p = f"{head} — Prompts {args.first}–{args.last}{tag}{tail}"
         num = re.match(r"(\d{1,3})\.\s*\S", text)
         if not (num and module_range and module_range[0] <= int(num[1]) <= module_range[1]):
             out.append(p)
@@ -108,10 +129,10 @@ def main():
         ct = ct.replace('<Default Extension="xml"', '<Default Extension="jpg" ContentType="image/jpeg"/><Default Extension="xml"')
     parts["[Content_Types].xml"] = ct.encode("utf-8")
 
-    with zipfile.ZipFile(DST, "w", zipfile.ZIP_DEFLATED) as z:
+    with zipfile.ZipFile(dst, "w", zipfile.ZIP_DEFLATED) as z:
         for name, data in parts.items():
             z.writestr(name, data, compress_type=zipfile.ZIP_STORED if name.endswith(".jpg") else zipfile.ZIP_DEFLATED)
-    print(f"{added} pictures added -> {DST.name} ({DST.stat().st_size / 1e6:.1f} MB)")
+    print(f"{added} pictures added -> {dst.name} ({dst.stat().st_size / 1e6:.1f} MB)")
     if missing:
         print(f"no picture yet for {len(missing)} prompts: {missing[:15]}{'...' if len(missing) > 15 else ''}")
         sys.exit(1 if added == 0 else 0)

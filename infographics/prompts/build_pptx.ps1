@@ -1,11 +1,13 @@
 # Builds "Learn Pydantic AI in 250 Prompts - Infographics.pptx": one 16:9 slide per prompt, filled by its infographic.
 # Each module is a PowerPoint section; the prompt text is in the speaker notes.
 # Needs PowerPoint (COM) and the JPEG copies from build_illustrated_doc.ps1 (infographics\prompts\docx_img).
-# Usage:  pwsh -File infographics\prompts\build_pptx.ps1 [-First 1 -Last 250]
-param([int]$First = 1, [int]$Last = 250)
+# Usage:  pwsh -File infographics\prompts\build_pptx.ps1 [-First 1 -Last 250] [-Out "file name.pptx"]
+# For GitHub (files under 50 MB), build it in two parts, e.g.
+#   -First 1 -Last 125 -Out "Learn Pydantic AI in 250 Prompts - Infographics (Part 1).pptx"
+param([int]$First = 1, [int]$Last = 250, [string]$Out = 'Learn Pydantic AI in 250 Prompts - Infographics.pptx')
 $ErrorActionPreference = 'Stop'
 $root = Split-Path (Split-Path $PSScriptRoot)
-$out = Join-Path $root 'Learn Pydantic AI in 250 Prompts - Infographics.pptx'
+$out = Join-Path $root $Out
 $data = Get-Content (Join-Path $PSScriptRoot 'prompts.json') -Raw -Encoding utf8 | ConvertFrom-Json
 $content = @{}
 foreach ($f in Get-ChildItem (Join-Path $PSScriptRoot 'content') -Filter 'm*.json') {
