@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Prompt 93 Infographic</title>
+<link rel="stylesheet" href="../prompt.css">
+<script>
+// Scale the body so it fills the 16:9 canvas without overflowing (widening it as it shrinks).
+addEventListener('load', () => {
+  const main = document.querySelector('.main'), fit = document.querySelector('.fit');
+  const W = 1488, avail = main.clientHeight - 24;
+  let s = 1;
+  for (let i = 0; i < 8; i++) {
+    fit.style.width = (W / s) + 'px';
+    const next = Math.max(0.55, Math.min(1.18, avail / fit.offsetHeight));
+    if (Math.abs(next - s) < 0.003) break;
+    s = next;
+  }
+  fit.style.width = (W / s) + 'px';
+  while (fit.offsetHeight * s > avail && s > 0.55) { s -= 0.01; fit.style.width = (W / s) + 'px'; }
+  fit.style.transform = `scale(${s})`;
+  document.body.dataset.s = s.toFixed(3);
+  document.body.dataset.over = fit.offsetHeight * s > avail + 2 ? '1' : '0';
+});
+</script>
+</head><body><div class="page">
+<header class="hero">
+  <div>
+    <div class="kicker">Learn Pydantic AI in 250 Prompts · Module 4 · <b>Prompt 93</b></div>
+    <h1>Extract every item from a long text</h1>
+    <div class="hook">Use <code class="i">output_type=list[Person]</code> and tell the model to list <b>every</b> match. For very long texts, split into chunks and merge.</div>
+    <div class="badges"><span class="badge kind">Concept</span><span class="badge">Module 4 · Structured output</span></div>
+  </div>
+  <div class="ask"><div class="k"><span class="who">💬</span>Prompt #93 · send this to Claude</div>
+    <p>Teach me how to extract a list of many items from a long text, e.g. every person mentioned in an article.</p></div>
+</header>
+<div class="main"><div class="fit"><div class="cols two"><div class="col"><div class="blk"><div class="label"><div class="num">1</div><h2>Tips for complete lists</h2></div><div class="grid3"><div class="card"><div class="icon">📋</div><h3>Wrap in a list</h3><p><code class="i">list[Person]</code> returns zero, one or many.</p></div><div class="card"><div class="icon">🔎</div><h3>Say &quot;every&quot;</h3><p>&quot;List EVERY person, once each. Empty list if none.&quot;</p></div><div class="card"><div class="icon">✂️</div><h3>Chunk long texts</h3><p>Run per section, then merge and remove duplicates.</p></div></div></div><div class="takeaways"><h3>Key takeaways</h3><div class="tk"><code class="i">list[Model]</code> handles any number of items.</div><div class="tk">Allow an empty list so the model doesn&#x27;t invent.</div><div class="tk">Long input → chunks → merge in Python.</div><div class="tk">Deduplicate by a key such as the name.</div></div></div><div class="col"><div class="blk"><div class="label"><div class="num">2</div><h2>people.py</h2></div><div class="col" style="gap:12px"><pre class="code"><span class="kw">from</span> pathlib <span class="kw">import</span> <span class="ty">Path</span>
+<span class="kw">from</span> pydantic <span class="kw">import</span> <span class="ty">BaseModel</span>, <span class="ty">Field</span>
+<span class="kw">from</span> pydantic_ai <span class="kw">import</span> <span class="ty">Agent</span>
+
+<span class="kw">class</span> <span class="ty">Person</span>(<span class="ty">BaseModel</span>):
+    name: <span class="ty">str</span>
+    role: <span class="ty">str</span> = <span class="ty">Field</span>(description=<span class="st">&quot;job or role in the text&quot;</span>)
+
+agent = <span class="ty">Agent</span>(<span class="st">&quot;anthropic:claude-sonnet-5-5&quot;</span>,
+              output_type=<span class="ty">list</span>[<span class="ty">Person</span>],
+              instructions=<span class="st">&quot;List EVERY person, once each.&quot;</span>)
+text = <span class="ty">Path</span>(<span class="st">&quot;article.txt&quot;</span>).read_text(encoding=<span class="st">&quot;utf-8&quot;</span>)
+people = agent.run_sync(text).output
+print(len(people), <span class="st">&quot;people&quot;</span>)
+<span class="kw">for</span> p <span class="kw">in</span> people:
+    print(<span class="st">&quot;-&quot;</span>, p.name, <span class="st">&quot;|&quot;</span>, p.role)</pre><pre class="out"><span class="p">&gt;</span> python people.py
+3 people
+- Ada Lovelace | mathematician
+- Charles Babbage | inventor
+- Mary Somerville | science writer</pre></div></div></div></div></div></div>
+<div class="foot"><span class="try"><b>Try it:</b> run it on a news article and compare the count with your own reading.</span><span class="brand">Pydantic AI · The 250-Prompt Method</span></div>
+</div></body></html>

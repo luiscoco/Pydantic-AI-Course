@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Prompt 25 Infographic</title>
+<link rel="stylesheet" href="../prompt.css">
+<script>
+// Scale the body so it fills the 16:9 canvas without overflowing (widening it as it shrinks).
+addEventListener('load', () => {
+  const main = document.querySelector('.main'), fit = document.querySelector('.fit');
+  const W = 1488, avail = main.clientHeight - 24;
+  let s = 1;
+  for (let i = 0; i < 8; i++) {
+    fit.style.width = (W / s) + 'px';
+    const next = Math.max(0.55, Math.min(1.18, avail / fit.offsetHeight));
+    if (Math.abs(next - s) < 0.003) break;
+    s = next;
+  }
+  fit.style.width = (W / s) + 'px';
+  while (fit.offsetHeight * s > avail && s > 0.55) { s -= 0.01; fit.style.width = (W / s) + 'px'; }
+  fit.style.transform = `scale(${s})`;
+  document.body.dataset.s = s.toFixed(3);
+  document.body.dataset.over = fit.offsetHeight * s > avail + 2 ? '1' : '0';
+});
+</script>
+</head><body><div class="page">
+<header class="hero">
+  <div>
+    <div class="kicker">Learn Pydantic AI in 250 Prompts · Module 1 · <b>Prompt 25</b></div>
+    <h1>Module 1 review quiz</h1>
+    <div class="hook">Ten questions on <b>type hints</b> and <b>Pydantic</b>. Answer without running code, then let Claude explain every mistake.</div>
+    <div class="badges"><span class="badge kind">Review</span><span class="badge">Module 1 · Python and Pydantic foundations</span></div>
+  </div>
+  <div class="ask"><div class="k"><span class="who">💬</span>Prompt #25 · send this to Claude</div>
+    <p>Module 1 review: quiz me with 10 questions on type hints and Pydantic, then explain my mistakes.</p></div>
+</header>
+<div class="main"><div class="fit"><div class="cols two"><div class="col"><div class="blk"><div class="label"><div class="num">1</div><h2>What the quiz covers</h2></div><table class="t"><tr><th>Topic</th><th>Sample question</th></tr><tr><td>Type hints</td><td>What does <code class="i">-&gt; str | None</code> promise?</td></tr><tr><td>Required vs optional</td><td>Is <code class="i">x: int | None</code> required?</td></tr><tr><td>Coercion</td><td>Does <code class="i">&quot;42&quot;</code> pass for <code class="i">int</code>? In strict mode?</td></tr><tr><td>Field()</td><td>Difference between <code class="i">gt=0</code> and <code class="i">ge=0</code>?</td></tr><tr><td>Validators</td><td>What must a <code class="i">@model_validator</code> return?</td></tr><tr><td>Schema &amp; JSON</td><td>Which method turns a JSON string into a model?</td></tr></table></div><div class="takeaways"><h3>Key takeaways</h3><div class="tk">Answer first, then check: guessing is learning.</div><div class="tk">Ask &quot;why?&quot; for every wrong answer.</div><div class="tk">Revisit the prompt that covers each mistake.</div><div class="tk">Aim for 8/10 before Module 2.</div></div></div><div class="col"><div class="blk"><div class="label"><div class="num">2</div><h2>Sample question: what does this print?</h2></div><div class="col" style="gap:12px"><pre class="code"><span class="kw">from</span> pydantic <span class="kw">import</span> <span class="ty">BaseModel</span>
+
+<span class="kw">class</span> M(<span class="ty">BaseModel</span>):
+    n: <span class="ty">int</span>
+    tag: <span class="ty">str</span> | <span class="kw">None</span> = <span class="kw">None</span>
+
+print(M(n=<span class="st">&quot;7&quot;</span>))</pre><pre class="out"><span class="p">&gt;</span> python quiz.py
+n=7 tag=None</pre></div></div></div></div></div></div>
+<div class="foot"><span class="try"><b>Try it:</b> ask Claude for 5 extra questions only on the topics you missed.</span><span class="brand">Pydantic AI · The 250-Prompt Method</span></div>
+</div></body></html>

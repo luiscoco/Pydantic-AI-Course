@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Prompt 247 Infographic</title>
+<link rel="stylesheet" href="../prompt.css">
+<script>
+// Scale the body so it fills the 16:9 canvas without overflowing (widening it as it shrinks).
+addEventListener('load', () => {
+  const main = document.querySelector('.main'), fit = document.querySelector('.fit');
+  const W = 1488, avail = main.clientHeight - 24;
+  let s = 1;
+  for (let i = 0; i < 8; i++) {
+    fit.style.width = (W / s) + 'px';
+    const next = Math.max(0.55, Math.min(1.18, avail / fit.offsetHeight));
+    if (Math.abs(next - s) < 0.003) break;
+    s = next;
+  }
+  fit.style.width = (W / s) + 'px';
+  while (fit.offsetHeight * s > avail && s > 0.55) { s -= 0.01; fit.style.width = (W / s) + 'px'; }
+  fit.style.transform = `scale(${s})`;
+  document.body.dataset.s = s.toFixed(3);
+  document.body.dataset.over = fit.offsetHeight * s > avail + 2 ? '1' : '0';
+});
+</script>
+</head><body><div class="page">
+<header class="hero">
+  <div>
+    <div class="kicker">Learn Pydantic AI in 250 Prompts · Module 10 · <b>Prompt 247</b></div>
+    <h1>Capstone 3: personal finance helper</h1>
+    <div class="hook">Read a <b>CSV of transactions</b>, let an agent <b>categorise</b> them into a fixed set, and answer questions with <b>pandas-free Python tools</b>. Then test it offline.</div>
+    <div class="badges"><span class="badge kind">Mini-project</span><span class="badge">Module 10 · Multi-agent apps, MCP and capstone projects</span></div>
+  </div>
+  <div class="ask"><div class="k"><span class="who">💬</span>Prompt #247 · send this to Claude</div>
+    <p>Capstone 3: a personal finance helper that reads a CSV of transactions, categorises them and answers questions, with tests.</p></div>
+</header>
+<div class="main"><div class="fit"><div class="cols two"><div class="col"><div class="blk"><div class="label"><div class="num">1</div><h2>Build it in four steps</h2></div><div class="steps n4"><div class="step"><div class="sn">1</div><h3>Load</h3><p><code class="i">csv.DictReader</code> → a list of <code class="i">Transaction</code> models.</p></div><div class="step"><div class="sn">2</div><h3>Categorise</h3><p><code class="i">output_type=list[Kind]</code>, where <code class="i">Kind</code> is a <code class="i">Literal</code> of 6 labels.</p></div><div class="step"><div class="sn">3</div><h3>Answer</h3><p>Tools like <code class="i">total_by_category(month)</code> do the maths, not the model.</p></div><div class="step"><div class="sn">4</div><h3>Test</h3><p>Tools tested directly; agent runs with <code class="i">TestModel</code>.</p></div></div></div><div class="takeaways"><h3>Key takeaways</h3><div class="tk">Pydantic validates every CSV row.</div><div class="tk">A <code class="i">Literal</code> keeps categories consistent.</div><div class="tk">Numbers come from tools, words from the model.</div></div></div><div class="col"><div class="blk"><div class="label"><div class="num">2</div><h2>In code</h2></div><div class="col" style="gap:12px"><pre class="code"><span class="kw">class</span> <span class="ty">Transaction</span>(<span class="ty">BaseModel</span>):
+    day: date
+    description: <span class="ty">str</span>
+    amount: <span class="ty">float</span>
+
+<span class="ty">Kind</span> = <span class="ty">Literal</span>[<span class="st">&quot;food&quot;</span>, <span class="st">&quot;rent&quot;</span>, <span class="st">&quot;transport&quot;</span>, <span class="st">&quot;fun&quot;</span>, <span class="st">&quot;bills&quot;</span>, <span class="st">&quot;other&quot;</span>]
+helper = <span class="ty">Agent</span>(<span class="st">&quot;anthropic:claude-sonnet-5-5&quot;</span>, deps_type=<span class="ty">list</span>[<span class="ty">Transaction</span>])
+
+<span class="fn">@helper.tool</span>
+<span class="kw">def</span> total_by_category(ctx: <span class="ty">RunContext</span>[<span class="ty">list</span>[<span class="ty">Transaction</span>]], month: <span class="ty">int</span>) -&gt; <span class="ty">dict</span>:
+    <span class="st">&quot;&quot;&quot;Sum of spending per category for a month (1-12).&quot;&quot;&quot;</span>
+    ...
+
+<span class="kw">def</span> test_helper_runs(txs):
+    <span class="kw">with</span> helper.override(model=<span class="ty">TestModel</span>()):
+        <span class="kw">assert</span> helper.run_sync(<span class="st">&quot;Food spend in May?&quot;</span>, deps=txs).output</pre></div></div><div class="callout tip"><div class="ct">Let Python do the maths</div>Models are bad at adding up long lists. Tools compute totals; the agent explains them.</div></div></div></div></div>
+<div class="foot"><span class="try"><b>Try it:</b> add a test that a malformed CSV row raises a clear error.</span><span class="brand">Pydantic AI · The 250-Prompt Method</span></div>
+</div></body></html>

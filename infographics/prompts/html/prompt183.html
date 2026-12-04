@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Prompt 183 Infographic</title>
+<link rel="stylesheet" href="../prompt.css">
+<script>
+// Scale the body so it fills the 16:9 canvas without overflowing (widening it as it shrinks).
+addEventListener('load', () => {
+  const main = document.querySelector('.main'), fit = document.querySelector('.fit');
+  const W = 1488, avail = main.clientHeight - 24;
+  let s = 1;
+  for (let i = 0; i < 8; i++) {
+    fit.style.width = (W / s) + 'px';
+    const next = Math.max(0.55, Math.min(1.18, avail / fit.offsetHeight));
+    if (Math.abs(next - s) < 0.003) break;
+    s = next;
+  }
+  fit.style.width = (W / s) + 'px';
+  while (fit.offsetHeight * s > avail && s > 0.55) { s -= 0.01; fit.style.width = (W / s) + 'px'; }
+  fit.style.transform = `scale(${s})`;
+  document.body.dataset.s = s.toFixed(3);
+  document.body.dataset.over = fit.offsetHeight * s > avail + 2 ? '1' : '0';
+});
+</script>
+</head><body><div class="page">
+<header class="hero">
+  <div>
+    <div class="kicker">Learn Pydantic AI in 250 Prompts · Module 8 · <b>Prompt 183</b></div>
+    <h1>Step through a run with agent.iter()</h1>
+    <div class="hook"><code class="i">agent.iter()</code> lets you walk the agent&#x27;s loop <b>one node at a time</b>: see each request, each reply, and the end.</div>
+    <div class="badges"><span class="badge kind">Concept</span><span class="badge">Module 8 · Async, streaming, validation and retries</span></div>
+  </div>
+  <div class="ask"><div class="k"><span class="who">💬</span>Prompt #183 · send this to Claude</div>
+    <p>Show me agent.iter() to step through each node of a run and inspect it.</p></div>
+</header>
+<div class="main"><div class="fit"><div class="cols two"><div class="col"><div class="blk"><div class="label"><div class="num">1</div><h2>The nodes of a run with one tool call</h2></div><div class="flow"><div class="fbox c-slate"><div class="k">Start</div><div class="v">UserPromptNode</div><p>builds the first request</p></div><div class="sep">→</div><div class="fbox c-blue"><div class="k">Ask</div><div class="v">ModelRequestNode</div><p>sends it to the model</p></div><div class="sep">→</div><div class="fbox c-purple"><div class="k">Act</div><div class="v">CallToolsNode</div><p>runs tools → loops back</p></div><div class="sep">→</div><div class="fbox c-teal"><div class="k">Finish</div><div class="v">End</div><p>holds the final output</p></div></div></div><div class="takeaways"><h3>Key takeaways</h3><div class="tk"><code class="i">iter()</code> exposes the agent loop node by node.</div><div class="tk">Use <code class="i">Agent.is_..._node()</code> helpers to branch.</div><div class="tk"><code class="i">run.result</code> and <code class="i">run.usage</code> after the loop.</div><div class="tk">Good for debugging and custom control.</div></div></div><div class="col"><div class="blk"><div class="label"><div class="num">2</div><h2>iter.py  (agent with a weather tool)</h2></div><div class="col" style="gap:12px"><pre class="code"><span class="kw">async</span> <span class="kw">def</span> main():
+    <span class="kw">async</span> <span class="kw">with</span> agent.iter(<span class="st">&quot;Rome weather?&quot;</span>) <span class="kw">as</span> run:
+        <span class="kw">async</span> <span class="kw">for</span> node <span class="kw">in</span> run:
+            <span class="kw">if</span> <span class="ty">Agent</span>.is_model_request_node(node):
+                print(<span class="st">&quot;-&gt; asking the model&quot;</span>)
+            <span class="kw">elif</span> <span class="ty">Agent</span>.is_call_tools_node(node):
+                parts = node.model_response.parts
+                print(<span class="st">&quot;&lt;-&quot;</span>, [type(p).__name__ <span class="kw">for</span> p <span class="kw">in</span> parts])
+            <span class="kw">elif</span> <span class="ty">Agent</span>.is_end_node(node):
+                print(<span class="st">&quot;done:&quot;</span>, node.data.output)
+    print(run.usage)</pre><pre class="out"><span class="p">&gt;</span> python iter.py
+-&gt; asking the model
+&lt;- [&#x27;ToolCallPart&#x27;]
+-&gt; asking the model
+&lt;- [&#x27;TextPart&#x27;]
+done: It&#x27;s sunny and 22°C in Rome.
+RunUsage(input_tokens=212,
+  output_tokens=31, requests=2)</pre></div></div></div></div></div></div>
+<div class="foot"><span class="try"><b>Try it:</b> stop the loop with <code class="i">break</code> after the first tool call and inspect <code class="i">run.all_messages()</code>.</span><span class="brand">Pydantic AI · The 250-Prompt Method</span></div>
+</div></body></html>

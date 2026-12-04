@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Prompt 153 Infographic</title>
+<link rel="stylesheet" href="../prompt.css">
+<script>
+// Scale the body so it fills the 16:9 canvas without overflowing (widening it as it shrinks).
+addEventListener('load', () => {
+  const main = document.querySelector('.main'), fit = document.querySelector('.fit');
+  const W = 1488, avail = main.clientHeight - 24;
+  let s = 1;
+  for (let i = 0; i < 8; i++) {
+    fit.style.width = (W / s) + 'px';
+    const next = Math.max(0.55, Math.min(1.18, avail / fit.offsetHeight));
+    if (Math.abs(next - s) < 0.003) break;
+    s = next;
+  }
+  fit.style.width = (W / s) + 'px';
+  while (fit.offsetHeight * s > avail && s > 0.55) { s -= 0.01; fit.style.width = (W / s) + 'px'; }
+  fit.style.transform = `scale(${s})`;
+  document.body.dataset.s = s.toFixed(3);
+  document.body.dataset.over = fit.offsetHeight * s > avail + 2 ? '1' : '0';
+});
+</script>
+</head><body><div class="page">
+<header class="hero">
+  <div>
+    <div class="kicker">Learn Pydantic AI in 250 Prompts · Module 7 · <b>Prompt 153</b></div>
+    <h1>Messages and their parts</h1>
+    <div class="hook">History is a list of <b>messages</b>. A <code class="i">ModelRequest</code> goes <b>to</b> the model, a <code class="i">ModelResponse</code> comes <b>back</b>, and each one is made of <b>parts</b>.</div>
+    <div class="badges"><span class="badge kind">Concept</span><span class="badge">Module 7 · Conversations and message history</span></div>
+  </div>
+  <div class="ask"><div class="k"><span class="who">💬</span>Prompt #153 · send this to Claude</div>
+    <p>Explain the message types: ModelRequest, ModelResponse and parts like UserPromptPart, TextPart, ToolCallPart.</p></div>
+</header>
+<div class="main"><div class="fit"><div class="cols two"><div class="col"><div class="blk"><div class="label"><div class="num">1</div><h2>The parts you will meet most</h2></div><table class="t"><tr><th>Part</th><th>Lives in</th><th>Holds</th></tr><tr><td><code class="i">UserPromptPart</code></td><td>ModelRequest</td><td>what the user typed (text, images…)</td></tr><tr><td><code class="i">SystemPromptPart</code></td><td>ModelRequest</td><td>a <code class="i">system_prompt</code> text</td></tr><tr><td><code class="i">ToolReturnPart</code></td><td>ModelRequest</td><td>a tool&#x27;s result (or its retry error)</td></tr><tr><td><code class="i">TextPart</code></td><td>ModelResponse</td><td>the model&#x27;s written answer</td></tr><tr><td><code class="i">ToolCallPart</code></td><td>ModelResponse</td><td>tool name + args the model wants to call</td></tr></table></div><div class="takeaways"><h3>Key takeaways</h3><div class="tk">Request = to the model; Response = from it.</div><div class="tk">A tool call takes a Response + a Request.</div><div class="tk"><code class="i">instructions</code> sit on <code class="i">ModelRequest.instructions</code>.</div><div class="tk">Import them from <code class="i">pydantic_ai.messages</code>.</div></div></div><div class="col"><div class="blk"><div class="label"><div class="num">2</div><h2>parts.py  (agent has a weather tool)</h2></div><div class="col" style="gap:12px"><pre class="code">result = agent.run_sync(<span class="st">&quot;Weather in Rome?&quot;</span>)
+
+<span class="kw">for</span> msg <span class="kw">in</span> result.all_messages():
+    print(type(msg).__name__)
+    <span class="kw">for</span> part <span class="kw">in</span> msg.parts:
+        print(<span class="st">&quot;   &quot;</span>, type(part).__name__)</pre><pre class="out"><span class="p">&gt;</span> python parts.py
+ModelRequest
+    UserPromptPart
+ModelResponse
+    ToolCallPart
+ModelRequest
+    ToolReturnPart
+ModelResponse
+    TextPart</pre></div></div></div></div></div></div>
+<div class="foot"><span class="try"><b>Try it:</b> print <code class="i">result.all_messages()</code> with no tools, then add one tool and count the new messages.</span><span class="brand">Pydantic AI · The 250-Prompt Method</span></div>
+</div></body></html>

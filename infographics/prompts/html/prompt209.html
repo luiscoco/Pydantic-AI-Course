@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Prompt 209 Infographic</title>
+<link rel="stylesheet" href="../prompt.css">
+<script>
+// Scale the body so it fills the 16:9 canvas without overflowing (widening it as it shrinks).
+addEventListener('load', () => {
+  const main = document.querySelector('.main'), fit = document.querySelector('.fit');
+  const W = 1488, avail = main.clientHeight - 24;
+  let s = 1;
+  for (let i = 0; i < 8; i++) {
+    fit.style.width = (W / s) + 'px';
+    const next = Math.max(0.55, Math.min(1.18, avail / fit.offsetHeight));
+    if (Math.abs(next - s) < 0.003) break;
+    s = next;
+  }
+  fit.style.width = (W / s) + 'px';
+  while (fit.offsetHeight * s > avail && s > 0.55) { s -= 0.01; fit.style.width = (W / s) + 'px'; }
+  fit.style.transform = `scale(${s})`;
+  document.body.dataset.s = s.toFixed(3);
+  document.body.dataset.over = fit.offsetHeight * s > avail + 2 ? '1' : '0';
+});
+</script>
+</head><body><div class="page">
+<header class="hero">
+  <div>
+    <div class="kicker">Learn Pydantic AI in 250 Prompts · Module 9 · <b>Prompt 209</b></div>
+    <h1>Test tools as plain functions</h1>
+    <div class="hook">A tool is <b>just a Python function</b>. Call it directly in a test, with no agent and no model, to check its logic quickly.</div>
+    <div class="badges"><span class="badge kind">Concept</span><span class="badge">Module 9 · Testing, evals and observability</span><span class="badge free">No API key needed</span></div>
+  </div>
+  <div class="ask"><div class="k"><span class="who">💬</span>Prompt #209 · send this to Claude</div>
+    <p>Teach me how to test tools as plain functions, separately from the agent.</p></div>
+</header>
+<div class="main"><div class="fit"><div class="cols two"><div class="col"><div class="blk"><div class="label"><div class="num">1</div><h2>Two kinds of tool test</h2></div><div class="compare neutral"><div class="col left"><h3>Direct call (most tests)</h3><ul><li>call <code class="i">convert(10, &#x27;EUR&#x27;)</code> yourself</li><li>test edge cases: zero, bad input</li><li>milliseconds, no model at all</li></ul></div><div class="col right"><h3>Through the agent (a few)</h3><ul><li>check the tool is <b>registered</b></li><li>check the args schema is right</li><li>use TestModel or FunctionModel</li></ul></div></div></div><div class="takeaways"><h3>Key takeaways</h3><div class="tk"><code class="i">@agent.tool_plain</code> returns your function unchanged.</div><div class="tk">Test logic directly; test wiring through the agent.</div><div class="tk"><code class="i">pytest.raises(ModelRetry)</code> checks retry paths.</div></div></div><div class="col"><div class="blk"><div class="label"><div class="num">2</div><h2>In code</h2></div><div class="col" style="gap:12px"><pre class="code"><span class="kw">import</span> pytest
+<span class="kw">from</span> pydantic_ai <span class="kw">import</span> <span class="ty">ModelRetry</span>
+<span class="kw">from</span> money_app <span class="kw">import</span> convert   <span class="cm"># the decorated tool</span>
+
+<span class="kw">def</span> test_convert_eur():
+    <span class="kw">assert</span> convert(10, <span class="st">&quot;EUR&quot;</span>) == 9.2
+
+<span class="kw">def</span> test_unknown_currency_asks_retry():
+    <span class="kw">with</span> pytest.raises(<span class="ty">ModelRetry</span>):
+        convert(10, <span class="st">&quot;XYZ&quot;</span>)</pre></div></div><div class="callout tip"><div class="ct">Tools with RunContext</div>If the tool takes <code class="i">ctx</code>, keep the logic in a helper that takes plain values (e.g. <code class="i">deps</code>), and test the helper.</div></div></div></div></div>
+<div class="foot"><span class="try"><b>Try it:</b> move your tool&#x27;s logic into a helper and write three direct tests for it.</span><span class="brand">Pydantic AI · The 250-Prompt Method</span></div>
+</div></body></html>

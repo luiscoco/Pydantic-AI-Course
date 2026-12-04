@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Prompt 176 Infographic</title>
+<link rel="stylesheet" href="../prompt.css">
+<script>
+// Scale the body so it fills the 16:9 canvas without overflowing (widening it as it shrinks).
+addEventListener('load', () => {
+  const main = document.querySelector('.main'), fit = document.querySelector('.fit');
+  const W = 1488, avail = main.clientHeight - 24;
+  let s = 1;
+  for (let i = 0; i < 8; i++) {
+    fit.style.width = (W / s) + 'px';
+    const next = Math.max(0.55, Math.min(1.18, avail / fit.offsetHeight));
+    if (Math.abs(next - s) < 0.003) break;
+    s = next;
+  }
+  fit.style.width = (W / s) + 'px';
+  while (fit.offsetHeight * s > avail && s > 0.55) { s -= 0.01; fit.style.width = (W / s) + 'px'; }
+  fit.style.transform = `scale(${s})`;
+  document.body.dataset.s = s.toFixed(3);
+  document.body.dataset.over = fit.offsetHeight * s > avail + 2 ? '1' : '0';
+});
+</script>
+</head><body><div class="page">
+<header class="hero">
+  <div>
+    <div class="kicker">Learn Pydantic AI in 250 Prompts · Module 8 · <b>Prompt 176</b></div>
+    <h1>Async agents: await agent.run()</h1>
+    <div class="hook"><code class="i">run_sync()</code> blocks while it waits for the model. <code class="i">await agent.run()</code> <b>pauses only this task</b>, so the program can serve other users meanwhile.</div>
+    <div class="badges"><span class="badge kind">Concept</span><span class="badge">Module 8 · Async, streaming, validation and retries</span></div>
+  </div>
+  <div class="ask"><div class="k"><span class="who">💬</span>Prompt #176 · send this to Claude</div>
+    <p>Rewrite my first agent with await agent.run() inside asyncio.run() and explain why async matters for web apps.</p></div>
+</header>
+<div class="main"><div class="fit"><div class="cols two"><div class="col"><div class="blk"><div class="label"><div class="num">1</div><h2>Waiting 2 seconds for the model</h2></div><div class="compare"><div class="col left"><h3><code class="i">run_sync()</code> in a web app</h3><ul><li>the worker just waits</li><li>other requests queue up</li><li>fine for scripts and notebooks</li></ul></div><div class="col right"><h3><code class="i">await agent.run()</code></h3><ul><li>the event loop keeps working</li><li>hundreds of chats at once</li><li>what FastAPI expects</li></ul></div></div></div><div class="takeaways"><h3>Key takeaways</h3><div class="tk"><code class="i">await agent.run()</code> inside an <code class="i">async def</code>.</div><div class="tk"><code class="i">asyncio.run(main())</code> starts the event loop.</div><div class="tk">Same result object as <code class="i">run_sync()</code>.</div><div class="tk">Web servers need async to scale.</div></div></div><div class="col"><div class="blk"><div class="label"><div class="num">2</div><h2>async_agent.py</h2></div><div class="col" style="gap:12px"><pre class="code"><span class="kw">import</span> asyncio
+<span class="kw">from</span> pydantic_ai <span class="kw">import</span> <span class="ty">Agent</span>
+
+agent = <span class="ty">Agent</span>(<span class="st">&quot;anthropic:claude-haiku-5-5&quot;</span>)
+
+<span class="kw">async</span> <span class="kw">def</span> main():
+    result = <span class="kw">await</span> agent.run(<span class="st">&quot;What is asyncio in one line?&quot;</span>)
+    print(result.output)
+
+asyncio.run(main())</pre><pre class="out"><span class="p">&gt;</span> python async_agent.py
+Python&#x27;s library for running many
+waiting tasks concurrently.</pre></div></div><div class="callout idea"><div class="ct">Think of a waiter</div>A sync waiter stands at one table until the kitchen is done. An async waiter takes other orders while the food cooks. Model calls are mostly *waiting*.</div></div></div></div></div>
+<div class="foot"><span class="try"><b>Try it:</b> time <code class="i">run_sync()</code> vs <code class="i">await run()</code> for one call: same speed, the win comes with many.</span><span class="brand">Pydantic AI · The 250-Prompt Method</span></div>
+</div></body></html>

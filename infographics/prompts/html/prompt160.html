@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Prompt 160 Infographic</title>
+<link rel="stylesheet" href="../prompt.css">
+<script>
+// Scale the body so it fills the 16:9 canvas without overflowing (widening it as it shrinks).
+addEventListener('load', () => {
+  const main = document.querySelector('.main'), fit = document.querySelector('.fit');
+  const W = 1488, avail = main.clientHeight - 24;
+  let s = 1;
+  for (let i = 0; i < 8; i++) {
+    fit.style.width = (W / s) + 'px';
+    const next = Math.max(0.55, Math.min(1.18, avail / fit.offsetHeight));
+    if (Math.abs(next - s) < 0.003) break;
+    s = next;
+  }
+  fit.style.width = (W / s) + 'px';
+  while (fit.offsetHeight * s > avail && s > 0.55) { s -= 0.01; fit.style.width = (W / s) + 'px'; }
+  fit.style.transform = `scale(${s})`;
+  document.body.dataset.s = s.toFixed(3);
+  document.body.dataset.over = fit.offsetHeight * s > avail + 2 ? '1' : '0';
+});
+</script>
+</head><body><div class="page">
+<header class="hero">
+  <div>
+    <div class="kicker">Learn Pydantic AI in 250 Prompts · Module 7 · <b>Prompt 160</b></div>
+    <h1>Exercise: a /history command</h1>
+    <div class="hook">Walk the message list and print only the <b>user prompts</b> and <b>text answers</b>, skipping tool calls and other parts.</div>
+    <div class="badges"><span class="badge kind">Exercise</span><span class="badge">Module 7 · Conversations and message history</span></div>
+  </div>
+  <div class="ask"><div class="k"><span class="who">💬</span>Prompt #160 · send this to Claude</div>
+    <p>Exercise: add a &quot;/history&quot; command to my chat loop that prints the conversation so far.</p></div>
+</header>
+<div class="main"><div class="fit"><div class="cols two"><div class="col"><div class="blk"><div class="label"><div class="num">1</div><h2>Your plan</h2></div><div class="steps n4"><div class="step"><div class="sn">1</div><h3>Catch the command</h3><p>If input is <code class="i">/history</code>, don&#x27;t call the model.</p></div><div class="step"><div class="sn">2</div><h3>Loop messages</h3><p><code class="i">for msg in history</code> → <code class="i">for part in msg.parts</code>.</p></div><div class="step"><div class="sn">3</div><h3>Filter by type</h3><p><code class="i">UserPromptPart</code> → you, <code class="i">TextPart</code> → bot.</p></div><div class="step"><div class="sn">4</div><h3>Continue</h3><p><code class="i">continue</code> back to the prompt.</p></div></div></div><div class="takeaways"><h3>Key takeaways</h3><div class="tk">Use <code class="i">isinstance</code> to pick the parts you want.</div><div class="tk">Tool calls and returns are skipped on purpose.</div><div class="tk">Commands are handled <b>before</b> the model call.</div><div class="tk">No tokens are spent to show history.</div></div></div><div class="col"><div class="blk"><div class="label"><div class="num">2</div><h2>add to chat.py</h2></div><div class="col" style="gap:12px"><pre class="code"><span class="kw">from</span> pydantic_ai.messages <span class="kw">import</span> <span class="ty">UserPromptPart</span>, <span class="ty">TextPart</span>
+
+<span class="kw">def</span> show_history(history):
+    <span class="kw">for</span> msg <span class="kw">in</span> history:
+        <span class="kw">for</span> part <span class="kw">in</span> msg.parts:
+            <span class="kw">if</span> isinstance(part, <span class="ty">UserPromptPart</span>):
+                print(<span class="st">&quot;  you:&quot;</span>, part.content)
+            <span class="kw">elif</span> isinstance(part, <span class="ty">TextPart</span>):
+                print(<span class="st">&quot;  bot:&quot;</span>, part.content)
+
+<span class="cm"># inside the chat loop, before calling the agent:</span>
+<span class="kw">if</span> text == <span class="st">&quot;/history&quot;</span>:
+    show_history(history)
+    <span class="kw">continue</span></pre><pre class="out">you&gt; /history
+  you: Hi, I&#x27;m Ana.
+  bot: Nice to meet you, Ana!
+  you: What&#x27;s 12 x 3?
+  bot: 36.</pre></div></div></div></div></div></div>
+<div class="foot"><span class="try"><b>Try it:</b> add <code class="i">/clear</code> that sets <code class="i">history = []</code> and prints &quot;history cleared&quot;.</span><span class="brand">Pydantic AI · The 250-Prompt Method</span></div>
+</div></body></html>

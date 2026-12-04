@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Prompt 138 Infographic</title>
+<link rel="stylesheet" href="../prompt.css">
+<script>
+// Scale the body so it fills the 16:9 canvas without overflowing (widening it as it shrinks).
+addEventListener('load', () => {
+  const main = document.querySelector('.main'), fit = document.querySelector('.fit');
+  const W = 1488, avail = main.clientHeight - 24;
+  let s = 1;
+  for (let i = 0; i < 8; i++) {
+    fit.style.width = (W / s) + 'px';
+    const next = Math.max(0.55, Math.min(1.18, avail / fit.offsetHeight));
+    if (Math.abs(next - s) < 0.003) break;
+    s = next;
+  }
+  fit.style.width = (W / s) + 'px';
+  while (fit.offsetHeight * s > avail && s > 0.55) { s -= 0.01; fit.style.width = (W / s) + 'px'; }
+  fit.style.transform = `scale(${s})`;
+  document.body.dataset.s = s.toFixed(3);
+  document.body.dataset.over = fit.offsetHeight * s > avail + 2 ? '1' : '0';
+});
+</script>
+</head><body><div class="page">
+<header class="hero">
+  <div>
+    <div class="kicker">Learn Pydantic AI in 250 Prompts · Module 6 · <b>Prompt 138</b></div>
+    <h1>Using ctx.retry and ctx.usage in a tool</h1>
+    <div class="hook">A tool can <b>adapt</b>: give hints on early retries, give up gracefully on the last one, and stop when the run has used too many requests.</div>
+    <div class="badges"><span class="badge kind">Concept</span><span class="badge">Module 6 · Dependencies and RunContext</span></div>
+  </div>
+  <div class="ask"><div class="k"><span class="who">💬</span>Prompt #138 · send this to Claude</div>
+    <p>Show me how to use ctx.retry and ctx.usage inside a tool to change behaviour.</p></div>
+</header>
+<div class="main"><div class="fit"><div class="cols two"><div class="col"><div class="blk"><div class="label"><div class="num">1</div><h2>One tool, three behaviours</h2></div><div class="flow"><div class="fbox c-slate"><div class="k">ctx.retry == 0</div><div class="v">strict search</div><p>no hits → <code class="i">ModelRetry</code> with a hint</p></div><div class="sep">→</div><div class="fbox c-blue"><div class="k">ctx.retry == 1</div><div class="v">fuzzy search</div><p>try a looser match</p></div><div class="sep">→</div><div class="fbox c-purple"><div class="k">last retry</div><div class="v">give up nicely</div><p>return &quot;nothing found&quot;</p></div><div class="sep">→</div><div class="fbox c-teal"><div class="k">ctx.usage</div><div class="v">requests ≥ 8</div><p>&quot;budget used, answer now&quot;</p></div></div></div><div class="takeaways"><h3>Key takeaways</h3><div class="tk"><code class="i">ctx.retry</code> counts this tool&#x27;s retries (starts at 0).</div><div class="tk"><code class="i">ctx.max_retries</code> is the limit you set.</div><div class="tk"><code class="i">ctx.usage.requests</code> = model calls so far.</div><div class="tk">Return a message instead of failing at the end.</div></div></div><div class="col"><div class="blk"><div class="label"><div class="num">2</div><h2>adaptive_search.py</h2></div><div class="col" style="gap:12px"><pre class="code"><span class="kw">from</span> pydantic_ai <span class="kw">import</span> <span class="ty">Agent</span>, <span class="ty">ModelRetry</span>, <span class="ty">RunContext</span>
+
+CATALOG = [<span class="st">&quot;Red shoes&quot;</span>, <span class="st">&quot;Blue jacket&quot;</span>, <span class="st">&quot;Red hat&quot;</span>]
+agent = <span class="ty">Agent</span>(<span class="st">&quot;anthropic:claude-haiku-5-5&quot;</span>)
+
+<span class="fn">@agent.tool</span>(retries=2)
+<span class="kw">def</span> search(ctx: <span class="ty">RunContext</span>[<span class="kw">None</span>], query: <span class="ty">str</span>) -&gt; <span class="ty">list</span>[<span class="ty">str</span>]:
+    <span class="st">&quot;&quot;&quot;Search the catalog by keyword.&quot;&quot;&quot;</span>
+    <span class="kw">if</span> ctx.usage.requests &gt;= 8:
+        <span class="kw">return</span> [<span class="st">&quot;Search budget used up. Answer with what you have.&quot;</span>]
+    hits = [p <span class="kw">for</span> p <span class="kw">in</span> CATALOG <span class="kw">if</span> query.lower() <span class="kw">in</span> p.lower()]
+    <span class="kw">if</span> hits:
+        <span class="kw">return</span> hits
+    <span class="kw">if</span> ctx.retry &lt; ctx.max_retries:
+        <span class="kw">raise</span> <span class="ty">ModelRetry</span>(<span class="st">&quot;No hits. Try one shorter keyword.&quot;</span>)
+    <span class="kw">return</span> [<span class="st">&quot;Nothing found.&quot;</span>]</pre></div></div></div></div></div></div>
+<div class="foot"><span class="try"><b>Try it:</b> add a fuzzy match when <code class="i">ctx.retry == 1</code> and test with &quot;redd shoe&quot;.</span><span class="brand">Pydantic AI · The 250-Prompt Method</span></div>
+</div></body></html>

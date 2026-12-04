@@ -1,0 +1,1079 @@
+[
+ {
+  "n": 176,
+  "title": "Async agents: await agent.run()",
+  "kind": "concept",
+  "hook": "`run_sync()` blocks while it waits for the model. `await agent.run()` **pauses only this task**, so the program can serve other users meanwhile.",
+  "visual": {
+   "title": "Waiting 2 seconds for the model",
+   "type": "compare",
+   "mode": "good-bad",
+   "left": {
+    "h": "`run_sync()` in a web app",
+    "items": [
+     "the worker just waits",
+     "other requests queue up",
+     "fine for scripts and notebooks"
+    ]
+   },
+   "right": {
+    "h": "`await agent.run()`",
+    "items": [
+     "the event loop keeps working",
+     "hundreds of chats at once",
+     "what FastAPI expects"
+    ]
+   }
+  },
+  "code": "import asyncio\nfrom pydantic_ai import Agent\n\nagent = Agent(\"anthropic:claude-haiku-5-5\")\n\nasync def main():\n    result = await agent.run(\"What is asyncio in one line?\")\n    print(result.output)\n\nasyncio.run(main())",
+  "codeLabel": "async_agent.py",
+  "output": "> python async_agent.py\nPython's library for running many\nwaiting tasks concurrently.",
+  "callout": {
+   "type": "idea",
+   "title": "Think of a waiter",
+   "text": "A sync waiter stands at one table until the kitchen is done. An async waiter takes other orders while the food cooks. Model calls are mostly *waiting*."
+  },
+  "takeaways": [
+   "`await agent.run()` inside an `async def`.",
+   "`asyncio.run(main())` starts the event loop.",
+   "Same result object as `run_sync()`.",
+   "Web servers need async to scale."
+  ],
+  "tryit": "time `run_sync()` vs `await run()` for one call: same speed, the win comes with many."
+ },
+ {
+  "n": 177,
+  "title": "Many calls at once with gather()",
+  "kind": "concept",
+  "hook": "`asyncio.gather()` starts several runs **together** and waits for all of them. Total time ≈ the **slowest** call, not the sum.",
+  "visual": {
+   "title": "Three questions, two strategies",
+   "type": "compare",
+   "mode": "neutral",
+   "left": {
+    "h": "One by one",
+    "items": [
+     "ask 1 → wait → ask 2 → wait …",
+     "time = 1.1 + 1.2 + 1.1 s",
+     "≈ 3.4 s"
+    ]
+   },
+   "right": {
+    "h": "`asyncio.gather()`",
+    "items": [
+     "ask 1, 2, 3 → wait once",
+     "time = slowest call",
+     "≈ 1.2 s"
+    ]
+   }
+  },
+  "code": "import asyncio, time\nfrom pydantic_ai import Agent\n\nagent = Agent(\"anthropic:claude-haiku-5-5\")\ncountries = [\"France\", \"Peru\", \"Japan\"]\nask = lambda c: agent.run(f\"Capital of {c}? One word.\")\n\nasync def main():\n    t = time.perf_counter()\n    for c in countries:                       # one by one\n        await ask(c)\n    print(f\"sequential: {time.perf_counter() - t:.1f}s\")\n    t = time.perf_counter()\n    results = await asyncio.gather(*map(ask, countries))\n    print(f\"gather:     {time.perf_counter() - t:.1f}s\")\n    print([r.output for r in results])",
+  "codeLabel": "gather.py  (+ asyncio.run(main()))",
+  "output": "> python gather.py\nsequential: 3.4s\ngather:     1.2s\n['Paris', 'Lima', 'Tokyo']",
+  "callout": {
+   "type": "warn",
+   "title": "Mind the rate limit",
+   "text": "100 calls at once can trigger HTTP 429. Cap it with an `asyncio.Semaphore`, or `Agent(..., max_concurrency=5)`."
+  },
+  "takeaways": [
+   "`gather()` runs coroutines concurrently.",
+   "Results come back in the same order.",
+   "Total time ≈ the slowest single call.",
+   "Limit concurrency to respect rate limits."
+  ],
+  "tryit": "gather 10 questions, then add `max_concurrency=3` and compare the time."
+ },
+ {
+  "n": 178,
+  "title": "Stream text with run_stream()",
+  "kind": "concept",
+  "hook": "`run_stream()` opens a live connection; `stream_text()` hands you the answer **while the model is still writing it**.",
+  "visual": {
+   "title": "A streamed run",
+   "type": "flow",
+   "steps": [
+    {
+     "k": "Open",
+     "v": "async with run_stream()",
+     "p": "the request starts"
+    },
+    {
+     "k": "Model",
+     "v": "writes tokens",
+     "p": "a few at a time"
+    },
+    {
+     "k": "Loop",
+     "v": "stream_text()",
+     "p": "yields the text so far"
+    },
+    {
+     "k": "After",
+     "v": "res.usage",
+     "p": "+ all_messages() when done"
+    }
+   ]
+  },
+  "code": "import asyncio\nfrom pydantic_ai import Agent\n\nagent = Agent(\"anthropic:claude-haiku-5-5\")\n\nasync def main():\n    async with agent.run_stream(\"A haiku about rain\") as res:\n        async for text in res.stream_text():\n            print(text)\n\nasyncio.run(main())",
+  "codeLabel": "stream.py",
+  "output": "> python stream.py\nSoft rain\nSoft rain on the roof,\nSoft rain on the roof, / puddles\nSoft rain on the roof, / puddles hold\nthe grey sky",
+  "callout": {
+   "type": "tip",
+   "title": "Full text by default",
+   "text": "Each item is the **whole text so far**, so it repeats. Prompt 179 shows `delta=True` for just the new piece. No async? Use `run_stream_sync()`."
+  },
+  "takeaways": [
+   "`async with agent.run_stream(q) as res:`",
+   "`async for text in res.stream_text():`",
+   "Users see words in under a second.",
+   "Usage and messages are ready after the loop."
+  ],
+  "tryit": "ask for a long story and compare how soon the first words appear vs `run()`."
+ },
+ {
+  "n": 179,
+  "title": "stream_text(): full text vs delta",
+  "kind": "concept",
+  "hook": "By default each item is the **full text so far**. With `delta=True` each item is **only the new piece**. Same stream, two shapes.",
+  "visual": {
+   "title": "Which one fits?",
+   "type": "compare",
+   "mode": "neutral",
+   "left": {
+    "h": "`stream_text()`",
+    "items": [
+     "\"The\" → \"The cat\" → \"The cat sat\"",
+     "**replace** what's on screen",
+     "good for UIs that re-render a box"
+    ]
+   },
+   "right": {
+    "h": "`stream_text(delta=True)`",
+    "items": [
+     "\"The\" → \" cat\" → \" sat\"",
+     "**append** each piece",
+     "good for terminals and SSE"
+    ]
+   }
+  },
+  "code": "async with agent.run_stream(q) as res:\n    async for full in res.stream_text():\n        print(repr(full))\n\nasync with agent.run_stream(q) as res:\n    async for piece in res.stream_text(delta=True):\n        print(repr(piece))",
+  "codeLabel": "both shapes",
+  "output": "# stream_text()\n'The cat'\n'The cat sat on'\n'The cat sat on the mat.'\n# stream_text(delta=True)\n'The cat'\n' sat on'\n' the mat.'",
+  "takeaways": [
+   "Full text: replace. Delta: append.",
+   "Terminal: `print(piece, end=\"\")` with deltas.",
+   "Pieces are grouped every 0.1 s (`debounce_by`).",
+   "Both end with the same final text."
+  ],
+  "tryit": "join all the deltas with `\"\".join(...)` and check it equals the last full text."
+ },
+ {
+  "n": 180,
+  "title": "Exercise: a streaming terminal chat",
+  "kind": "exercise",
+  "hook": "Combine the chat loop from Module 7 with `run_stream()` so every answer **types itself out** while history keeps growing.",
+  "visual": {
+   "title": "Your plan",
+   "type": "steps",
+   "items": [
+    {
+     "h": "Go async",
+     "p": "Wrap the loop in `async def main()`."
+    },
+    {
+     "h": "Stream deltas",
+     "p": "`print(piece, end=\"\", flush=True)`."
+    },
+    {
+     "h": "Then save",
+     "p": "`history = r.all_messages()` after the stream."
+    },
+    {
+     "h": "New line",
+     "p": "`print()` when the answer is done."
+    }
+   ]
+  },
+  "code": "import asyncio\nfrom pydantic_ai import Agent\n\nagent = Agent(\"anthropic:claude-haiku-5-5\")\nasync def main():\n    history = []\n    while (q := input(\"you> \")) != \"quit\":\n        print(\"bot> \", end=\"\")\n        async with agent.run_stream(\n                q, message_history=history) as r:\n            async for piece in r.stream_text(delta=True):\n                print(piece, end=\"\", flush=True)\n        history = r.all_messages()\n        print()\n\nasyncio.run(main())",
+  "codeLabel": "stream_chat.py",
+  "output": "> python stream_chat.py\nyou> Tell me a fun fact.\nbot> Octopuses have three hearts and\nblue blood.\nyou> Why blue?\nbot> Their blood uses copper, not iron…\nyou> quit",
+  "takeaways": [
+   "`flush=True` shows text immediately.",
+   "Save history **after** the stream ends.",
+   "Same history rules as before.",
+   "`input()` blocks; fine in a terminal only."
+  ],
+  "tryit": "print `r.usage.output_tokens` in grey after each answer."
+ },
+ {
+  "n": 181,
+  "title": "Stream structured output",
+  "kind": "concept",
+  "hook": "With an `output_type`, `stream_output()` yields **partially filled models** as the JSON arrives, each one already validated by Pydantic.",
+  "visual": {
+   "title": "How partial validation works",
+   "type": "flow",
+   "steps": [
+    {
+     "k": "Model",
+     "v": "streams JSON",
+     "p": "{\"name\": \"Panc…"
+    },
+    {
+     "k": "Pydantic",
+     "v": "partial validation",
+     "p": "accepts unfinished JSON"
+    },
+    {
+     "k": "You get",
+     "v": "Recipe(…)",
+     "p": "growing step by step"
+    },
+    {
+     "k": "Last item",
+     "v": "fully valid",
+     "p": "the final output"
+    }
+   ]
+  },
+  "code": "import asyncio\nfrom pydantic import BaseModel\nfrom pydantic_ai import Agent\n\nclass Recipe(BaseModel):\n    name: str\n    steps: list[str]\n\nagent = Agent(\"anthropic:claude-haiku-5-5\",\n              output_type=Recipe)\nasync def main():\n    async with agent.run_stream(\"3-step pancakes\") as res:\n        async for partial in res.stream_output():\n            print(partial)\n\nasyncio.run(main())",
+  "codeLabel": "recipe_stream.py",
+  "output": "> python recipe_stream.py\nname='Pancakes' steps=['Mix']\nname='Pancakes' steps=['Mix', 'Fry']\nname='Pancakes' steps=['Mix', 'Fry', 'Ea']\nname='Pancakes' steps=['Mix', 'Fry', 'Eat']",
+  "callout": {
+   "type": "tip",
+   "title": "Why no early items?",
+   "text": "A partial only passes once every **required** field has started. Give fields defaults (e.g. `steps: list[str] = []`) to see items sooner."
+  },
+  "takeaways": [
+   "`stream_output()` yields typed partial objects.",
+   "Strings and lists may be unfinished ('Ea').",
+   "Only the last item is guaranteed complete.",
+   "Great for filling a form or table live."
+  ],
+  "tryit": "add `calories: int = 0` and watch when it appears in the stream."
+ },
+ {
+  "n": 182,
+  "title": "See tool calls live with events",
+  "kind": "concept",
+  "hook": "`run_stream_events()` gives you **every event** of a run: text pieces, tool calls, tool results and the final result, in order.",
+  "visual": {
+   "title": "Events you'll use",
+   "type": "table",
+   "head": [
+    "Event",
+    "When",
+    "Read"
+   ],
+   "rows": [
+    [
+     "`PartDeltaEvent`",
+     "a piece of text arrives",
+     "`e.delta.content_delta`"
+    ],
+    [
+     "`FunctionToolCallEvent`",
+     "the model calls a tool",
+     "`e.part.tool_name`, `e.part.args`"
+    ],
+    [
+     "`FunctionToolResultEvent`",
+     "the tool returned",
+     "`e.part.content`"
+    ],
+    [
+     "`AgentRunResultEvent`",
+     "the run is finished",
+     "`e.result.output`"
+    ]
+   ]
+  },
+  "code": "from pydantic_ai import (Agent, AgentRunResultEvent,\n    FunctionToolCallEvent, FunctionToolResultEvent)\n\nagent = Agent(\"anthropic:claude-haiku-5-5\")\n\n@agent.tool_plain\ndef get_weather(city: str) -> str:\n    return \"sunny, 22°C\"\n\nasync def main():\n    async with agent.run_stream_events(\"Rome weather?\") as ev:\n        async for e in ev:\n            if isinstance(e, FunctionToolCallEvent):\n                print(\"call:\", e.part.tool_name, e.part.args)\n            elif isinstance(e, FunctionToolResultEvent):\n                print(\"result:\", e.part.content)",
+  "codeLabel": "events.py",
+  "output": "> python events.py\ncall: get_weather {\"city\": \"Rome\"}\nresult: sunny, 22°C",
+  "takeaways": [
+   "`run_stream_events()` = everything, live.",
+   "Filter with `isinstance` on event classes.",
+   "Or `agent.run(q, event_stream_handler=fn)`.",
+   "Ideal for progress messages in a UI."
+  ],
+  "tryit": "also handle `AgentRunResultEvent` and print the final answer."
+ },
+ {
+  "n": 183,
+  "title": "Step through a run with agent.iter()",
+  "kind": "concept",
+  "hook": "`agent.iter()` lets you walk the agent's loop **one node at a time**: see each request, each reply, and the end.",
+  "visual": {
+   "title": "The nodes of a run with one tool call",
+   "type": "flow",
+   "steps": [
+    {
+     "k": "Start",
+     "v": "UserPromptNode",
+     "p": "builds the first request"
+    },
+    {
+     "k": "Ask",
+     "v": "ModelRequestNode",
+     "p": "sends it to the model"
+    },
+    {
+     "k": "Act",
+     "v": "CallToolsNode",
+     "p": "runs tools → loops back"
+    },
+    {
+     "k": "Finish",
+     "v": "End",
+     "p": "holds the final output"
+    }
+   ]
+  },
+  "code": "async def main():\n    async with agent.iter(\"Rome weather?\") as run:\n        async for node in run:\n            if Agent.is_model_request_node(node):\n                print(\"-> asking the model\")\n            elif Agent.is_call_tools_node(node):\n                parts = node.model_response.parts\n                print(\"<-\", [type(p).__name__ for p in parts])\n            elif Agent.is_end_node(node):\n                print(\"done:\", node.data.output)\n    print(run.usage)",
+  "codeLabel": "iter.py  (agent with a weather tool)",
+  "output": "> python iter.py\n-> asking the model\n<- ['ToolCallPart']\n-> asking the model\n<- ['TextPart']\ndone: It's sunny and 22°C in Rome.\nRunUsage(input_tokens=212,\n  output_tokens=31, requests=2)",
+  "takeaways": [
+   "`iter()` exposes the agent loop node by node.",
+   "Use `Agent.is_..._node()` helpers to branch.",
+   "`run.result` and `run.usage` after the loop.",
+   "Good for debugging and custom control."
+  ],
+  "tryit": "stop the loop with `break` after the first tool call and inspect `run.all_messages()`."
+ },
+ {
+  "n": 184,
+  "title": "Stream to a browser with SSE",
+  "kind": "concept",
+  "hook": "**Server-sent events** keep one HTTP response open and push `data: …` lines. FastAPI's `StreamingResponse` sends each delta the moment it arrives.",
+  "visual": {
+   "title": "From model to browser",
+   "type": "flow",
+   "steps": [
+    {
+     "k": "Browser",
+     "v": "EventSource",
+     "p": "GET /chat?q=…"
+    },
+    {
+     "k": "FastAPI",
+     "v": "StreamingResponse",
+     "p": "text/event-stream"
+    },
+    {
+     "k": "Agent",
+     "v": "stream_text(delta)",
+     "p": "pieces of text"
+    },
+    {
+     "k": "Browser",
+     "v": "onmessage",
+     "p": "append each piece"
+    }
+   ]
+  },
+  "code": "import json\nfrom fastapi import FastAPI\nfrom fastapi.responses import StreamingResponse\nfrom pydantic_ai import Agent\n\napp = FastAPI()\nagent = Agent(\"anthropic:claude-haiku-5-5\")\n\n@app.get(\"/chat\")\nasync def chat(q: str):\n    async def events():\n        async with agent.run_stream(q) as res:\n            async for piece in res.stream_text(delta=True):\n                yield f\"data: {json.dumps(piece)}\\n\\n\"\n        yield \"data: [DONE]\\n\\n\"\n    return StreamingResponse(events(), media_type=\"text/event-stream\")",
+  "codeLabel": "main.py  (pip install fastapi uvicorn)",
+  "callout": {
+   "type": "tip",
+   "title": "The browser side",
+   "text": "`const es = new EventSource('/chat?q=Hi')`; in `es.onmessage` stop on `[DONE]` with `es.close()`, else append `JSON.parse(e.data)` to the page."
+  },
+  "takeaways": [
+   "Each SSE message is `data: ...` + a blank line.",
+   "`json.dumps` keeps newlines from breaking it.",
+   "Send a `[DONE]` marker so the client stops.",
+   "The endpoint must be `async def`."
+  ],
+  "tryit": "run it with `uvicorn main:app` and open `/chat?q=hello` in the browser."
+ },
+ {
+  "n": 185,
+  "title": "Exercise: live \"calling tool…\" status",
+  "kind": "exercise",
+  "hook": "While the answer streams, show **what the agent is doing**: print a status line when a tool starts and when it finishes.",
+  "visual": {
+   "title": "Your plan",
+   "type": "steps",
+   "items": [
+    {
+     "h": "Use events",
+     "p": "`async with agent.run_stream_events(q)`."
+    },
+    {
+     "h": "Tool starts",
+     "p": "`FunctionToolCallEvent` → `[calling X…]`."
+    },
+    {
+     "h": "Tool ends",
+     "p": "`FunctionToolResultEvent` → `[done]`."
+    },
+    {
+     "h": "Stream text",
+     "p": "`TextPartDelta` pieces with `end=\"\"`."
+    }
+   ]
+  },
+  "code": "from pydantic_ai import (PartDeltaEvent, TextPartDelta,\n    FunctionToolCallEvent, FunctionToolResultEvent)\n\nasync def ask(q: str):\n    async with agent.run_stream_events(q) as events:\n        async for e in events:\n            if isinstance(e, FunctionToolCallEvent):\n                print(f\"[calling {e.part.tool_name}...]\")\n            elif isinstance(e, FunctionToolResultEvent):\n                print(\"[done]\")\n            elif isinstance(e, PartDeltaEvent) and isinstance(\n                    e.delta, TextPartDelta):\n                text = e.delta.content_delta\n                print(text, end=\"\", flush=True)",
+  "codeLabel": "status_chat.py",
+  "output": "you> Weather in Rome and Paris?\n[calling get_weather...]\n[calling get_weather...]\n[done]\n[done]\nRome is sunny (22°C); Paris is\ncloudy (15°C).",
+  "takeaways": [
+   "Events tell you **what**, deltas tell you the text.",
+   "Parallel tool calls can overlap.",
+   "Print `e.part.args` too for debugging.",
+   "Same pattern powers web UI spinners."
+  ],
+  "tryit": "show a spinner character that changes on every event while a tool runs."
+ },
+ {
+  "n": 186,
+  "title": "The full retry story",
+  "kind": "concept",
+  "hook": "When something the model produced is **wrong**, Pydantic AI sends the error back and lets the model **try again**, until a retry budget runs out.",
+  "visual": {
+   "title": "Three things trigger a retry",
+   "type": "cards",
+   "items": [
+    {
+     "icon": "🧾",
+     "h": "Bad tool args",
+     "p": "Args fail Pydantic validation → errors go back to the model."
+    },
+    {
+     "icon": "🔧",
+     "h": "`ModelRetry` in a tool",
+     "p": "Your tool raises it with a hint: \"unknown city, try again\"."
+    },
+    {
+     "icon": "✅",
+     "h": "Bad output",
+     "p": "Output fails its type or an `@agent.output_validator` raises `ModelRetry`."
+    }
+   ]
+  },
+  "code": "from pydantic_ai import Agent, ModelRetry\n\nagent = Agent(\"anthropic:claude-haiku-5-5\", retries=2)   # default is 1\n\n@agent.tool_plain\ndef get_price(item: str) -> float:\n    if item not in PRICES:\n        raise ModelRetry(f\"No item {item!r}. Try: {list(PRICES)}\")\n    return PRICES[item]\n\n@agent.output_validator\ndef check(answer: str) -> str:\n    if \"€\" not in answer:\n        raise ModelRetry(\"Give the price in euros (€).\")\n    return answer",
+  "codeLabel": "retries.py",
+  "callout": {
+   "type": "warn",
+   "title": "When the budget is used up",
+   "text": "The run raises `UnexpectedModelBehavior` (prompt 188). Network errors like HTTP 429 are a **different** mechanism (prompt 189)."
+  },
+  "takeaways": [
+   "Retries fix the model's mistakes, not outages.",
+   "Each retry is one more model request (tokens!).",
+   "`retries=N` sets tool **and** output budgets.",
+   "Good error text = fewer retries."
+  ],
+  "tryit": "make `check()` always fail and watch how many requests the run makes."
+ },
+ {
+  "n": 187,
+  "title": "Set retry limits per level",
+  "kind": "concept",
+  "hook": "Give the whole agent a default, then **raise or lower** it for one tool, for the output, or for a single run.",
+  "visual": {
+   "title": "Where each limit goes",
+   "type": "table",
+   "head": [
+    "Setting",
+    "Applies to"
+   ],
+   "rows": [
+    [
+     "`Agent(retries=3)`",
+     "tools **and** output (shorthand)"
+    ],
+    [
+     "`Agent(retries={\"tools\": 1, \"output\": 4})`",
+     "each category separately"
+    ],
+    [
+     "`@agent.tool_plain(retries=5)`",
+     "this one tool only"
+    ],
+    [
+     "`ToolOutput(MyModel, max_retries=2)`",
+     "one output tool"
+    ],
+    [
+     "`agent.run_sync(q, retries=2)`",
+     "this run only"
+    ]
+   ]
+  },
+  "code": "from pydantic_ai import Agent\n\nagent = Agent(\"anthropic:claude-haiku-5-5\",\n              retries={\"tools\": 1, \"output\": 4})\n\n@agent.tool_plain(retries=5)       # flaky API: allow more tries\ndef fetch_price(symbol: str) -> float:\n    ...\n\nresult = agent.run_sync(\"Price of ACME?\", retries=2)   # one run",
+  "codeLabel": "limits.py",
+  "takeaways": [
+   "Default budget is 1 retry.",
+   "A dict sets tools and output separately.",
+   "The most specific setting wins.",
+   "Keep budgets small: each retry costs tokens."
+  ],
+  "tryit": "give one tool `retries=0` and see the run fail on its first `ModelRetry`."
+ },
+ {
+  "n": 188,
+  "title": "When retries run out",
+  "kind": "concept",
+  "hook": "If the model keeps failing, the run stops with `UnexpectedModelBehavior`. Catch it and **recover gracefully** instead of crashing.",
+  "visual": {
+   "title": "Ways to recover",
+   "type": "cards",
+   "items": [
+    {
+     "icon": "💬",
+     "h": "Friendly fallback",
+     "p": "Tell the user \"I couldn't do that, try rephrasing\"."
+    },
+    {
+     "icon": "🔍",
+     "h": "Inspect",
+     "p": "`e.__cause__` and `capture_run_messages()` show what went wrong."
+    },
+    {
+     "icon": "🔁",
+     "h": "Try again bigger",
+     "p": "Rerun with a stronger model or more retries."
+    }
+   ]
+  },
+  "code": "from pydantic_ai import Agent, ModelRetry\nfrom pydantic_ai import UnexpectedModelBehavior\n\nagent = Agent(\"anthropic:claude-haiku-5-5\", retries=1)\n\n@agent.tool_plain\ndef get_stock(item: str) -> int:\n    raise ModelRetry(\"Inventory is down.\")\n\ntry:\n    agent.run_sync(\"How many pens are in stock?\")\nexcept UnexpectedModelBehavior as e:\n    print(\"Failed:\", e)\n    print(\"Cause:\", repr(e.__cause__))",
+  "codeLabel": "fail.py",
+  "output": "> python fail.py\nFailed: Tool 'get_stock' exceeded max\nretries count of 1. Consider raising the\nretry limit, or see the docs on tool\nretries: https://pydantic.dev/docs/…\nCause: ModelRetry('Inventory is down.')",
+  "takeaways": [
+   "`UnexpectedModelBehavior` = budget used up.",
+   "Output failures say `Exceeded maximum output retries`.",
+   "`e.__cause__` holds the last error.",
+   "Always catch it in user-facing apps."
+  ],
+  "tryit": "wrap the run in `capture_run_messages()` and print the messages after the failure."
+ },
+ {
+  "n": 189,
+  "title": "Retry 429s and timeouts with backoff",
+  "kind": "concept",
+  "hook": "Network problems aren't the model's fault, so they need a **different** retry: wait, then send the **same request** again. The `RetryOnModelErrors` capability does this.",
+  "visual": {
+   "title": "Retried by default (transient errors)",
+   "type": "table",
+   "head": [
+    "Error class",
+    "Typical cause"
+   ],
+   "rows": [
+    [
+     "`ModelRateLimitError`",
+     "HTTP 429: too many requests"
+    ],
+    [
+     "`ModelUnavailableError`",
+     "model overloaded"
+    ],
+    [
+     "`ModelServerError`",
+     "HTTP 5xx from the provider"
+    ],
+    [
+     "`ModelConnectionError`",
+     "network drop, timeout, HTTP 408"
+    ]
+   ]
+  },
+  "code": "from pydantic_ai import Agent\nfrom pydantic_ai.capabilities import RetryOnModelErrors\n\nagent = Agent(\n    \"anthropic:claude-haiku-5-5\",\n    capabilities=[RetryOnModelErrors(\n        max_attempts=4,      # attempts in total\n        initial_delay=1.0,   # then ~2 s, ~4 s … (with jitter)\n        max_delay=30.0,      # never wait longer than this\n    )],\n)",
+  "codeLabel": "backoff.py",
+  "callout": {
+   "type": "tip",
+   "title": "Already on by default",
+   "text": "Provider SDKs retry 2 times on their own (`max_retries` model setting). A `retry-after` header from the provider is respected."
+  },
+  "takeaways": [
+   "Backoff = wait longer after each failure.",
+   "Only transient errors are retried.",
+   "400 or 401 errors are never retried.",
+   "Add `ModelFallback` to switch models instead."
+  ],
+  "tryit": "list which errors your app should retry and which should fail fast."
+ },
+ {
+  "n": 190,
+  "title": "Exercise: watch a flaky tool retry",
+  "kind": "exercise",
+  "hook": "Make a tool fail twice with `ModelRetry`, then succeed. The message history shows **every attempt**, at no cost with `TestModel`.",
+  "visual": {
+   "title": "Your plan",
+   "type": "steps",
+   "items": [
+    {
+     "h": "Count calls",
+     "p": "A global counter in the tool."
+    },
+    {
+     "h": "Fail twice",
+     "p": "`raise ModelRetry(...)` while `calls < 3`."
+    },
+    {
+     "h": "Budget",
+     "p": "`retries=3` so the third try is allowed."
+    },
+    {
+     "h": "Inspect",
+     "p": "Print each part and its `outcome`."
+    }
+   ]
+  },
+  "code": "from pydantic_ai import Agent, ModelRetry\nfrom pydantic_ai.models.test import TestModel\n\nagent = Agent(TestModel(), retries=3)\ncalls = 0\n\n@agent.tool_plain\ndef flaky(city: str) -> str:\n    global calls\n    calls += 1\n    if calls < 3:\n        raise ModelRetry(f\"Timeout (attempt {calls}), retry\")\n    return \"sunny\"\nfor m in agent.run_sync(\"Weather?\").all_messages():\n    for p in m.parts:\n        print(type(p).__name__, getattr(p, \"outcome\", \"\"))",
+  "codeLabel": "flaky.py",
+  "output": "> python flaky.py\nUserPromptPart\nToolCallPart\nToolReturnPart retried\nToolCallPart\nToolReturnPart retried\nToolCallPart\nToolReturnPart success\nTextPart",
+  "takeaways": [
+   "Each retry = a new `ToolCallPart` + return.",
+   "Failed returns carry `outcome='retried'`.",
+   "The retry hint is the return's `content`.",
+   "With `retries=1` the same test fails."
+  ],
+  "tryit": "set `retries=1` and catch the `UnexpectedModelBehavior` you get."
+ },
+ {
+  "n": 191,
+  "title": "Timeouts for models, tools and runs",
+  "kind": "concept",
+  "hook": "Set a time limit at each level so one slow request, tool or run **can't hang** your app.",
+  "visual": {
+   "title": "Which timeout?",
+   "type": "table",
+   "head": [
+    "Setting",
+    "Limits",
+    "When exceeded"
+   ],
+   "rows": [
+    [
+     "`model_settings={\"timeout\": 30}`",
+     "one HTTP attempt",
+     "error (SDK may retry)"
+    ],
+    [
+     "`model_settings={\"request_timeout\": 60}`",
+     "one model request, all tries",
+     "error"
+    ],
+    [
+     "`Agent(tool_timeout=10)`",
+     "every tool call",
+     "`ModelRetry` to the model"
+    ],
+    [
+     "`@agent.tool_plain(timeout=3)`",
+     "one tool",
+     "`ModelRetry` to the model"
+    ],
+    [
+     "`agent.run(q, timeout=120)`",
+     "the whole run",
+     "`RunTimedOut`"
+    ]
+   ]
+  },
+  "code": "agent = Agent(\n    \"anthropic:claude-haiku-5-5\",\n    model_settings={\"timeout\": 30, \"request_timeout\": 60},\n    tool_timeout=10,                 # default for every tool\n)\n\n@agent.tool_plain(timeout=3)         # this tool: 3 s max\nasync def slow_lookup(q: str) -> str:\n    ...\n\nresult = await agent.run(\"Find it\", timeout=120)   # whole run",
+  "codeLabel": "timeouts.py",
+  "takeaways": [
+   "A slow tool becomes a retry: \"Timed out after 3 seconds.\"",
+   "Tool timeouts use up the tool's retry budget.",
+   "`RunTimedOut` keeps the messages so far.",
+   "Pick limits from real timings, not guesses."
+  ],
+  "tryit": "make a tool `await asyncio.sleep(5)` with `timeout=1` and read the retry message."
+ },
+ {
+  "n": 192,
+  "title": "Cancel a run or stop a stream",
+  "kind": "concept",
+  "hook": "Use a `CancellationToken` for a **Stop button**, `timeout=` for a deadline, or simply **break** out of a stream loop. Tokens already generated are still billed.",
+  "visual": {
+   "title": "Three ways to stop",
+   "type": "cards",
+   "items": [
+    {
+     "icon": "⏹️",
+     "h": "`CancellationToken`",
+     "p": "`token.cancel()` from anywhere → `RunCancelled`."
+    },
+    {
+     "icon": "⏱️",
+     "h": "`timeout=`",
+     "p": "A deadline for the whole run → `RunTimedOut`."
+    },
+    {
+     "icon": "✂️",
+     "h": "Leave the stream",
+     "p": "`break` out of `stream_text()`: the reply stays incomplete."
+    }
+   ]
+  },
+  "code": "import asyncio\nfrom pydantic_ai import Agent, CancellationToken, RunCancelled\n\nagent = Agent(\"anthropic:claude-haiku-5-5\")\n\nasync def main():\n    token = CancellationToken()\n    asyncio.get_running_loop().call_later(2, token.cancel)\n    try:\n        await agent.run(\"Write a long essay\",\n                        cancellation_token=token)\n    except RunCancelled as e:\n        print(\"Stopped. Used so far:\", e.usage)\n        history = e.all_messages()   # can resume from here",
+  "codeLabel": "stop.py",
+  "output": "> python stop.py\nStopped. Used so far: RunUsage(\n  input_tokens=14, requests=1)",
+  "callout": {
+   "type": "warn",
+   "title": "Stopping doesn't refund",
+   "text": "You pay for every token the model produced before the stop. Cancel early to save money, but nothing already generated comes back."
+  },
+  "takeaways": [
+   "`token.cancel()` is safe from any thread.",
+   "`RunCancelled` still has usage and messages.",
+   "`RunTimedOut` is a kind of `RunCancelled`.",
+   "Resume with `message_history=e.all_messages()`."
+  ],
+  "tryit": "wire `token.cancel` to a key press and stop a long story halfway."
+ },
+ {
+  "n": 193,
+  "title": "Validate tool args with Pydantic",
+  "kind": "concept",
+  "hook": "Use a `BaseModel` as a tool parameter. The model must send JSON that **fits the model**; if not, the validation errors go back so it can fix them.",
+  "visual": {
+   "title": "What happens to the arguments",
+   "type": "flow",
+   "steps": [
+    {
+     "k": "Model",
+     "v": "{\"qty\": 50}",
+     "p": "sends JSON args"
+    },
+    {
+     "k": "Pydantic",
+     "v": "validates",
+     "p": "qty must be 1 to 10"
+    },
+    {
+     "k": "Invalid",
+     "v": "error → model",
+     "p": "it retries with qty 10"
+    },
+    {
+     "k": "Valid",
+     "v": "Order(...)",
+     "p": "your function runs"
+    }
+   ]
+  },
+  "code": "from pydantic import BaseModel, Field\nfrom pydantic_ai import Agent\n\nclass Order(BaseModel):\n    item: str = Field(description=\"Product name\")\n    qty: int = Field(gt=0, le=10, description=\"1 to 10 units\")\n\nagent = Agent(\"anthropic:claude-haiku-5-5\")\n\n@agent.tool_plain\ndef place_order(order: Order) -> str:\n    \"\"\"Place an order for the customer.\"\"\"\n    return f\"Ordered {order.qty} x {order.item}\"",
+  "codeLabel": "order_tool.py",
+  "output": "# the model first sent qty=50; it got back:\nloc: ['qty']\nmsg: Input should be less than or equal\n     to 10\n# retry with qty=10 -> \"Ordered 10 x pen\"",
+  "takeaways": [
+   "Your function only ever sees valid data.",
+   "`Field(...)` limits become the JSON schema.",
+   "Descriptions help the model fill args right.",
+   "Invalid args use the tool's retry budget."
+  ],
+  "tryit": "add `email: EmailStr` to `Order` and ask for an order with a typo'd email."
+ },
+ {
+  "n": 194,
+  "title": "Error messages the model can act on",
+  "kind": "concept",
+  "hook": "The text in `ModelRetry` is **all the model sees** about what went wrong. Say what was wrong, what is allowed, and give an example.",
+  "visual": {
+   "title": "Same failure, two messages",
+   "type": "compare",
+   "mode": "good-bad",
+   "left": {
+    "h": "Unhelpful",
+    "items": [
+     "\"Error\"",
+     "\"Invalid input\"",
+     "\"Not found\""
+    ]
+   },
+   "right": {
+    "h": "Helpful",
+    "items": [
+     "\"'ib 3170' is not a flight code\"",
+     "\"Use 2 capital letters + 3-4 digits\"",
+     "\"e.g. 'IB3170'. Known: IB3170, VY1001\""
+    ]
+   }
+  },
+  "code": "import re\nfrom pydantic_ai import ModelRetry\n\n@agent.tool_plain\ndef get_flight(code: str) -> str:\n    \"\"\"Look up a flight by its code, e.g. 'IB3170'.\"\"\"\n    if not re.fullmatch(r\"[A-Z]{2}\\d{3,4}\", code):\n        raise ModelRetry(\n            f\"{code!r} is not a flight code. Use 2 capital \"\n            \"letters + 3-4 digits, e.g. 'IB3170'.\")\n    if code not in FLIGHTS:\n        known = \", \".join(sorted(FLIGHTS)[:5])\n        raise ModelRetry(f\"No flight {code}. Known: {known}\")\n    return FLIGHTS[code]",
+  "codeLabel": "flight_tool.py",
+  "output": "# try 1: get_flight(\"ib 3170\")\n'ib 3170' is not a flight code. Use 2\ncapital letters + 3-4 digits, e.g. 'IB3170'.\n# try 2: get_flight(\"IB3170\")  -> found",
+  "takeaways": [
+   "What was wrong + what's allowed + an example.",
+   "List valid options when there are few.",
+   "Short, specific messages save retries.",
+   "Never put secrets in error text."
+  ],
+  "tryit": "replace a vague error in one of your tools and count retries before vs after."
+ },
+ {
+  "n": 195,
+  "title": "Exercise: a valid ISO date range",
+  "kind": "exercise",
+  "hook": "Ask for dates in plain words (\"next week\") and get back a **validated** `DateRange`, with validators that tell the model exactly what to fix.",
+  "visual": {
+   "title": "Your plan",
+   "type": "steps",
+   "items": [
+    {
+     "h": "Model the output",
+     "p": "`start: date`, `end: date` (ISO parsing is free)."
+    },
+    {
+     "h": "Add a rule",
+     "p": "`@model_validator`: end not before start."
+    },
+    {
+     "h": "Give context",
+     "p": "Put today's date in the instructions."
+    },
+    {
+     "h": "Allow retries",
+     "p": "`retries=3`; print the `ToolReturnPart`s."
+    }
+   ]
+  },
+  "code": "from datetime import date\nfrom pydantic import BaseModel, model_validator\nfrom pydantic_ai import Agent\n\nclass DateRange(BaseModel):\n    start: date          # \"2026-12-07\" -> date(2026, 12, 7)\n    end: date\n    @model_validator(mode=\"after\")\n    def check(self):\n        if self.end < self.start:\n            raise ValueError(\"end must not be before start\")\n        return self\n\nagent = Agent(\"anthropic:claude-haiku-5-5\",\n              output_type=DateRange, retries=3,\n              instructions=f\"Today is {date.today()}.\")",
+  "codeLabel": "dates.py",
+  "output": "> python dates.py \"the whole of next week\"\n2026-12-07 -> 2026-12-13",
+  "callout": {
+   "type": "tip",
+   "title": "What the model sees on a mistake",
+   "text": "`Value error, end must not be before start`: the `ValueError` text is sent back as a retry, so write it for the model."
+  },
+  "takeaways": [
+   "`date` fields parse and check ISO strings.",
+   "Validator messages become retry hints.",
+   "Give the model today's date for relative dates.",
+   "Add an `output_validator` for \"not in the past\"."
+  ],
+  "tryit": "ask for \"from Friday to Monday\" and check the range crosses the weekend correctly."
+ },
+ {
+  "n": 196,
+  "title": "Cost control: three levers",
+  "kind": "concept",
+  "hook": "Pay less by **reusing** what you send (caching), **matching** the model to the task, and **capping** what one run may spend.",
+  "visual": {
+   "title": "Combine all three",
+   "type": "cards",
+   "items": [
+    {
+     "icon": "🧠",
+     "tag": "cache",
+     "h": "`Caching()`",
+     "p": "Repeated instructions and history are read from cache at a lower price."
+    },
+    {
+     "icon": "🪶",
+     "tag": "route",
+     "h": "Cheap model first",
+     "p": "Haiku classifies or answers easy questions; Sonnet only for hard ones."
+    },
+    {
+     "icon": "🛑",
+     "tag": "cap",
+     "h": "`UsageLimits`",
+     "p": "`request_limit`, `total_tokens_limit`, `cost_limit` stop runaway runs."
+    }
+   ]
+  },
+  "code": "from decimal import Decimal\nfrom pydantic_ai import Agent, UsageLimits\nfrom pydantic_ai.capabilities import Caching\n\ncheap = Agent(\"anthropic:claude-haiku-5-5\")\nstrong = Agent(\"anthropic:claude-sonnet-5-5\", instructions=LONG_POLICY,\n               capabilities=[Caching()])   # reuse the long prefix\nlimits = UsageLimits(request_limit=5, total_tokens_limit=20_000,\n                     cost_limit=Decimal(\"0.05\"))\n\nlevel = cheap.run_sync(f\"Reply easy or hard: {q}\").output\nagent = strong if \"hard\" in level.lower() else cheap\nresult = agent.run_sync(q, usage_limits=limits)\nprint(result.usage.cost)",
+  "codeLabel": "cost.py",
+  "takeaways": [
+   "Caching pays off for long, repeated prompts.",
+   "Route easy work to a cheap model.",
+   "Limits raise `UsageLimitExceeded`.",
+   "`result.usage.cost` shows what you paid."
+  ],
+  "tryit": "run 20 mixed questions with and without routing and compare total cost."
+ },
+ {
+  "n": 197,
+  "title": "Log every run to a CSV file",
+  "kind": "concept",
+  "hook": "Wrap your runs in a small helper that records **time, tokens and duration** in a CSV. Open it in Excel later to spot slow or costly prompts.",
+  "visual": {
+   "title": "One row per run",
+   "type": "table",
+   "head": [
+    "when",
+    "prompt",
+    "in",
+    "out",
+    "seconds"
+   ],
+   "rows": [
+    [
+     "2026-12-03T10:15:02",
+     "Hi there",
+     "21",
+     "12",
+     "0.84"
+    ],
+    [
+     "2026-12-03T10:15:09",
+     "Summarise this…",
+     "412",
+     "88",
+     "1.90"
+    ],
+    [
+     "2026-12-03T10:16:30",
+     "Write a report…",
+     "530",
+     "1204",
+     "9.41"
+    ]
+   ]
+  },
+  "code": "import csv, time\nfrom datetime import datetime\nfrom pydantic_ai import Agent\n\nagent = Agent(\"anthropic:claude-haiku-5-5\")\n\ndef run_logged(prompt: str):\n    t0 = time.perf_counter()\n    result = agent.run_sync(prompt)\n    u = result.usage\n    row = [datetime.now().isoformat(timespec=\"seconds\"), prompt[:30],\n           u.input_tokens, u.output_tokens,\n           round(time.perf_counter() - t0, 2)]\n    with open(\"runs.csv\", \"a\", newline=\"\") as f:\n        csv.writer(f).writerow(row)\n    return result",
+  "codeLabel": "log_runs.py",
+  "takeaways": [
+   "`time.perf_counter()` measures duration.",
+   "`result.usage` gives the token counts.",
+   "Append mode keeps every run.",
+   "For dashboards, try Logfire instead."
+  ],
+  "tryit": "add a `model` column and a `cost` column from `u.cost`."
+ },
+ {
+  "n": 198,
+  "title": "Sync vs async pitfalls",
+  "kind": "concept",
+  "hook": "Mixing sync and async code is the #1 source of **frozen** or **crashing** agent apps. Know the four classic traps.",
+  "visual": {
+   "title": "Trap → fix",
+   "type": "table",
+   "head": [
+    "Trap",
+    "Symptom",
+    "Fix"
+   ],
+   "rows": [
+    [
+     "`run_sync()` inside `async def`",
+     "`RuntimeError`: event loop is already running",
+     "`await agent.run()`"
+    ],
+    [
+     "`time.sleep` / `requests` in an `async` tool",
+     "whole app freezes",
+     "`await asyncio.sleep`, `httpx.AsyncClient`"
+    ],
+    [
+     "slow blocking code you can't change",
+     "loop blocked",
+     "make the tool a plain `def` (runs in a thread)"
+    ],
+    [
+     "`input()` in an async chat",
+     "nothing else runs",
+     "`await asyncio.to_thread(input)`"
+    ]
+   ]
+  },
+  "code": "# ✗ blocks the event loop for 5 s\n@agent.tool_plain\nasync def weather_bad(city: str) -> str:\n    time.sleep(5)\n    return requests.get(URL, params={\"q\": city}).text\n\n# ✓ awaits, so other requests keep running\n@agent.tool_plain\nasync def weather_good(city: str) -> str:\n    await asyncio.sleep(5)\n    async with httpx.AsyncClient() as client:\n        r = await client.get(URL, params={\"q\": city})\n    return r.text",
+  "codeLabel": "tools.py",
+  "takeaways": [
+   "Inside `async def`, always `await agent.run()`.",
+   "Never block inside an `async` tool.",
+   "Sync `def` tools are run in a thread for you.",
+   "One `asyncio.run()` at the top, nowhere else."
+  ],
+  "tryit": "call `run_sync()` inside `async def main()` once, just to see the error."
+ },
+ {
+  "n": 199,
+  "title": "Mini-project: a streaming FastAPI chat",
+  "kind": "project",
+  "hook": "Put Module 8 together: an **SSE endpoint** that streams answers, with **tools**, **retries**, **timeouts** and a **usage log**.",
+  "visual": {
+   "title": "Build it in steps",
+   "type": "steps",
+   "items": [
+    {
+     "h": "Agent",
+     "p": "Tools, `retries=`, `tool_timeout=`, `RetryOnModelErrors`."
+    },
+    {
+     "h": "Endpoint",
+     "p": "`POST /chat` returns `text/event-stream`."
+    },
+    {
+     "h": "Stream",
+     "p": "`run_stream()` + `stream_text(delta=True)`."
+    },
+    {
+     "h": "Log",
+     "p": "Write usage + duration after each stream."
+    },
+    {
+     "h": "Test",
+     "p": "`agent.override(model=TestModel())` + TestClient."
+    }
+   ]
+  },
+  "code": "app = FastAPI()\nagent = Agent(\"anthropic:claude-haiku-5-5\", tools=[get_weather],\n              retries={\"tools\": 2, \"output\": 2}, tool_timeout=10,\n              model_settings={\"request_timeout\": 60},\n              capabilities=[RetryOnModelErrors(max_attempts=3)])\n\n@app.post(\"/chat\")\nasync def chat(req: ChatIn):\n    async def sse():\n        async with agent.run_stream(req.message, timeout=120) as res:\n            async for piece in res.stream_text(delta=True):\n                yield f\"data: {json.dumps(piece)}\\n\\n\"\n        log_usage(req.session_id, res.usage)          # prompt 197\n        yield \"data: [DONE]\\n\\n\"\n    return StreamingResponse(sse(), media_type=\"text/event-stream\")",
+  "codeLabel": "main.py  (core only, imports omitted)",
+  "callout": {
+   "type": "tip",
+   "title": "Next steps",
+   "text": "Add per-session history from Module 7, and send tool status events (prompt 185) as extra SSE messages."
+  },
+  "takeaways": [
+   "Each production concern is one line of config.",
+   "Log usage after the stream has finished.",
+   "`timeout=` stops runaway requests.",
+   "Test the endpoint offline with `TestModel`."
+  ],
+  "tryit": "call the endpoint with `curl -N -X POST` and watch the events arrive."
+ },
+ {
+  "n": 200,
+  "title": "Module 8 review: async, streaming, retries",
+  "kind": "review",
+  "hook": "Ten questions on **async**, **streaming**, **retries**, **timeouts** and **cost**. Answer first, then check each with `TestModel`.",
+  "visual": {
+   "title": "What the quiz covers",
+   "type": "table",
+   "head": [
+    "Topic",
+    "Sample question"
+   ],
+   "rows": [
+    [
+     "Async",
+     "Why does FastAPI need `await agent.run()`?"
+    ],
+    [
+     "Concurrency",
+     "What does `asyncio.gather()` save?"
+    ],
+    [
+     "Streaming",
+     "Full text vs `delta=True`: when to use each?"
+    ],
+    [
+     "Events",
+     "Which event shows a tool being called?"
+    ],
+    [
+     "Retries",
+     "What raises `UnexpectedModelBehavior`?"
+    ],
+    [
+     "Limits",
+     "429 retry vs `ModelRetry`: what differs?"
+    ]
+   ]
+  },
+  "codeLabel": "Sample question",
+  "output": "Q4. A tool raises ModelRetry every time\n    and the agent has retries=2. What\n    happens after the 3rd tool call?\n  A) it loops forever\n  B) UnexpectedModelBehavior is raised\n  C) the run returns None\n\nAnswer: B. The tool's retry budget is\nused up, so the run fails.",
+  "takeaways": [
+   "Async for servers, sync for scripts.",
+   "Stream text, outputs or events.",
+   "`ModelRetry` for mistakes, backoff for outages.",
+   "Timeouts, cancels and limits keep costs bounded."
+  ],
+  "tryit": "ask Claude for the 10 questions, answer them all, then ask it to grade you."
+ }
+]

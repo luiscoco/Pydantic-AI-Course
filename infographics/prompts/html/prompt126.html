@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Prompt 126 Infographic</title>
+<link rel="stylesheet" href="../prompt.css">
+<script>
+// Scale the body so it fills the 16:9 canvas without overflowing (widening it as it shrinks).
+addEventListener('load', () => {
+  const main = document.querySelector('.main'), fit = document.querySelector('.fit');
+  const W = 1488, avail = main.clientHeight - 24;
+  let s = 1;
+  for (let i = 0; i < 8; i++) {
+    fit.style.width = (W / s) + 'px';
+    const next = Math.max(0.55, Math.min(1.18, avail / fit.offsetHeight));
+    if (Math.abs(next - s) < 0.003) break;
+    s = next;
+  }
+  fit.style.width = (W / s) + 'px';
+  while (fit.offsetHeight * s > avail && s > 0.55) { s -= 0.01; fit.style.width = (W / s) + 'px'; }
+  fit.style.transform = `scale(${s})`;
+  document.body.dataset.s = s.toFixed(3);
+  document.body.dataset.over = fit.offsetHeight * s > avail + 2 ? '1' : '0';
+});
+</script>
+</head><body><div class="page">
+<header class="hero">
+  <div>
+    <div class="kicker">Learn Pydantic AI in 250 Prompts · Module 6 · <b>Prompt 126</b></div>
+    <h1>Dependency injection, without AI</h1>
+    <div class="hook"><b>Dependency injection</b> just means: a function gets the things it needs <b>passed in</b>, instead of creating them itself. Then you can swap them easily.</div>
+    <div class="badges"><span class="badge kind">Concept</span><span class="badge">Module 6 · Dependencies and RunContext</span></div>
+  </div>
+  <div class="ask"><div class="k"><span class="who">💬</span>Prompt #126 · send this to Claude</div>
+    <p>Explain dependency injection from zero, without AI, using a plain Python example.</p></div>
+</header>
+<div class="main"><div class="fit"><div class="cols two"><div class="col"><div class="blk"><div class="label"><div class="num">1</div><h2>Creating vs receiving</h2></div><div class="compare"><div class="col left"><h3>Hard-wired inside</h3><ul><li><code class="i">mailer = SmtpMailer()</code> inside the function</li><li>Every test sends a real email</li><li>Can&#x27;t change it without editing the code</li></ul></div><div class="col right"><h3>Passed in (injected)</h3><ul><li><code class="i">def welcome(user, mailer)</code></li><li>Tests pass a <code class="i">FakeMailer()</code></li><li>Production passes the real one</li></ul></div></div></div><div class="takeaways"><h3>Key takeaways</h3><div class="tk">The function says <b>what</b> it needs, not how to build it.</div><div class="tk">The caller decides <b>which</b> object to pass.</div><div class="tk">Fakes make tests fast, free and safe.</div><div class="tk">Pydantic AI uses this idea for tools: <code class="i">deps</code>.</div></div></div><div class="col"><div class="blk"><div class="label"><div class="num">2</div><h2>plain_di.py (no AI at all)</h2></div><div class="col" style="gap:12px"><pre class="code"><span class="kw">class</span> <span class="ty">FakeMailer</span>:
+    <span class="kw">def</span> send(self, to: <span class="ty">str</span>, text: <span class="ty">str</span>) -&gt; <span class="kw">None</span>:
+        print(<span class="st">f&quot;[fake] to {to}: {text}&quot;</span>)
+
+<span class="kw">def</span> welcome(user: <span class="ty">str</span>, mailer) -&gt; <span class="kw">None</span>:   <span class="cm"># mailer is injected</span>
+    mailer.send(user, <span class="st">&quot;Welcome aboard!&quot;</span>)
+
+welcome(<span class="st">&quot;ana@x.com&quot;</span>, <span class="ty">FakeMailer</span>())        <span class="cm"># in tests</span>
+<span class="cm"># welcome(&quot;ana@x.com&quot;, SmtpMailer())      # in production</span></pre><pre class="out"><span class="p">&gt;</span> python plain_di.py
+[fake] to ana@x.com: Welcome aboard!</pre></div></div></div></div></div></div>
+<div class="foot"><span class="try"><b>Try it:</b> add a <code class="i">logger</code> parameter to <code class="i">welcome</code> and pass <code class="i">print</code> as the logger.</span><span class="brand">Pydantic AI · The 250-Prompt Method</span></div>
+</div></body></html>

@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Prompt 108 Infographic</title>
+<link rel="stylesheet" href="../prompt.css">
+<script>
+// Scale the body so it fills the 16:9 canvas without overflowing (widening it as it shrinks).
+addEventListener('load', () => {
+  const main = document.querySelector('.main'), fit = document.querySelector('.fit');
+  const W = 1488, avail = main.clientHeight - 24;
+  let s = 1;
+  for (let i = 0; i < 8; i++) {
+    fit.style.width = (W / s) + 'px';
+    const next = Math.max(0.55, Math.min(1.18, avail / fit.offsetHeight));
+    if (Math.abs(next - s) < 0.003) break;
+    s = next;
+  }
+  fit.style.width = (W / s) + 'px';
+  while (fit.offsetHeight * s > avail && s > 0.55) { s -= 0.01; fit.style.width = (W / s) + 'px'; }
+  fit.style.transform = `scale(${s})`;
+  document.body.dataset.s = s.toFixed(3);
+  document.body.dataset.over = fit.offsetHeight * s > avail + 2 ? '1' : '0';
+});
+</script>
+</head><body><div class="page">
+<header class="hero">
+  <div>
+    <div class="kicker">Learn Pydantic AI in 250 Prompts · Module 5 · <b>Prompt 108</b></div>
+    <h1>Register tools with tools=[...]</h1>
+    <div class="hook">Decorators are not the only way. Pass plain functions in <code class="i">tools=[...]</code>, or wrap them in a <code class="i">Tool(...)</code> to set a <b>name</b>, <b>retries</b> and more.</div>
+    <div class="badges"><span class="badge kind">Concept</span><span class="badge">Module 5 · Tools</span></div>
+  </div>
+  <div class="ask"><div class="k"><span class="who">💬</span>Prompt #108 · send this to Claude</div>
+    <p>Show me how to register tools with tools=[...] on the Agent instead of decorators, and the Tool class.</p></div>
+</header>
+<div class="main"><div class="fit"><div class="cols two"><div class="col"><div class="blk"><div class="label"><div class="num">1</div><h2>Useful Tool(...) options</h2></div><table class="t"><tr><th>Option</th><th>What it does</th></tr><tr><td><code class="i">name=</code></td><td>Name the model sees (default: function name)</td></tr><tr><td><code class="i">description=</code></td><td>Override the docstring text</td></tr><tr><td><code class="i">max_retries=</code></td><td>How many <code class="i">ModelRetry</code> attempts are allowed</td></tr><tr><td><code class="i">takes_ctx=</code></td><td>Force with/without <code class="i">RunContext</code> (auto-detected)</td></tr><tr><td><code class="i">requires_approval=</code></td><td>Pause for a human before running</td></tr><tr><td><code class="i">prepare=</code></td><td>Hide or edit the tool per run</td></tr></table></div><div class="takeaways"><h3>Key takeaways</h3><div class="tk"><code class="i">tools=[...]</code> keeps tool code in separate modules.</div><div class="tk">Plain functions work; ctx is detected automatically.</div><div class="tk"><code class="i">Tool(...)</code> adds options without changing the function.</div><div class="tk">Same function can be reused by several agents.</div></div></div><div class="col"><div class="blk"><div class="label"><div class="num">2</div><h2>Functions defined anywhere, attached once</h2></div><div class="col" style="gap:12px"><pre class="code"><span class="kw">from</span> pydantic_ai <span class="kw">import</span> <span class="ty">Agent</span>, <span class="ty">RunContext</span>, <span class="ty">Tool</span>
+
+<span class="kw">def</span> roll_die(sides: <span class="ty">int</span>) -&gt; <span class="ty">int</span>:
+    <span class="st">&quot;&quot;&quot;Roll a die.&quot;&quot;&quot;</span>
+    <span class="kw">return</span> 4
+
+<span class="kw">def</span> whoami(ctx: <span class="ty">RunContext</span>[<span class="ty">str</span>]) -&gt; <span class="ty">str</span>:
+    <span class="st">&quot;&quot;&quot;Name of the current user.&quot;&quot;&quot;</span>
+    <span class="kw">return</span> ctx.deps
+
+agent = <span class="ty">Agent</span>(
+    <span class="st">&quot;anthropic:claude-sonnet-5-5&quot;</span>,
+    deps_type=<span class="ty">str</span>,
+    tools=[whoami,                                   <span class="cm"># plain function</span>
+           <span class="ty">Tool</span>(roll_die, name=<span class="st">&quot;dice&quot;</span>, max_retries=2)],  <span class="cm"># configured</span>
+)</pre></div></div></div></div></div></div>
+<div class="foot"><span class="try"><b>Try it:</b> move your two tools from #105 into <code class="i">tools.py</code> and import them into <code class="i">tools=[...]</code>.</span><span class="brand">Pydantic AI · The 250-Prompt Method</span></div>
+</div></body></html>

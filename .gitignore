@@ -1,0 +1,12 @@
+# Python
+.venv/
+__pycache__/
+*.pyc
+.env
+
+# Office temp files
+~$*
+
+# Files over GitHub's 50 MB recommended limit
+Learn Pydantic AI in 250 Prompts - Illustrated.docx
+Learn Pydantic AI in 250 Prompts - Infographics.pptx

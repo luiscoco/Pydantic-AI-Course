@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Prompt 44 Infographic</title>
+<link rel="stylesheet" href="../prompt.css">
+<script>
+// Scale the body so it fills the 16:9 canvas without overflowing (widening it as it shrinks).
+addEventListener('load', () => {
+  const main = document.querySelector('.main'), fit = document.querySelector('.fit');
+  const W = 1488, avail = main.clientHeight - 24;
+  let s = 1;
+  for (let i = 0; i < 8; i++) {
+    fit.style.width = (W / s) + 'px';
+    const next = Math.max(0.55, Math.min(1.18, avail / fit.offsetHeight));
+    if (Math.abs(next - s) < 0.003) break;
+    s = next;
+  }
+  fit.style.width = (W / s) + 'px';
+  while (fit.offsetHeight * s > avail && s > 0.55) { s -= 0.01; fit.style.width = (W / s) + 'px'; }
+  fit.style.transform = `scale(${s})`;
+  document.body.dataset.s = s.toFixed(3);
+  document.body.dataset.over = fit.offsetHeight * s > avail + 2 ? '1' : '0';
+});
+</script>
+</head><body><div class="page">
+<header class="hero">
+  <div>
+    <div class="kicker">Learn Pydantic AI in 250 Prompts · Module 2 · <b>Prompt 44</b></div>
+    <h1>Catching errors from a run</h1>
+    <div class="hook">A run can fail for different reasons. Catch <b>specific</b> exceptions so you can react sensibly: retry, apologise, or fix your code.</div>
+    <div class="badges"><span class="badge kind">Concept</span><span class="badge">Module 2 · Setup and your first agent</span></div>
+  </div>
+  <div class="ask"><div class="k"><span class="who">💬</span>Prompt #44 · send this to Claude</div>
+    <p>Show me how to catch errors from a run: UnexpectedModelBehavior, UsageLimitExceeded, and provider errors.</p></div>
+</header>
+<div class="main"><div class="fit"><div class="cols two"><div class="col"><div class="blk"><div class="label"><div class="num">1</div><h2>Common exceptions (pydantic_ai.exceptions)</h2></div><table class="t"><tr><th>Exception</th><th>Means</th><th>Typical reaction</th></tr><tr><td><code class="i">UsageLimitExceeded</code></td><td>a <code class="i">UsageLimits</code> cap was hit</td><td>tell the user, raise the limit</td></tr><tr><td><code class="i">ModelHTTPError</code></td><td>provider replied 4xx/5xx (<code class="i">.status_code</code>)</td><td>retry later, use a fallback</td></tr><tr><td><code class="i">ModelAPIError</code></td><td>parent of provider/connection errors</td><td>catch-all for provider trouble</td></tr><tr><td><code class="i">UnexpectedModelBehavior</code></td><td>model kept giving invalid output</td><td>simplify output, raise retries</td></tr><tr><td><code class="i">UserError</code></td><td>your setup is wrong (e.g. missing key)</td><td>fix the code; don&#x27;t catch it</td></tr></table></div><div class="takeaways"><h3>Key takeaways</h3><div class="tk">Catch the narrowest exception first.</div><div class="tk"><code class="i">ModelHTTPError</code> has <code class="i">.status_code</code> and <code class="i">.body</code>.</div><div class="tk">A 429 means rate-limited: wait and retry.</div><div class="tk">Let <code class="i">UserError</code> crash: it&#x27;s a bug to fix.</div></div></div><div class="col"><div class="blk"><div class="label"><div class="num">2</div><h2>safe_run.py</h2></div><div class="col" style="gap:12px"><pre class="code"><span class="kw">from</span> pydantic_ai.exceptions <span class="kw">import</span> (
+    <span class="ty">ModelHTTPError</span>, <span class="ty">UnexpectedModelBehavior</span>, <span class="ty">UsageLimitExceeded</span>,
+)
+
+<span class="kw">try</span>:
+    result = agent.run_sync(question, usage_limits=limits)
+    print(result.output)
+<span class="kw">except</span> <span class="ty">UsageLimitExceeded</span>:
+    print(<span class="st">&quot;That request was too big. Try a shorter one.&quot;</span>)
+<span class="kw">except</span> <span class="ty">ModelHTTPError</span> <span class="kw">as</span> e:
+    print(<span class="st">f&quot;Provider error {e.status_code}, try again soon.&quot;</span>)
+<span class="kw">except</span> <span class="ty">UnexpectedModelBehavior</span> <span class="kw">as</span> e:
+    print(<span class="st">&quot;The model&#x27;s answer was unusable:&quot;</span>, e)</pre></div></div></div></div></div></div>
+<div class="foot"><span class="try"><b>Try it:</b> set a wrong API key and see which exception and status code you get.</span><span class="brand">Pydantic AI · The 250-Prompt Method</span></div>
+</div></body></html>

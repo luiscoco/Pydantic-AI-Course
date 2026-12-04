@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Prompt 119 Infographic</title>
+<link rel="stylesheet" href="../prompt.css">
+<script>
+// Scale the body so it fills the 16:9 canvas without overflowing (widening it as it shrinks).
+addEventListener('load', () => {
+  const main = document.querySelector('.main'), fit = document.querySelector('.fit');
+  const W = 1488, avail = main.clientHeight - 24;
+  let s = 1;
+  for (let i = 0; i < 8; i++) {
+    fit.style.width = (W / s) + 'px';
+    const next = Math.max(0.55, Math.min(1.18, avail / fit.offsetHeight));
+    if (Math.abs(next - s) < 0.003) break;
+    s = next;
+  }
+  fit.style.width = (W / s) + 'px';
+  while (fit.offsetHeight * s > avail && s > 0.55) { s -= 0.01; fit.style.width = (W / s) + 'px'; }
+  fit.style.transform = `scale(${s})`;
+  document.body.dataset.s = s.toFixed(3);
+  document.body.dataset.over = fit.offsetHeight * s > avail + 2 ? '1' : '0';
+});
+</script>
+</head><body><div class="page">
+<header class="hero">
+  <div>
+    <div class="kicker">Learn Pydantic AI in 250 Prompts · Module 5 · <b>Prompt 119</b></div>
+    <h1>Human-in-the-loop: approve before running</h1>
+    <div class="hook">Mark risky tools with <code class="i">requires_approval=True</code>. The run <b>pauses</b> and returns <code class="i">DeferredToolRequests</code>; a person decides, then you resume the run.</div>
+    <div class="badges"><span class="badge kind">Concept</span><span class="badge">Module 5 · Tools</span></div>
+  </div>
+  <div class="ask"><div class="k"><span class="who">💬</span>Prompt #119 · send this to Claude</div>
+    <p>Teach me deferred tools and human-in-the-loop approval: pause before a tool runs and ask a person.</p></div>
+</header>
+<div class="main"><div class="fit"><div class="cols two"><div class="col"><div class="blk"><div class="label"><div class="num">1</div><h2>Pause, ask, resume</h2></div><div class="flow"><div class="fbox c-slate"><div class="k">Model</div><div class="v">delete_file(…)</div><p>asks for a risky tool</p></div><div class="sep">→</div><div class="fbox c-blue"><div class="k">Run pauses</div><div class="v">DeferredToolRequests</div><p>tool is <b>not</b> run yet</p></div><div class="sep">→</div><div class="fbox c-purple"><div class="k">Human</div><div class="v">yes / no</div><p>you show the call and ask</p></div><div class="sep">→</div><div class="fbox c-teal"><div class="k">Resume</div><div class="v">DeferredToolResults</div><p>approved → runs; denied → model is told</p></div></div></div><div class="takeaways"><h3>Key takeaways</h3><div class="tk"><code class="i">requires_approval=True</code> pauses before the tool runs.</div><div class="tk">Add <code class="i">DeferredToolRequests</code> to <code class="i">output_type</code>.</div><div class="tk">Resume with <code class="i">message_history</code> + <code class="i">deferred_tool_results</code>.</div><div class="tk">Approve only sometimes: raise <code class="i">ApprovalRequired</code> in the tool.</div></div></div><div class="col"><div class="blk"><div class="label"><div class="num">2</div><h2>approval.py</h2></div><div class="col" style="gap:12px"><pre class="code"><span class="kw">from</span> pydantic_ai <span class="kw">import</span> <span class="ty">Agent</span>, <span class="ty">DeferredToolRequests</span>, <span class="ty">DeferredToolResults</span>
+
+agent = <span class="ty">Agent</span>(<span class="st">&quot;anthropic:claude-sonnet-5-5&quot;</span>,
+              output_type=[<span class="ty">str</span>, <span class="ty">DeferredToolRequests</span>])
+
+<span class="fn">@agent.tool_plain</span>(requires_approval=<span class="kw">True</span>)
+<span class="kw">def</span> delete_file(path: <span class="ty">str</span>) -&gt; <span class="ty">str</span>:
+    <span class="st">&quot;&quot;&quot;Delete a file.&quot;&quot;&quot;</span>
+    <span class="kw">return</span> <span class="st">f&quot;deleted {path}&quot;</span>
+
+result = agent.run_sync(<span class="st">&quot;Delete notes.txt&quot;</span>)
+<span class="kw">if</span> isinstance(result.output, <span class="ty">DeferredToolRequests</span>):
+    ok = {c.tool_call_id: input(<span class="st">f&quot;Run {c.tool_name} {c.args}? &quot;</span>) == <span class="st">&quot;y&quot;</span>
+          <span class="kw">for</span> c <span class="kw">in</span> result.output.approvals}
+    result = agent.run_sync(message_history=result.all_messages(),
+        deferred_tool_results=<span class="ty">DeferredToolResults</span>(approvals=ok))</pre></div></div></div></div></div></div>
+<div class="foot"><span class="try"><b>Try it:</b> answer &quot;n&quot; and read what the model tells the user.</span><span class="brand">Pydantic AI · The 250-Prompt Method</span></div>
+</div></body></html>

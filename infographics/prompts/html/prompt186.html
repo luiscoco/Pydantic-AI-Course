@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Prompt 186 Infographic</title>
+<link rel="stylesheet" href="../prompt.css">
+<script>
+// Scale the body so it fills the 16:9 canvas without overflowing (widening it as it shrinks).
+addEventListener('load', () => {
+  const main = document.querySelector('.main'), fit = document.querySelector('.fit');
+  const W = 1488, avail = main.clientHeight - 24;
+  let s = 1;
+  for (let i = 0; i < 8; i++) {
+    fit.style.width = (W / s) + 'px';
+    const next = Math.max(0.55, Math.min(1.18, avail / fit.offsetHeight));
+    if (Math.abs(next - s) < 0.003) break;
+    s = next;
+  }
+  fit.style.width = (W / s) + 'px';
+  while (fit.offsetHeight * s > avail && s > 0.55) { s -= 0.01; fit.style.width = (W / s) + 'px'; }
+  fit.style.transform = `scale(${s})`;
+  document.body.dataset.s = s.toFixed(3);
+  document.body.dataset.over = fit.offsetHeight * s > avail + 2 ? '1' : '0';
+});
+</script>
+</head><body><div class="page">
+<header class="hero">
+  <div>
+    <div class="kicker">Learn Pydantic AI in 250 Prompts · Module 8 · <b>Prompt 186</b></div>
+    <h1>The full retry story</h1>
+    <div class="hook">When something the model produced is <b>wrong</b>, Pydantic AI sends the error back and lets the model <b>try again</b>, until a retry budget runs out.</div>
+    <div class="badges"><span class="badge kind">Concept</span><span class="badge">Module 8 · Async, streaming, validation and retries</span></div>
+  </div>
+  <div class="ask"><div class="k"><span class="who">💬</span>Prompt #186 · send this to Claude</div>
+    <p>Explain the full retry story: output validation retries, ModelRetry from tools, and retries= on the agent.</p></div>
+</header>
+<div class="main"><div class="fit"><div class="cols two"><div class="col"><div class="blk"><div class="label"><div class="num">1</div><h2>Three things trigger a retry</h2></div><div class="grid3"><div class="card"><div class="icon">🧾</div><h3>Bad tool args</h3><p>Args fail Pydantic validation → errors go back to the model.</p></div><div class="card"><div class="icon">🔧</div><h3><code class="i">ModelRetry</code> in a tool</h3><p>Your tool raises it with a hint: &quot;unknown city, try again&quot;.</p></div><div class="card"><div class="icon">✅</div><h3>Bad output</h3><p>Output fails its type or an <code class="i">@agent.output_validator</code> raises <code class="i">ModelRetry</code>.</p></div></div></div><div class="takeaways"><h3>Key takeaways</h3><div class="tk">Retries fix the model&#x27;s mistakes, not outages.</div><div class="tk">Each retry is one more model request (tokens!).</div><div class="tk"><code class="i">retries=N</code> sets tool <b>and</b> output budgets.</div><div class="tk">Good error text = fewer retries.</div></div></div><div class="col"><div class="blk"><div class="label"><div class="num">2</div><h2>retries.py</h2></div><div class="col" style="gap:12px"><pre class="code"><span class="kw">from</span> pydantic_ai <span class="kw">import</span> <span class="ty">Agent</span>, <span class="ty">ModelRetry</span>
+
+agent = <span class="ty">Agent</span>(<span class="st">&quot;anthropic:claude-haiku-5-5&quot;</span>, retries=2)   <span class="cm"># default is 1</span>
+
+<span class="fn">@agent.tool_plain</span>
+<span class="kw">def</span> get_price(item: <span class="ty">str</span>) -&gt; <span class="ty">float</span>:
+    <span class="kw">if</span> item <span class="kw">not</span> <span class="kw">in</span> PRICES:
+        <span class="kw">raise</span> <span class="ty">ModelRetry</span>(<span class="st">f&quot;No item {item!r}. Try: {list(PRICES)}&quot;</span>)
+    <span class="kw">return</span> PRICES[item]
+
+<span class="fn">@agent.output_validator</span>
+<span class="kw">def</span> check(answer: <span class="ty">str</span>) -&gt; <span class="ty">str</span>:
+    <span class="kw">if</span> <span class="st">&quot;€&quot;</span> <span class="kw">not</span> <span class="kw">in</span> answer:
+        <span class="kw">raise</span> <span class="ty">ModelRetry</span>(<span class="st">&quot;Give the price in euros (€).&quot;</span>)
+    <span class="kw">return</span> answer</pre></div></div><div class="callout warn"><div class="ct">When the budget is used up</div>The run raises <code class="i">UnexpectedModelBehavior</code> (prompt 188). Network errors like HTTP 429 are a <b>different</b> mechanism (prompt 189).</div></div></div></div></div>
+<div class="foot"><span class="try"><b>Try it:</b> make <code class="i">check()</code> always fail and watch how many requests the run makes.</span><span class="brand">Pydantic AI · The 250-Prompt Method</span></div>
+</div></body></html>

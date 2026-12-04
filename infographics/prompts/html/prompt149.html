@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Prompt 149 Infographic</title>
+<link rel="stylesheet" href="../prompt.css">
+<script>
+// Scale the body so it fills the 16:9 canvas without overflowing (widening it as it shrinks).
+addEventListener('load', () => {
+  const main = document.querySelector('.main'), fit = document.querySelector('.fit');
+  const W = 1488, avail = main.clientHeight - 24;
+  let s = 1;
+  for (let i = 0; i < 8; i++) {
+    fit.style.width = (W / s) + 'px';
+    const next = Math.max(0.55, Math.min(1.18, avail / fit.offsetHeight));
+    if (Math.abs(next - s) < 0.003) break;
+    s = next;
+  }
+  fit.style.width = (W / s) + 'px';
+  while (fit.offsetHeight * s > avail && s > 0.55) { s -= 0.01; fit.style.width = (W / s) + 'px'; }
+  fit.style.transform = `scale(${s})`;
+  document.body.dataset.s = s.toFixed(3);
+  document.body.dataset.over = fit.offsetHeight * s > avail + 2 ? '1' : '0';
+});
+</script>
+</head><body><div class="page">
+<header class="hero">
+  <div>
+    <div class="kicker">Learn Pydantic AI in 250 Prompts · Module 6 · <b>Prompt 149</b></div>
+    <h1>Mini-project: a library-assistant API</h1>
+    <div class="hook">Put it all together: <b>FastAPI</b> endpoint, <b>SQLite</b> in deps, and two tools, <code class="i">search_books</code> and <code class="i">borrow_book</code>, for the authenticated member.</div>
+    <div class="badges"><span class="badge kind">Mini-project</span><span class="badge">Module 6 · Dependencies and RunContext</span></div>
+  </div>
+  <div class="ask"><div class="k"><span class="who">💬</span>Prompt #149 · send this to Claude</div>
+    <p>Mini-project: a library-assistant API with FastAPI, SQLite deps, and search and borrow tools.</p></div>
+</header>
+<div class="main"><div class="fit"><div class="cols two"><div class="col"><div class="blk"><div class="label"><div class="num">1</div><h2>Build it in five steps</h2></div><div class="steps n5"><div class="step"><div class="sn">1</div><h3>Database</h3><p><code class="i">books(id, title, author, available)</code> + <code class="i">loans</code>.</p></div><div class="step"><div class="sn">2</div><h3>Deps</h3><p><code class="i">db</code> connection + <code class="i">member_id</code> from auth.</p></div><div class="step"><div class="sn">3</div><h3>Tools</h3><p><code class="i">search_books(query)</code>, <code class="i">borrow_book(book_id)</code>.</p></div><div class="step"><div class="sn">4</div><h3>Endpoint</h3><p><code class="i">POST /chat</code>, new deps per request.</p></div><div class="step"><div class="sn">5</div><h3>Tests</h3><p>In-memory SQLite + <code class="i">TestModel</code>.</p></div></div></div><div class="takeaways"><h3>Key takeaways</h3><div class="tk">The member ID comes from auth, through deps.</div><div class="tk">Write tools use fixed SQL with <code class="i">?</code> placeholders.</div><div class="tk"><code class="i">ModelRetry</code> guides the model to search first.</div><div class="tk">Test everything offline before using a real model.</div></div></div><div class="col"><div class="blk"><div class="label"><div class="num">2</div><h2>The key tool (search_books + API are yours)</h2></div><div class="col" style="gap:12px"><pre class="code"><span class="fn">@agent.tool</span>
+<span class="kw">def</span> borrow_book(ctx: <span class="ty">RunContext</span>[<span class="ty">LibDeps</span>], book_id: <span class="ty">int</span>) -&gt; <span class="ty">str</span>:
+    <span class="st">&quot;&quot;&quot;Borrow a book for the current member.&quot;&quot;&quot;</span>
+    db = ctx.deps.db
+    row = db.execute(<span class="st">&quot;SELECT title, available FROM books WHERE id = ?&quot;</span>,
+                     (book_id,)).fetchone()
+    <span class="kw">if</span> row <span class="kw">is</span> <span class="kw">None</span>:
+        <span class="kw">raise</span> <span class="ty">ModelRetry</span>(<span class="st">f&quot;No book with id {book_id}. Search first.&quot;</span>)
+    <span class="kw">if</span> <span class="kw">not</span> row[1]:
+        <span class="kw">return</span> <span class="st">f&quot;&#x27;{row[0]}&#x27; is already on loan.&quot;</span>
+    db.execute(<span class="st">&quot;UPDATE books SET available = 0 WHERE id = ?&quot;</span>, (book_id,))
+    db.execute(<span class="st">&quot;INSERT INTO loans (book_id, member_id) VALUES (?, ?)&quot;</span>,
+               (book_id, ctx.deps.member_id))
+    db.commit()
+    <span class="kw">return</span> <span class="st">f&quot;Borrowed &#x27;{row[0]}&#x27;.&quot;</span></pre></div></div></div></div></div></div>
+<div class="foot"><span class="try"><b>Try it:</b> add <code class="i">return_book(book_id)</code> and make it work only for the member who borrowed it.</span><span class="brand">Pydantic AI · The 250-Prompt Method</span></div>
+</div></body></html>

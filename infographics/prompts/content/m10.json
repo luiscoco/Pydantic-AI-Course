@@ -1,0 +1,1072 @@
+[
+ {
+  "n": 226,
+  "kind": "concept",
+  "title": "Multi-agent patterns in Pydantic AI",
+  "hook": "Start with **one agent**. Add more only when a job splits into parts that need different instructions, models or tools. There are three main ways to combine them.",
+  "visual": {
+   "title": "Three ways to combine agents",
+   "type": "table",
+   "head": [
+    "Pattern",
+    "Who decides what runs next?",
+    "Use it when…"
+   ],
+   "rows": [
+    [
+     "**Delegation**",
+     "agent A, by calling a tool that runs agent B",
+     "A needs B's help, then carries on"
+    ],
+    [
+     "**Programmatic hand-off**",
+     "your Python code (`if` / loops)",
+     "the order of steps is clear"
+    ],
+    [
+     "**Graph** (`pydantic_graph`)",
+     "nodes and edges you define",
+     "long flows with loops, state, pauses"
+    ]
+   ]
+  },
+  "callout": {
+   "type": "tip",
+   "title": "When one agent is enough",
+   "text": "If a single set of instructions plus a few tools does the job, keep one agent. Each extra agent adds cost, latency and things to test."
+  },
+  "takeaways": [
+   "One agent + good tools covers most apps.",
+   "Delegation: an agent calls an agent via a tool.",
+   "Hand-off: your code runs agents in sequence.",
+   "Graphs: explicit state machines for complex flows."
+  ],
+  "tryit": "list the steps of your app and mark which ones really need a separate agent."
+ },
+ {
+  "n": 227,
+  "kind": "concept",
+  "title": "Agent delegation with usage=ctx.usage",
+  "hook": "Agent A gets a **tool that runs agent B**. Passing `usage=ctx.usage` adds B's tokens and requests to A's run, so totals and limits cover **both**.",
+  "visual": {
+   "title": "One run, two agents",
+   "type": "flow",
+   "steps": [
+    {
+     "k": "You",
+     "v": "host.run_sync()",
+     "p": "ask the host agent"
+    },
+    {
+     "k": "Host agent",
+     "v": "calls get_jokes",
+     "p": "needs help"
+    },
+    {
+     "k": "Tool",
+     "v": "joke_writer.run()",
+     "p": "with `usage=ctx.usage`"
+    },
+    {
+     "k": "Host agent",
+     "v": "picks the best",
+     "p": "one combined usage"
+    }
+   ]
+  },
+  "code": "from pydantic_ai import Agent, RunContext\n\njoke_writer = Agent(\"anthropic:claude-haiku-5-5\",\n                    output_type=list[str])\nhost = Agent(\"anthropic:claude-sonnet-5-5\",\n             instructions=\"Use get_jokes, pick the best.\")\n\n@host.tool\nasync def get_jokes(ctx: RunContext, n: int) -> list[str]:\n    r = await joke_writer.run(f\"Write {n} jokes.\",\n                              usage=ctx.usage)\n    return r.output\n\nresult = host.run_sync(\"Tell me a joke about cats.\")\nprint(result.output)\nprint(\"requests:\", result.usage.requests)",
+  "output": "> python delegation.py\nWhy did the cat sit on the laptop?\nTo keep an eye on the mouse!\nrequests: 3",
+  "takeaways": [
+   "The delegate runs inside a tool of the parent.",
+   "`usage=ctx.usage` merges the delegate's usage.",
+   "`UsageLimits` on the parent then limit both.",
+   "Delegating tools must be `async` and `await` the run."
+  ],
+  "tryit": "pass `usage_limits=UsageLimits(request_limit=2)` and see the run stop."
+ },
+ {
+  "n": 228,
+  "kind": "concept",
+  "title": "Programmatic hand-off",
+  "hook": "Here **your code** is the boss: run agent A, look at its output, and decide in plain Python whether (and which) agent runs next.",
+  "visual": {
+   "title": "Your code decides the next step",
+   "type": "flow",
+   "steps": [
+    {
+     "k": "Agent A",
+     "v": "triage",
+     "p": "returns a label"
+    },
+    {
+     "k": "Your code",
+     "v": "if / else",
+     "p": "reads `result.output`"
+    },
+    {
+     "k": "Agent B",
+     "v": "refunds",
+     "p": "only for refund requests"
+    },
+    {
+     "k": "Or",
+     "v": "general agent",
+     "p": "for everything else"
+    }
+   ]
+  },
+  "code": "from typing import Literal\nfrom pydantic_ai import Agent\n\ntriage = Agent(\"anthropic:claude-haiku-5-5\",\n               output_type=Literal[\"refund\", \"other\"])\nrefunds = Agent(\"anthropic:claude-sonnet-5-5\",\n                instructions=\"You handle refund requests.\")\ngeneral = Agent(\"anthropic:claude-sonnet-5-5\",\n                instructions=\"You answer general questions.\")\n\ndef handle(message: str) -> str:\n    kind = triage.run_sync(message).output\n    agent = refunds if kind == \"refund\" else general\n    return agent.run_sync(message).output\n\nprint(handle(\"My order arrived broken, I want my money back.\"))",
+  "takeaways": [
+   "Each agent stays small and easy to test.",
+   "The routing logic is ordinary, testable Python.",
+   "A cheap model is fine for triage.",
+   "Pass `message_history=` if B needs A's conversation."
+  ],
+  "tryit": "add a third agent for shipping questions and a matching label."
+ },
+ {
+  "n": 229,
+  "kind": "concept",
+  "title": "Shared deps and total usage",
+  "hook": "Several agents can share **one deps object** (database, user, settings) and **one usage counter**, so you know what the whole request cost.",
+  "visual": {
+   "title": "What is shared",
+   "type": "cards",
+   "items": [
+    {
+     "icon": "🧰",
+     "tag": "deps",
+     "h": "Same deps type",
+     "p": "Give each agent `deps_type=AppDeps` and pass `deps=` to every run."
+    },
+    {
+     "icon": "🧮",
+     "tag": "usage",
+     "h": "One RunUsage",
+     "p": "Pass the same `usage=` object to each run; it keeps adding up."
+    },
+    {
+     "icon": "🛑",
+     "tag": "limits",
+     "h": "One budget",
+     "p": "`usage_limits=` checks the running total, across all agents."
+    }
+   ]
+  },
+  "code": "from pydantic_ai import UsageLimits\nfrom pydantic_ai.usage import RunUsage\n\ndeps = AppDeps(db=db, user_id=7)\nusage = RunUsage()                     # one counter\nlimits = UsageLimits(request_limit=10)\n\nplan = planner.run_sync(question, deps=deps,\n                        usage=usage, usage_limits=limits)\nanswer = writer.run_sync(plan.output, deps=deps,\n                         usage=usage, usage_limits=limits)\nprint(usage)",
+  "output": "> python pipeline.py\nRunUsage(input_tokens=1840,\n  output_tokens=512, requests=3,\n  tool_calls=1)",
+  "takeaways": [
+   "Same `deps_type` on all agents keeps tools simple.",
+   "One `RunUsage` object = one total for the request.",
+   "Limits apply to the running total.",
+   "Inside tools, use `usage=ctx.usage` instead."
+  ],
+  "tryit": "print `usage.requests` after each run to watch it grow."
+ },
+ {
+  "n": 230,
+  "kind": "exercise",
+  "title": "Exercise: a math / writing router",
+  "hook": "Build a **router agent** that labels each question as `math` or `writing`, then sends it to the matching specialist agent.",
+  "visual": {
+   "title": "Your plan",
+   "type": "steps",
+   "items": [
+    {
+     "h": "Router",
+     "p": "Cheap model with `output_type=Literal['math', 'writing']`."
+    },
+    {
+     "h": "Specialists",
+     "p": "Two agents with their own instructions (and a calculator tool for math)."
+    },
+    {
+     "h": "Dispatch",
+     "p": "A dict maps each label to its agent."
+    },
+    {
+     "h": "Test it",
+     "p": "FunctionModel returns each label; check the right agent ran."
+    }
+   ]
+  },
+  "code": "from typing import Literal\nfrom pydantic_ai import Agent\n\nrouter = Agent(\"anthropic:claude-haiku-5-5\",\n               output_type=Literal[\"math\", \"writing\"],\n               instructions=\"Classify the user's question.\")\nexperts = {\n    \"math\": Agent(\"anthropic:claude-sonnet-5-5\",\n                  instructions=\"Solve step by step.\"),\n    \"writing\": Agent(\"anthropic:claude-sonnet-5-5\",\n                     instructions=\"Help with clear writing.\"),\n}\ndef ask(q: str) -> str:\n    label = router.run_sync(q).output\n    return f\"[{label}] \" + experts[label].run_sync(q).output",
+  "output": "> python router.py\n[math] 12 × 15 = 180\n[writing] Try: 'Thanks for your patience…'",
+  "takeaways": [
+   "A `Literal` output type makes routing safe.",
+   "Dict lookup instead of long if/elif chains.",
+   "Test the router alone with a small eval."
+  ],
+  "tryit": "add a third label `other` with a polite fallback agent."
+ },
+ {
+  "n": 231,
+  "kind": "concept",
+  "title": "pydantic_graph from zero",
+  "hook": "A **graph** is a workflow drawn as boxes and arrows. Each box (a **node**) does one step and says which node comes next. Shared **state** travels along.",
+  "visual": {
+   "title": "Four ideas",
+   "type": "cards",
+   "items": [
+    {
+     "icon": "🟦",
+     "tag": "Node",
+     "h": "One step",
+     "p": "A class with an async `run()` method. Can call an agent."
+    },
+    {
+     "icon": "➡️",
+     "tag": "Edge",
+     "h": "What comes next",
+     "p": "The node's **return type** lists where it may go: another node or `End`."
+    },
+    {
+     "icon": "🗂️",
+     "tag": "State",
+     "h": "Shared memory",
+     "p": "A dataclass every node can read and change: `ctx.state`."
+    },
+    {
+     "icon": "🤔",
+     "tag": "When?",
+     "h": "Graph vs plain code",
+     "p": "Use a graph for loops, branches and pause/resume. Otherwise, plain code."
+    }
+   ]
+  },
+  "output": "# graph.render() gives a Mermaid diagram\n[*] --> Draft\nDraft --> Review\nReview --> Revise\nReview --> [*]\nRevise --> Review",
+  "codeLabel": "A graph you can draw",
+  "takeaways": [
+   "Nodes do the work; edges come from type hints.",
+   "State is a dataclass shared by all nodes.",
+   "`End(value)` finishes the graph with a result.",
+   "If a few `if`s do it, you don't need a graph."
+  ],
+  "tryit": "draw your app's workflow as boxes and arrows before writing code."
+ },
+ {
+  "n": 232,
+  "kind": "concept",
+  "title": "A graph: draft → review → revise",
+  "hook": "Three nodes and a loop: **Draft** writes, **Review** approves or asks for changes, **Revise** fixes and goes back to Review, until approved.",
+  "visual": {
+   "title": "The loop",
+   "type": "flow",
+   "steps": [
+    {
+     "k": "Draft",
+     "v": "writer agent",
+     "p": "first version"
+    },
+    {
+     "k": "Review",
+     "v": "reviewer agent",
+     "p": "approved? → `End`"
+    },
+    {
+     "k": "Revise",
+     "v": "writer agent",
+     "p": "apply the notes"
+    },
+    {
+     "k": "Back to",
+     "v": "Review",
+     "p": "loop until approved"
+    }
+   ]
+  },
+  "code": "@dataclass\nclass Review(BaseNode[State, None, str]):\n    async def run(self, ctx: GraphRunContext[State]) -> Revise | End[str]:\n        verdict = await reviewer.run(ctx.state.draft)\n        if verdict.output.approved or ctx.state.rounds >= 3:\n            return End(ctx.state.draft)\n        ctx.state.notes = verdict.output.notes\n        return Revise()\n\ng = GraphBuilder(state_type=State, input_type=Draft, output_type=str)\ng.add_reachable(Draft)              # follows the return types\ng.add(g.edge_from(g.start_node).to(Draft))\ngraph = g.build()\n\nfinal = graph.run_sync(state=State(topic=\"cats\"), inputs=Draft())\nprint(final)",
+  "codeLabel": "Review node + building the graph (Draft and Revise look similar)",
+  "callout": {
+   "type": "tip",
+   "title": "Always cap the loop",
+   "text": "Count rounds in the state (`rounds >= 3`) so a picky reviewer can't loop forever and burn tokens."
+  },
+  "takeaways": [
+   "`-> Revise | End[str]` defines the two edges.",
+   "`add_reachable()` finds nodes from return types.",
+   "The start node gets a node **instance** as input."
+  ],
+  "tryit": "call `print(graph.render())` and paste the Mermaid text into a viewer."
+ },
+ {
+  "n": 233,
+  "kind": "concept",
+  "title": "Pause and resume a long workflow",
+  "hook": "A long workflow may stop (a crash, a deploy, waiting for a human). If the **state is saved** after each step, the next run can **pick up where it left off**.",
+  "visual": {
+   "title": "Save, stop, load, continue",
+   "type": "flow",
+   "steps": [
+    {
+     "k": "Step done",
+     "v": "ctx.state",
+     "p": "update the state"
+    },
+    {
+     "k": "Save",
+     "v": "state.json",
+     "p": "after every node"
+    },
+    {
+     "k": "Pause",
+     "v": "crash / human",
+     "p": "the process may end"
+    },
+    {
+     "k": "Resume",
+     "v": "load + run",
+     "p": "nodes skip finished work"
+    }
+   ]
+  },
+  "code": "from pathlib import Path\nfrom pydantic import TypeAdapter\n\nFILE = Path(\"workflow_state.json\")\nadapter = TypeAdapter(State)          # State is a dataclass\n\ndef save(state: State) -> None:       # call at the end of each node\n    FILE.write_bytes(adapter.dump_json(state))\n\ndef load() -> State:\n    if FILE.exists():\n        return adapter.validate_json(FILE.read_bytes())\n    return State()\n\nstate = load()                        # resume or start fresh\ngraph.run_sync(state=state, inputs=Draft())",
+  "callout": {
+   "type": "warn",
+   "title": "Version note (pydantic-graph 2.78)",
+   "text": "Older tutorials use `FileStatePersistence` from `pydantic_graph.persistence`. That module is **not** in 2.78: save the state yourself as above, or use durable execution (prompt 241)."
+  },
+  "takeaways": [
+   "Keep all progress in the state dataclass.",
+   "Save after every node; load before running.",
+   "Nodes check the state and skip finished steps."
+  ],
+  "tryit": "stop the program after Draft, run it again, and check Draft is skipped."
+ },
+ {
+  "n": 234,
+  "kind": "concept",
+  "title": "MCP: one plug for every tool",
+  "hook": "The **Model Context Protocol** is a standard way for apps to offer tools to AI agents. Write a tool server once, and **any MCP client** (your agent, Claude Desktop, IDEs) can use it.",
+  "visual": {
+   "title": "How the pieces connect",
+   "type": "flow",
+   "steps": [
+    {
+     "k": "Agent",
+     "v": "MCP client",
+     "p": "Pydantic AI agent"
+    },
+    {
+     "k": "Protocol",
+     "v": "MCP",
+     "p": "list tools, call tools"
+    },
+    {
+     "k": "Server",
+     "v": "MCP server",
+     "p": "a small program"
+    },
+    {
+     "k": "The real thing",
+     "v": "files · GitHub · DB",
+     "p": "what the tools touch"
+    }
+   ]
+  },
+  "callout": {
+   "type": "idea",
+   "title": "Think of USB-C",
+   "text": "Before MCP, every app wrote its own glue for every tool. With MCP, one standard plug: servers expose **tools**, **resources** (data) and **prompts**; clients just connect."
+  },
+  "takeaways": [
+   "MCP = a standard for sharing tools with agents.",
+   "Servers expose tools, resources and prompts.",
+   "Hundreds of ready-made servers already exist.",
+   "Your agent sees MCP tools like normal tools."
+  ],
+  "tryit": "browse a public list of MCP servers and pick two your agent could use."
+ },
+ {
+  "n": 235,
+  "kind": "concept",
+  "title": "MCP toolsets: stdio and HTTP",
+  "hook": "Wrap the server in an `MCPToolset` and pass it in `toolsets=[...]`. The transport depends on where the server lives.",
+  "visual": {
+   "title": "Two transports",
+   "type": "compare",
+   "mode": "neutral",
+   "left": {
+    "h": "stdio (local)",
+    "items": [
+     "your app **starts** the server as a subprocess",
+     "talks over stdin / stdout",
+     "e.g. `python notes_server.py`, `npx …`"
+    ]
+   },
+   "right": {
+    "h": "Streamable HTTP (remote)",
+    "items": [
+     "the server is **already running** somewhere",
+     "you give its URL, e.g. `…/mcp`",
+     "can add `headers=` or `auth=`"
+    ]
+   }
+  },
+  "code": "from fastmcp.client.transports import StdioTransport\nfrom pydantic_ai import Agent\nfrom pydantic_ai.mcp import MCPToolset\n\nlocal = MCPToolset(StdioTransport(command=\"python\",\n                                  args=[\"notes_server.py\"]))\nremote = MCPToolset(\"http://localhost:8000/mcp\")\n\nagent = Agent(\"anthropic:claude-sonnet-5-5\",\n              toolsets=[local, remote])\nresult = agent.run_sync(\"How many words are in my last note?\")\nprint(result.output)",
+  "callout": {
+   "type": "warn",
+   "title": "Version note (pydantic-ai 2.78)",
+   "text": "`MCPServerStdio` and `MCPServerStreamableHTTP` from older docs were removed. Use `MCPToolset`: it picks the transport from what you pass."
+  },
+  "takeaways": [
+   "`MCPToolset(...)` + `toolsets=[...]` is all you need.",
+   "A URL means HTTP; a `StdioTransport` means local.",
+   "The agent starts and stops the connection per run."
+  ],
+  "tryit": "connect, then `async with toolset:` and print `await toolset.list_tools()`."
+ },
+ {
+  "n": 236,
+  "kind": "exercise",
+  "title": "Exercise: a filesystem MCP server",
+  "hook": "Give your agent the official **filesystem MCP server**, limited to one folder, and ask it to list and summarise your notes.",
+  "visual": {
+   "title": "Your plan",
+   "type": "steps",
+   "items": [
+    {
+     "h": "Install Node.js",
+     "p": "The server runs with `npx`, no global install needed."
+    },
+    {
+     "h": "Pick a folder",
+     "p": "e.g. `./notes`, the **only** place the server may read."
+    },
+    {
+     "h": "Connect",
+     "p": "`MCPToolset(StdioTransport('npx', [...]))`"
+    },
+    {
+     "h": "Ask and check",
+     "p": "Ask a question; look at the tool calls in the messages."
+    }
+   ]
+  },
+  "code": "from fastmcp.client.transports import StdioTransport\nfrom pydantic_ai import Agent\nfrom pydantic_ai.mcp import MCPToolset\n\nfiles = MCPToolset(StdioTransport(\n    command=\"npx\",\n    args=[\"-y\", \"@modelcontextprotocol/server-filesystem\",\n          \"./notes\"],             # the only allowed folder\n))\nagent = Agent(\"anthropic:claude-sonnet-5-5\", toolsets=[files])\n\nresult = agent.run_sync(\"List my notes and summarise the newest one.\")\nprint(result.output)\nfor m in result.new_messages():\n    print([p.part_kind for p in m.parts])",
+  "callout": {
+   "type": "warn",
+   "title": "Least privilege",
+   "text": "Give MCP servers the smallest scope that works: one folder, read-only keys. The model decides which tools to call."
+  },
+  "takeaways": [
+   "Ready-made servers save you writing tools.",
+   "Scope the server to one folder.",
+   "Check `new_messages()` to see which tools ran."
+  ],
+  "tryit": "swap in a fetch MCP server and ask the agent to summarise a web page."
+ },
+ {
+  "n": 237,
+  "kind": "concept",
+  "title": "Build your own MCP server",
+  "hook": "A few lines turn plain Python functions into an **MCP server**. Any MCP client, including your Pydantic AI agent, can then call them.",
+  "visual": {
+   "title": "Server and client",
+   "type": "flow",
+   "steps": [
+    {
+     "k": "Server file",
+     "v": "notes_server.py",
+     "p": "`@server.tool()` functions"
+    },
+    {
+     "k": "Transport",
+     "v": "stdio",
+     "p": "`server.run()`"
+    },
+    {
+     "k": "Client",
+     "v": "MCPToolset",
+     "p": "starts the server"
+    },
+    {
+     "k": "Agent",
+     "v": "calls word_count",
+     "p": "like any tool"
+    }
+   ]
+  },
+  "code": "# notes_server.py  (MCP Python SDK, mcp 2.x)\nfrom mcp.server import MCPServer\n\nserver = MCPServer(\"notes\")\n\n@server.tool()\ndef word_count(text: str) -> int:\n    \"\"\"Count the words in a text.\"\"\"\n    return len(text.split())\n\nif __name__ == \"__main__\":\n    server.run()                      # stdio by default\n\n# app.py\ntoolset = MCPToolset(Path(\"notes_server.py\"))\nagent = Agent(\"anthropic:claude-sonnet-5-5\", toolsets=[toolset])",
+  "callout": {
+   "type": "warn",
+   "title": "Version note",
+   "text": "In `mcp` 2.x, `FastMCP` was renamed `MCPServer` (`from mcp.server import MCPServer`). The separate `fastmcp` package works too."
+  },
+  "takeaways": [
+   "Type hints + docstring become the tool schema.",
+   "Pass a `Path` to the script to run it over stdio.",
+   "One server can serve many agents and apps."
+  ],
+  "tryit": "add a `search_notes(query)` tool to the server and ask the agent to use it."
+ },
+ {
+  "n": 238,
+  "kind": "concept",
+  "title": "RAG from zero",
+  "hook": "**Retrieval-augmented generation**: before answering, the agent **searches your documents** and reads the best pieces. Answers come from your data, not from memory.",
+  "visual": {
+   "title": "Prepare once, search on every question",
+   "type": "flow",
+   "steps": [
+    {
+     "k": "Docs",
+     "v": "*.md, PDFs",
+     "p": "your knowledge"
+    },
+    {
+     "k": "Chunks",
+     "v": "small pieces",
+     "p": "~a paragraph each"
+    },
+    {
+     "k": "Embeddings",
+     "v": "lists of numbers",
+     "p": "similar meaning → close"
+    },
+    {
+     "k": "Vector store",
+     "v": "index",
+     "p": "find nearest chunks"
+    },
+    {
+     "k": "Search tool",
+     "v": "search_docs()",
+     "p": "the agent calls it"
+    }
+   ]
+  },
+  "code": "from pydantic_ai import Embedder\n\nembedder = Embedder(\"openai:text-embedding-3-small\")\n\ndocs = embedder.embed_documents_sync([\"Refunds take 30 days.\",\n                                      \"We ship to the EU.\"])\nquery = embedder.embed_query_sync(\"How long do refunds take?\")\n# compare query.embeddings[0] with each docs.embeddings[i]\n# (cosine similarity) and return the closest chunks",
+  "takeaways": [
+   "An embedding turns text into a vector of numbers.",
+   "Close vectors mean similar meaning.",
+   "A vector store finds the nearest chunks fast.",
+   "The agent gets retrieval as a normal tool."
+  ],
+  "tryit": "embed three sentences and print which two are most similar."
+ },
+ {
+  "n": 239,
+  "kind": "concept",
+  "title": "A minimal RAG agent over Markdown",
+  "hook": "Start simple: load a folder of `.md` files and give the agent a `search_docs` **tool**. Keyword scoring is enough to begin; swap in embeddings later.",
+  "visual": {
+   "title": "What happens on a question",
+   "type": "flow",
+   "steps": [
+    {
+     "k": "Question",
+     "v": "“reset password?”",
+     "p": "from the user"
+    },
+    {
+     "k": "Tool call",
+     "v": "search_docs(query)",
+     "p": "the model chooses words"
+    },
+    {
+     "k": "Top 3 files",
+     "v": "file + text",
+     "p": "best keyword match"
+    },
+    {
+     "k": "Answer",
+     "v": "from the docs",
+     "p": "and names the file"
+    }
+   ]
+  },
+  "code": "from pathlib import Path\nfrom pydantic_ai import Agent\n\nDOCS = {p.name: p.read_text(encoding=\"utf-8\")\n        for p in Path(\"docs\").glob(\"*.md\")}\nagent = Agent(\"anthropic:claude-sonnet-5-5\",\n              instructions=\"Answer only from search_docs. Name the file.\")\n\n@agent.tool_plain\ndef search_docs(query: str) -> list[dict]:\n    \"\"\"Search the help docs. Returns the 3 best files.\"\"\"\n    words = query.lower().split()\n    score = lambda t: sum(t.lower().count(w) for w in words)\n    best = sorted(DOCS, key=lambda f: -score(DOCS[f]))[:3]\n    return [{\"file\": f, \"text\": DOCS[f][:1500]} for f in best]\nprint(agent.run_sync(\"How do I reset my password?\").output)",
+  "takeaways": [
+   "RAG is just a search tool plus good instructions.",
+   "Return the file name so the answer can cite it.",
+   "Trim long texts to save tokens.",
+   "Keep the tool, swap keyword search for embeddings."
+  ],
+  "tryit": "ask something not in the docs; does the agent admit it doesn't know?"
+ },
+ {
+  "n": 240,
+  "kind": "exercise",
+  "title": "Exercise: answers with citations",
+  "hook": "Make the RAG agent return **structured output**: the answer **plus the files and quotes** it used. Reject answers whose sources don't exist.",
+  "visual": {
+   "title": "Your plan",
+   "type": "steps",
+   "items": [
+    {
+     "h": "Model the output",
+     "p": "`Answer(text, sources: list[Source])`"
+    },
+    {
+     "h": "Describe fields",
+     "p": "`Field(description=...)` tells the model what a quote is."
+    },
+    {
+     "h": "Validate",
+     "p": "An output validator checks each file is real, else `ModelRetry`."
+    },
+    {
+     "h": "Show it",
+     "p": "Print the answer, then the sources as a list."
+    }
+   ]
+  },
+  "code": "class Source(BaseModel):\n    file: str\n    quote: str = Field(description=\"exact sentence used\")\n\nclass Answer(BaseModel):\n    text: str\n    sources: list[Source]\n\nagent = Agent(\"anthropic:claude-sonnet-5-5\",\n              output_type=Answer)   # + search_docs (#239)\n@agent.output_validator\ndef real_sources(ans: Answer) -> Answer:\n    for s in ans.sources:\n        if s.file not in DOCS:\n            raise ModelRetry(f\"{s.file} does not exist.\")\n    return ans",
+  "output": "> python rag_cited.py\nOpen Settings → Security → Reset.\n- password.md: 'Click Reset password…'\n- security.md: 'Links expire in 1 h.'",
+  "takeaways": [
+   "Citations are just fields in the output model.",
+   "Validators catch invented sources.",
+   "`ModelRetry` asks the model to fix its answer."
+  ],
+  "tryit": "also check that each `quote` really appears in its file."
+ },
+ {
+  "n": 241,
+  "kind": "concept",
+  "title": "Durable execution for long agents",
+  "hook": "A long agent run can die halfway (crash, deploy, timeout). **Durable execution** records every finished step, so after a restart the run **continues** instead of starting over.",
+  "visual": {
+   "title": "Crash in the middle? Replay, then continue",
+   "type": "flow",
+   "steps": [
+    {
+     "k": "Step 1",
+     "v": "model call ✔",
+     "p": "result recorded"
+    },
+    {
+     "k": "Step 2",
+     "v": "tool call ✔",
+     "p": "result recorded"
+    },
+    {
+     "k": "💥 Crash",
+     "v": "process dies",
+     "p": "mid-run"
+    },
+    {
+     "k": "Restart",
+     "v": "replay log",
+     "p": "steps 1–2 not paid again"
+    },
+    {
+     "k": "Step 3",
+     "v": "continues",
+     "p": "to the end"
+    }
+   ]
+  },
+  "code": "# pip install \"pydantic-ai-slim[temporal]\"\nfrom pydantic_ai import Agent\nfrom pydantic_ai.durable_exec.temporal import TemporalDurability\n\nagent = Agent(\"anthropic:claude-sonnet-5-5\",\n              name=\"research_agent\",          # required, stable\n              capabilities=[TemporalDurability()])\n# run it inside a Temporal workflow; each model and tool call\n# becomes an activity that Temporal records and retries",
+  "callout": {
+   "type": "idea",
+   "title": "Engines you can plug in",
+   "text": "**Temporal**, **DBOS** (`DBOSDurability`), **Prefect** and **Hatchet**. Pick the one your team already runs; the agent code barely changes."
+  },
+  "takeaways": [
+   "Each model / tool call becomes a recorded step.",
+   "A restart replays the log and continues.",
+   "Use it for runs of minutes, hours or days.",
+   "Most apps don't need it; plain retries are enough."
+  ],
+  "tryit": "read the Temporal quick-start and list which of your tools must be idempotent."
+ },
+ {
+  "n": 242,
+  "kind": "concept",
+  "title": "A2A: agents talking to agents",
+  "hook": "The **Agent2Agent (A2A)** protocol lets agents from **different teams or frameworks** discover each other and hand over tasks, over plain HTTP.",
+  "visual": {
+   "title": "MCP vs A2A",
+   "type": "compare",
+   "mode": "neutral",
+   "left": {
+    "h": "MCP: agent ↔ tools",
+    "items": [
+     "an agent **uses** tools and data",
+     "the server has no brain of its own",
+     "e.g. a filesystem or GitHub server"
+    ]
+   },
+   "right": {
+    "h": "A2A: agent ↔ agent",
+    "items": [
+     "an **agent card** says who it is and what it can do",
+     "clients send **tasks** with messages",
+     "the remote agent replies with **artifacts**"
+    ]
+   }
+  },
+  "callout": {
+   "type": "warn",
+   "title": "Version note (pydantic-ai 2.78)",
+   "text": "Older docs show `app = agent.to_a2a()` (via the `fasta2a` package). There is **no** `to_a2a()` in 2.78. Expose the agent with your own HTTP API (prompt 243) or an A2A SDK, and check the current docs."
+  },
+  "takeaways": [
+   "MCP shares tools; A2A shares whole agents.",
+   "The agent card describes skills and the URL.",
+   "Work is sent as tasks; results come back as artifacts."
+  ],
+  "tryit": "write the agent card (name, description, 2 skills) for your support agent."
+ },
+ {
+  "n": 243,
+  "kind": "concept",
+  "title": "Deploy an agent API with Docker",
+  "hook": "Wrap the agent in a small **FastAPI** app with a `/health` route, put it in a **Docker** image, and pass the API key as an **environment variable** at run time.",
+  "visual": {
+   "title": "Dockerfile and run command",
+   "type": "table",
+   "head": [
+    "Line",
+    "Why"
+   ],
+   "rows": [
+    [
+     "`FROM python:3.12-slim`",
+     "small, official base image"
+    ],
+    [
+     "`COPY requirements.txt .` + `RUN pip install -r requirements.txt`",
+     "dependencies, cached between builds"
+    ],
+    [
+     "`COPY . .`",
+     "your code"
+    ],
+    [
+     "`CMD uvicorn app:app --host 0.0.0.0 --port 8000`",
+     "start the API"
+    ],
+    [
+     "`HEALTHCHECK CMD curl -f localhost:8000/health`",
+     "Docker knows if it is alive"
+    ],
+    [
+     "`docker run -e ANTHROPIC_API_KEY -p 8000:8000 bot`",
+     "key at run time, never in the image"
+    ]
+   ]
+  },
+  "code": "import os\nfrom fastapi import FastAPI\nfrom pydantic import BaseModel\nfrom pydantic_ai import Agent\n\napp = FastAPI()\nagent = Agent(os.getenv(\"MODEL\", \"anthropic:claude-sonnet-5-5\"))\n\nclass Ask(BaseModel):\n    question: str\n@app.get(\"/health\")\ndef health() -> dict:\n    return {\"status\": \"ok\"}\n@app.post(\"/ask\")\nasync def ask(body: Ask) -> dict:\n    return {\"answer\": (await agent.run(body.question)).output}",
+  "codeLabel": "app.py",
+  "takeaways": [
+   "Never copy `.env` or keys into the image.",
+   "Use `await agent.run()` inside async routes.",
+   "`/health` lets Docker and load balancers check you."
+  ],
+  "tryit": "add `.env` to `.dockerignore`, build, run, and `curl` the `/health` route."
+ },
+ {
+  "n": 244,
+  "kind": "concept",
+  "title": "Production checklist",
+  "hook": "Before real users arrive, check six areas. Paste your project and ask Claude to **mark each row** ✔ or ✗ and suggest fixes.",
+  "visual": {
+   "title": "The checklist",
+   "type": "table",
+   "head": [
+    "Area",
+    "Check",
+    "Pydantic AI help"
+   ],
+   "rows": [
+    [
+     "Security",
+     "users only reach their own data",
+     "ids from `deps`; `requires_approval=True`"
+    ],
+    [
+     "Cost",
+     "a hard budget per request",
+     "`UsageLimits(request_limit=…, total_tokens_limit=…)`"
+    ],
+    [
+     "Timeouts",
+     "no run hangs forever",
+     "`run(..., timeout=30)`"
+    ],
+    [
+     "Logging",
+     "traces on, secrets off",
+     "`instrument_pydantic_ai(include_content=False)`"
+    ],
+    [
+     "Tests",
+     "offline and free",
+     "`TestModel`, `ALLOW_MODEL_REQUESTS = False`"
+    ],
+    [
+     "Evals",
+     "quality has a number",
+     "`Dataset` run before each release"
+    ]
+   ]
+  },
+  "code": "result = await agent.run(\n    question,\n    deps=deps,\n    usage_limits=UsageLimits(request_limit=10,\n                             total_tokens_limit=20_000),\n    timeout=30,                       # seconds for the whole run\n)",
+  "takeaways": [
+   "Budget, timeout and access control come first.",
+   "Turn on tracing before launch, not after a bug.",
+   "Every ✗ becomes a task with an owner."
+  ],
+  "tryit": "score your last project against all six rows and fix the worst one."
+ },
+ {
+  "n": 245,
+  "kind": "project",
+  "title": "Capstone 1: customer-support agent",
+  "hook": "Combine RAG, tools, **human approval** and evals in one support agent. Refunds only happen after a person says yes.",
+  "visual": {
+   "title": "Build it in five steps",
+   "type": "steps",
+   "items": [
+    {
+     "h": "FAQ search",
+     "p": "`search_faq` tool over your FAQ Markdown (prompt 239)."
+    },
+    {
+     "h": "Order lookup",
+     "p": "`get_order(ctx)` reads the order for the customer in `deps` only."
+    },
+    {
+     "h": "Refund = approval",
+     "p": "`requires_approval=True`; the run ends with `DeferredToolRequests`."
+    },
+    {
+     "h": "Human decides",
+     "p": "Show the request; resume with `DeferredToolResults`."
+    },
+    {
+     "h": "Evals",
+     "p": "15 cases: FAQ, order status, refund asks, off-topic; `LLMJudge` for tone."
+    }
+   ]
+  },
+  "code": "support = Agent(\"anthropic:claude-sonnet-5-5\", deps_type=Shop,\n                output_type=[str, DeferredToolRequests])\n\n@support.tool(requires_approval=True)\ndef refund(ctx: RunContext[Shop], order_id: str, amount: float) -> str:\n    return ctx.deps.payments.refund(order_id, amount)\n\nr = support.run_sync(\"Refund order 42 please\", deps=shop)\nif isinstance(r.output, DeferredToolRequests):\n    call = r.output.approvals[0]\n    ok = input(f\"Approve {call.args}? y/n \") == \"y\"\n    r = support.run_sync(\n        message_history=r.all_messages(), deps=shop,\n        deferred_tool_results=DeferredToolResults(\n            approvals={call.tool_call_id: ok}))\nprint(r.output)",
+  "takeaways": [
+   "Risky actions wait for a human decision.",
+   "Customer ids come from deps, never the model.",
+   "Evals prove quality before launch."
+  ],
+  "tryit": "add a refund limit: amounts over 100 always need approval, smaller ones don't."
+ },
+ {
+  "n": 246,
+  "kind": "project",
+  "title": "Capstone 2: research assistant",
+  "hook": "Three agents, one job: a **planner** splits the topic into questions, a **search agent** answers each, a **writer** returns a typed **Report**.",
+  "visual": {
+   "title": "The pipeline",
+   "type": "flow",
+   "steps": [
+    {
+     "k": "Planner",
+     "v": "list[str]",
+     "p": "3–5 sub-questions"
+    },
+    {
+     "k": "Search agent",
+     "v": "web search tool",
+     "p": "one run per question"
+    },
+    {
+     "k": "Writer",
+     "v": "output_type=Report",
+     "p": "combines the notes"
+    },
+    {
+     "k": "Result",
+     "v": "Report",
+     "p": "title, sections, sources"
+    }
+   ]
+  },
+  "code": "class Report(BaseModel):\n    title: str\n    summary: str\n    sections: list[Section]\n    sources: list[str]\n\nplanner = Agent(HAIKU, output_type=list[str])\nsearcher = Agent(SONNET, tools=[duckduckgo_search_tool()])\nwriter = Agent(SONNET, output_type=Report)\n\nasync def research(topic: str) -> Report:\n    usage = RunUsage()\n    questions = (await planner.run(topic, usage=usage)).output\n    notes = [(await searcher.run(q, usage=usage)).output for q in questions]\n    return (await writer.run(\"\\n\\n\".join(notes), usage=usage)).output",
+  "takeaways": [
+   "Each agent has one clear job and output type.",
+   "Shared `RunUsage` shows the total cost.",
+   "Run searches in parallel with `asyncio.gather`.",
+   "Trace it: you'll see each agent's spans."
+  ],
+  "tryit": "run the searches with `asyncio.gather` and compare the total time."
+ },
+ {
+  "n": 247,
+  "kind": "project",
+  "title": "Capstone 3: personal finance helper",
+  "hook": "Read a **CSV of transactions**, let an agent **categorise** them into a fixed set, and answer questions with **pandas-free Python tools**. Then test it offline.",
+  "visual": {
+   "title": "Build it in four steps",
+   "type": "steps",
+   "items": [
+    {
+     "h": "Load",
+     "p": "`csv.DictReader` → a list of `Transaction` models."
+    },
+    {
+     "h": "Categorise",
+     "p": "`output_type=list[Kind]`, where `Kind` is a `Literal` of 6 labels."
+    },
+    {
+     "h": "Answer",
+     "p": "Tools like `total_by_category(month)` do the maths, not the model."
+    },
+    {
+     "h": "Test",
+     "p": "Tools tested directly; agent runs with `TestModel`."
+    }
+   ]
+  },
+  "code": "class Transaction(BaseModel):\n    day: date\n    description: str\n    amount: float\n\nKind = Literal[\"food\", \"rent\", \"transport\", \"fun\", \"bills\", \"other\"]\nhelper = Agent(\"anthropic:claude-sonnet-5-5\", deps_type=list[Transaction])\n\n@helper.tool\ndef total_by_category(ctx: RunContext[list[Transaction]], month: int) -> dict:\n    \"\"\"Sum of spending per category for a month (1-12).\"\"\"\n    ...\n\ndef test_helper_runs(txs):\n    with helper.override(model=TestModel()):\n        assert helper.run_sync(\"Food spend in May?\", deps=txs).output",
+  "callout": {
+   "type": "tip",
+   "title": "Let Python do the maths",
+   "text": "Models are bad at adding up long lists. Tools compute totals; the agent explains them."
+  },
+  "takeaways": [
+   "Pydantic validates every CSV row.",
+   "A `Literal` keeps categories consistent.",
+   "Numbers come from tools, words from the model."
+  ],
+  "tryit": "add a test that a malformed CSV row raises a clear error."
+ },
+ {
+  "n": 248,
+  "kind": "concept",
+  "title": "Review my capstone like a senior",
+  "hook": "Paste your capstone and ask for a review on **four axes**. A good review names the problem, why it matters, and a concrete fix.",
+  "visual": {
+   "title": "What a senior engineer looks at",
+   "type": "table",
+   "head": [
+    "Axis",
+    "Good sign",
+    "Red flag"
+   ],
+   "rows": [
+    [
+     "Structure",
+     "agents, tools, models in clear modules",
+     "one 600-line `main.py`"
+    ],
+    [
+     "Typing",
+     "`deps_type`, `output_type`, typed tools",
+     "`dict` and `Any` everywhere"
+    ],
+    [
+     "Errors",
+     "`ModelRetry`, limits, timeouts",
+     "bare `except:` or no handling"
+    ],
+    [
+     "Tests & evals",
+     "offline tests + a dataset",
+     "\"I tried it once and it worked\""
+    ]
+   ]
+  },
+  "callout": {
+   "type": "tip",
+   "title": "Ask for priorities",
+   "text": "End your prompt with: “List the top 3 changes by impact, with a code example for each.” Then fix them one at a time, re-running your tests after each."
+  },
+  "takeaways": [
+   "Ask for specific, ranked feedback.",
+   "Fix one thing at a time, then re-test.",
+   "Types and tests are the cheapest quality wins."
+  ],
+  "tryit": "ask for the review, apply the #1 fix, and run your tests and evals again."
+ },
+ {
+  "n": 249,
+  "kind": "concept",
+  "title": "What to learn next",
+  "hook": "You know the core. Next, **read the official docs** (pydantic.dev/docs/ai) section by section and build one real project end to end.",
+  "visual": {
+   "title": "Where to go deeper",
+   "type": "cards",
+   "items": [
+    {
+     "icon": "📘",
+     "tag": "Docs",
+     "h": "Core concepts again",
+     "p": "Agents, tools, output, dependencies, messages. You'll notice details you skipped."
+    },
+    {
+     "icon": "🧩",
+     "tag": "Docs",
+     "h": "Capabilities & toolsets",
+     "p": "Reusable behaviours, MCP, approval, toolset wrappers."
+    },
+    {
+     "icon": "🧪",
+     "tag": "Docs",
+     "h": "Testing, evals, Logfire",
+     "p": "Pydantic Evals guide and the Logfire integration pages."
+    },
+    {
+     "icon": "🚀",
+     "tag": "Beyond",
+     "h": "Ship something",
+     "p": "Graphs, durable execution, UI adapters, deployment."
+    }
+   ]
+  },
+  "callout": {
+   "type": "idea",
+   "title": "Learn by building",
+   "text": "Pick a problem from your own work, build the smallest agent that helps, add tests and evals, and use it for a week."
+  },
+  "takeaways": [
+   "Re-read the docs: they make more sense now.",
+   "Study the official examples, then change them.",
+   "One finished project beats ten tutorials."
+  ],
+  "tryit": "choose your next project and write its one-sentence goal today."
+ },
+ {
+  "n": 250,
+  "kind": "review",
+  "title": "Final review: the 20-question exam",
+  "hook": "Two questions per module, **20 in total**. Answer all of them first, then ask Claude to **grade** each and explain any mistakes.",
+  "visual": {
+   "title": "What the exam covers",
+   "type": "table",
+   "head": [
+    "Modules",
+    "Topics"
+   ],
+   "rows": [
+    [
+     "1–2",
+     "Python & Pydantic basics, setup, your first agent"
+    ],
+    [
+     "3–4",
+     "instructions, system prompts, structured output"
+    ],
+    [
+     "5–6",
+     "tools, dependencies and `RunContext`"
+    ],
+    [
+     "7–8",
+     "message history, async, streaming, retries"
+    ],
+    [
+     "9–10",
+     "tests, evals, tracing, multi-agent, MCP, RAG"
+    ]
+   ]
+  },
+  "code": "@agent.tool\nasync def ask_expert(ctx: RunContext, q: str) -> str:\n    r = await expert.run(q, usage=ctx.usage)\n    return r.output",
+  "output": "# Q17: why pass usage=ctx.usage?\n> your answer: so the parent's usage\n  and limits include the expert's tokens\n✔ correct (2/2)",
+  "takeaways": [
+   "Answer without notes first.",
+   "Ask for a score per module.",
+   "Revisit the prompts of your weakest modules."
+  ],
+  "tryit": "retake the exam in a week and compare your scores."
+ }
+]

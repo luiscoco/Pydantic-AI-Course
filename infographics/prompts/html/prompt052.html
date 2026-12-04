@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Prompt 52 Infographic</title>
+<link rel="stylesheet" href="../prompt.css">
+<script>
+// Scale the body so it fills the 16:9 canvas without overflowing (widening it as it shrinks).
+addEventListener('load', () => {
+  const main = document.querySelector('.main'), fit = document.querySelector('.fit');
+  const W = 1488, avail = main.clientHeight - 24;
+  let s = 1;
+  for (let i = 0; i < 8; i++) {
+    fit.style.width = (W / s) + 'px';
+    const next = Math.max(0.55, Math.min(1.18, avail / fit.offsetHeight));
+    if (Math.abs(next - s) < 0.003) break;
+    s = next;
+  }
+  fit.style.width = (W / s) + 'px';
+  while (fit.offsetHeight * s > avail && s > 0.55) { s -= 0.01; fit.style.width = (W / s) + 'px'; }
+  fit.style.transform = `scale(${s})`;
+  document.body.dataset.s = s.toFixed(3);
+  document.body.dataset.over = fit.offsetHeight * s > avail + 2 ? '1' : '0';
+});
+</script>
+</head><body><div class="page">
+<header class="hero">
+  <div>
+    <div class="kicker">Learn Pydantic AI in 250 Prompts · Module 3 · <b>Prompt 52</b></div>
+    <h1>instructions vs system_prompt</h1>
+    <div class="hook">Both send text to the model before your prompt. The difference shows up when you <b>reuse message history</b>.</div>
+    <div class="badges"><span class="badge kind">Concept</span><span class="badge">Module 3 · Instructions and system prompts</span></div>
+  </div>
+  <div class="ask"><div class="k"><span class="who">💬</span>Prompt #52 · send this to Claude</div>
+    <p>What is the difference between instructions and system_prompt in Pydantic AI, and when should I use each?</p></div>
+</header>
+<div class="main"><div class="fit"><div class="cols two"><div class="col"><div class="blk"><div class="label"><div class="num">1</div><h2>Side by side</h2></div><table class="t"><tr><th></th><th><code class="i">instructions</code></th><th><code class="i">system_prompt</code></th></tr><tr><td>Stored as</td><td>a field on each request</td><td>a <code class="i">SystemPromptPart</code> in the first message</td></tr><tr><td>With <code class="i">message_history</code></td><td>only the <b>current</b> agent&#x27;s are sent</td><td>old ones stay in history and are sent again</td></tr><tr><td>Dynamic version</td><td><code class="i">@agent.instructions</code></td><td><code class="i">@agent.system_prompt</code></td></tr><tr><td>Use it for</td><td>almost everything (the default)</td><td>text that must travel with the history</td></tr></table></div><div class="takeaways"><h3>Key takeaways</h3><div class="tk">Start with <code class="i">instructions</code>: it is the recommended default.</div><div class="tk">Old instructions are not re-sent from history.</div><div class="tk">System prompts are kept and re-sent with history.</div><div class="tk">Mixing both is allowed but rarely needed.</div></div></div><div class="col"><div class="blk"><div class="label"><div class="num">2</div><h2>Same text, two ways</h2></div><div class="col" style="gap:12px"><pre class="code"><span class="kw">from</span> pydantic_ai <span class="kw">import</span> <span class="ty">Agent</span>
+
+a = <span class="ty">Agent</span>(<span class="st">&quot;anthropic:claude-sonnet-5-5&quot;</span>,
+          instructions=<span class="st">&quot;You are a helpful math tutor.&quot;</span>)
+b = <span class="ty">Agent</span>(<span class="st">&quot;anthropic:claude-sonnet-5-5&quot;</span>,
+          system_prompt=<span class="st">&quot;You are a helpful math tutor.&quot;</span>)</pre></div></div><div class="callout tip"><div class="ct">Rule of thumb</div>Use <code class="i">instructions</code> unless you <b>want</b> the old rules to follow the conversation to another agent.</div></div></div></div></div>
+<div class="foot"><span class="try"><b>Try it:</b> build one agent with each option, chain two runs with <code class="i">message_history</code>, and inspect <code class="i">all_messages()</code>.</span><span class="brand">Pydantic AI · The 250-Prompt Method</span></div>
+</div></body></html>

@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Prompt 3 Infographic</title>
+<link rel="stylesheet" href="../prompt.css">
+<script>
+// Scale the body so it fills the 16:9 canvas without overflowing (widening it as it shrinks).
+addEventListener('load', () => {
+  const main = document.querySelector('.main'), fit = document.querySelector('.fit');
+  const W = 1488, avail = main.clientHeight - 24;
+  let s = 1;
+  for (let i = 0; i < 8; i++) {
+    fit.style.width = (W / s) + 'px';
+    const next = Math.max(0.55, Math.min(1.18, avail / fit.offsetHeight));
+    if (Math.abs(next - s) < 0.003) break;
+    s = next;
+  }
+  fit.style.width = (W / s) + 'px';
+  while (fit.offsetHeight * s > avail && s > 0.55) { s -= 0.01; fit.style.width = (W / s) + 'px'; }
+  fit.style.transform = `scale(${s})`;
+  document.body.dataset.s = s.toFixed(3);
+  document.body.dataset.over = fit.offsetHeight * s > avail + 2 ? '1' : '0';
+});
+</script>
+</head><body><div class="page">
+<header class="hero">
+  <div>
+    <div class="kicker">Learn Pydantic AI in 250 Prompts · Module 1 · <b>Prompt 3</b></div>
+    <h1>Type hints from zero</h1>
+    <div class="hook">A type hint is a <b>label</b> that says what kind of value a variable or parameter should hold. Pydantic AI reads these labels to know what to ask the LLM for.</div>
+    <div class="badges"><span class="badge kind">Concept</span><span class="badge">Module 1 · Python and Pydantic foundations</span></div>
+  </div>
+  <div class="ask"><div class="k"><span class="who">💬</span>Prompt #3 · send this to Claude</div>
+    <p>Explain Python type hints from zero with a snippet: str, int, float, bool, list[str], dict[str, int].</p></div>
+</header>
+<div class="main"><div class="fit"><div class="cols two"><div class="col"><div class="blk"><div class="label"><div class="num">1</div><h2>The basic types</h2></div><table class="t"><tr><th>Hint</th><th>Holds</th><th>Example value</th></tr><tr><td><code class="i">str</code></td><td>text</td><td><code class="i">&quot;Ana&quot;</code></td></tr><tr><td><code class="i">int</code></td><td>whole numbers</td><td><code class="i">42</code></td></tr><tr><td><code class="i">float</code></td><td>decimal numbers</td><td><code class="i">9.99</code></td></tr><tr><td><code class="i">bool</code></td><td>yes / no</td><td><code class="i">True</code></td></tr><tr><td><code class="i">list[str]</code></td><td>a list of strings</td><td><code class="i">[&quot;python&quot;, &quot;ai&quot;]</code></td></tr><tr><td><code class="i">dict[str, int]</code></td><td>keys (str) → values (int)</td><td><code class="i">{&quot;apples&quot;: 3}</code></td></tr></table></div><div class="takeaways"><h3>Key takeaways</h3><div class="tk"><code class="i">name: str</code> labels a variable or parameter.</div><div class="tk"><code class="i">-&gt; str</code> labels what a function returns.</div><div class="tk">Python does not enforce hints; tools do.</div><div class="tk">Pydantic <b>does</b> enforce them at runtime.</div></div></div><div class="col"><div class="blk"><div class="label"><div class="num">2</div><h2>hints.py</h2></div><div class="col" style="gap:12px"><pre class="code"><span class="kw">def</span> greet(name: <span class="ty">str</span>, times: <span class="ty">int</span>) -&gt; <span class="ty">str</span>:
+    <span class="kw">return</span> <span class="st">f&quot;Hi {name}! &quot;</span> * times
+
+price: <span class="ty">float</span> = 9.99
+in_stock: <span class="ty">bool</span> = <span class="kw">True</span>
+tags: <span class="ty">list</span>[<span class="ty">str</span>] = [<span class="st">&quot;python&quot;</span>, <span class="st">&quot;ai&quot;</span>]
+stock: <span class="ty">dict</span>[<span class="ty">str</span>, <span class="ty">int</span>] = {<span class="st">&quot;apples&quot;</span>: 3}
+
+print(greet(<span class="st">&quot;Ana&quot;</span>, 2))
+print(tags[0], stock[<span class="st">&quot;apples&quot;</span>])</pre><pre class="out"><span class="p">&gt;</span> python hints.py
+Hi Ana! Hi Ana! 
+python 3</pre></div></div></div></div></div></div>
+<div class="foot"><span class="try"><b>Try it:</b> add hints to a function you wrote recently and let your editor flag mistakes.</span><span class="brand">Pydantic AI · The 250-Prompt Method</span></div>
+</div></body></html>

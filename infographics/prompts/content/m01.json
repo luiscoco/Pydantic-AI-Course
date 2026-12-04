@@ -1,0 +1,700 @@
+[
+ {
+  "n": 1,
+  "title": "Pydantic AI in one picture",
+  "hook": "Pydantic AI is a Python framework that turns an LLM call into a **typed, validated function call**. You describe what you want in Python types; it handles the talking.",
+  "kind": "concept",
+  "visual": {
+   "title": "Raw API call vs Pydantic AI",
+   "type": "compare",
+   "mode": "good-bad",
+   "left": {"h": "Calling the LLM API directly", "items": [
+    "You build JSON requests by hand",
+    "Each provider has its own SDK and format",
+    "The answer is free text you must parse",
+    "You write the tool-calling loop yourself",
+    "Retries, limits and tests are up to you"
+   ]},
+   "right": {"h": "With Pydantic AI", "items": [
+    "One `Agent` object, any provider",
+    "Switch models by changing one string",
+    "Ask for a `BaseModel`, get a validated object",
+    "Tools are plain Python functions",
+    "Usage limits, retries and `TestModel` built in"
+   ]}
+  },
+  "callout": {"type": "idea", "title": "Mental model", "text": "Think of an agent as **a function whose body is an LLM**: inputs go in (prompt + dependencies), a **typed** value comes out (`result.output`). Pydantic is the contract that checks the value."},
+  "takeaways": [
+   "Pydantic AI = agents + types + validation.",
+   "It is made by the team behind Pydantic.",
+   "Provider-agnostic: Claude, GPT, Gemini, local…",
+   "You still write normal Python around it."
+  ],
+  "tryit": "ask Claude to show the same question done with the raw SDK and with an Agent, side by side."
+ },
+ {
+  "n": 2,
+  "title": "A clean project to learn in",
+  "hook": "Use **Python 3.11+**, one **virtual environment** per project, and a small, predictable folder layout. `uv` does it all in seconds.",
+  "kind": "concept",
+  "visual": {
+   "title": "Three decisions",
+   "type": "cards",
+   "items": [
+    {"icon": "🐍", "h": "Python 3.11 or newer", "p": "pydantic-ai 2.x needs `>=3.11`. Check with `python --version`."},
+    {"icon": "📦", "h": "uv (or venv)", "p": "`uv` is fast and creates `.venv` for you. Plain `python -m venv .venv` works too."},
+    {"icon": "🗂️", "h": "Simple layout", "p": "`src/` or flat scripts, a `.env` for keys, a `.gitignore` that hides it."}
+   ]
+  },
+  "codeLabel": "In the terminal",
+  "output": "> uv init learn-pydantic-ai\n> cd learn-pydantic-ai\n> uv add pydantic-ai python-dotenv\n> uv run python hello_agent.py\n# without uv:\n> python -m venv .venv\n> .venv\\Scripts\\activate        # Windows  (macOS/Linux: source .venv/bin/activate)\n> pip install pydantic-ai python-dotenv",
+  "callout": {"type": "tip", "title": "Suggested layout", "text": "`learn-pydantic-ai/` → `.venv/` · `.env` · `.gitignore` · `pyproject.toml` · `module01/` · `module02/` … one small script per prompt."},
+  "takeaways": [
+   "One project = one virtual environment.",
+   "`uv add` installs and records the dependency.",
+   "Keep API keys in `.env`, never in code.",
+   "Small scripts per lesson are easy to rerun."
+  ],
+  "tryit": "create the project, then print `pydantic_ai.__version__` to check the install."
+ },
+ {
+  "n": 3,
+  "title": "Type hints from zero",
+  "hook": "A type hint is a **label** that says what kind of value a variable or parameter should hold. Pydantic AI reads these labels to know what to ask the LLM for.",
+  "kind": "concept",
+  "visual": {
+   "title": "The basic types",
+   "type": "table",
+   "head": ["Hint", "Holds", "Example value"],
+   "rows": [
+    ["`str`", "text", "`\"Ana\"`"],
+    ["`int`", "whole numbers", "`42`"],
+    ["`float`", "decimal numbers", "`9.99`"],
+    ["`bool`", "yes / no", "`True`"],
+    ["`list[str]`", "a list of strings", "`[\"python\", \"ai\"]`"],
+    ["`dict[str, int]`", "keys (str) → values (int)", "`{\"apples\": 3}`"]
+   ]
+  },
+  "code": "def greet(name: str, times: int) -> str:\n    return f\"Hi {name}! \" * times\n\nprice: float = 9.99\nin_stock: bool = True\ntags: list[str] = [\"python\", \"ai\"]\nstock: dict[str, int] = {\"apples\": 3}\n\nprint(greet(\"Ana\", 2))\nprint(tags[0], stock[\"apples\"])",
+  "codeLabel": "hints.py",
+  "output": "> python hints.py\nHi Ana! Hi Ana! \npython 3",
+  "takeaways": [
+   "`name: str` labels a variable or parameter.",
+   "`-> str` labels what a function returns.",
+   "Python does not enforce hints; tools do.",
+   "Pydantic **does** enforce them at runtime."
+  ],
+  "tryit": "add hints to a function you wrote recently and let your editor flag mistakes."
+ },
+ {
+  "n": 4,
+  "title": "Optional, Union and Literal",
+  "hook": "Real data is messy: a value may be **missing**, may be **one of two types**, or may only take **a few fixed values**. These hints describe exactly that.",
+  "kind": "concept",
+  "visual": {
+   "title": "Four hints, four meanings",
+   "type": "cards",
+   "items": [
+    {"tag": "X | None", "h": "maybe missing", "p": "`str | None` is a string **or** `None`. Modern syntax (3.10+)."},
+    {"tag": "Optional[X]", "h": "same thing, older style", "p": "`Optional[str]` means exactly `str | None`."},
+    {"tag": "Union[A, B]", "h": "one of several types", "p": "`Union[int, str]` = `int | str`."},
+    {"tag": "Literal[...]", "h": "only these values", "p": "`Literal[\"S\", \"M\", \"L\"]` allows just those three."}
+   ]
+  },
+  "code": "from typing import Literal, Optional, Union\n\ndef find(id: int) -> str | None:   # may return None\n    return \"Ana\" if id == 1 else None\n\nnick: Optional[str] = None          # = str | None\nvalue: Union[int, str] = \"42\"       # = int | str\nsize: Literal[\"S\", \"M\", \"L\"] = \"M\"  # fixed choices\n\nprint(find(1), find(2), size)",
+  "codeLabel": "optional_union.py",
+  "output": "> python optional_union.py\nAna None M",
+  "takeaways": [
+   "Prefer `X | None` over `Optional[X]` in new code.",
+   "`Optional` means \"can be None\", not \"can be omitted\".",
+   "`Literal` is perfect for labels an LLM must pick.",
+   "Union order matters little in Pydantic v2."
+  ],
+  "tryit": "write a `Literal[\"low\", \"medium\", \"high\"]` priority hint and use it in a function."
+ },
+ {
+  "n": 5,
+  "title": "Exercise: add the type hints",
+  "hook": "Claude gives you **5 untyped functions**. You add hints to every parameter and return value, then compare with the answers.",
+  "kind": "exercise",
+  "visual": {
+   "title": "Your plan",
+   "type": "steps",
+   "items": [
+    {"h": "Read the body", "p": "What goes in? What comes out? Look at how values are used."},
+    {"h": "Add hints", "p": "Parameters **and** `-> return`. Use `list[...]`, `| None` where needed."},
+    {"h": "Check them", "p": "Your editor (or `mypy file.py`) flags mismatches."},
+    {"h": "Compare", "p": "Check Claude's answers; ask why where you differ."}
+   ]
+  },
+  "code": "# before: what are numbers? what comes back?\ndef average(numbers):\n    return sum(numbers) / len(numbers)\n\n# after: the signature tells the whole story\ndef average(numbers: list[float]) -> float:\n    return sum(numbers) / len(numbers)\n\n# a function that may find nothing\ndef first_word(text: str) -> str | None:\n    words = text.split()\n    return words[0] if words else None",
+  "codeLabel": "One of the five, solved",
+  "takeaways": [
+   "Hint every parameter **and** the return value.",
+   "`/` always returns a `float` in Python 3.",
+   "\"May find nothing\" means `-> X | None`.",
+   "Hints are documentation that tools can check."
+  ],
+  "tryit": "ask for 5 harder functions that use dicts, Optionals and Literals."
+ },
+ {
+  "n": 6,
+  "title": "Pydantic: data you can trust",
+  "hook": "Pydantic checks data **when it enters your program**. You declare the shape once with `BaseModel`; bad data is rejected with a clear error instead of crashing later.",
+  "kind": "concept",
+  "visual": {
+   "title": "Where validation happens",
+   "type": "flow",
+   "steps": [
+    {"k": "Raw data", "v": "dict / JSON", "p": "from a user, an API or an LLM"},
+    {"k": "Your model", "v": "class User(BaseModel)", "p": "fields + type hints"},
+    {"k": "Validation", "v": "check & convert", "p": "types, required fields"},
+    {"k": "Result", "v": "User object", "p": "or a `ValidationError`"}
+   ]
+  },
+  "code": "from pydantic import BaseModel\n\nclass User(BaseModel):\n    name: str\n    age: int\n    email: str\n\nu = User(name=\"Ana\", age=31, email=\"ana@example.com\")\nprint(u.name, u.age)\nprint(u)",
+  "codeLabel": "first_model.py",
+  "output": "> python first_model.py\nAna 31\nname='Ana' age=31 email='ana@example.com'",
+  "takeaways": [
+   "Subclass `BaseModel`, list fields with hints.",
+   "Create objects with keyword arguments.",
+   "Fields become attributes: `u.name`.",
+   "LLM output is untrusted data: validate it."
+  ],
+  "tryit": "create a `User` with `age=\"thirty\"` and read what Pydantic tells you."
+ },
+ {
+  "n": 7,
+  "title": "Reading a ValidationError",
+  "hook": "When data doesn't fit, Pydantic raises **one** `ValidationError` that lists **every** problem at once: which field, what went wrong, and what you passed.",
+  "kind": "concept",
+  "visual": {
+   "title": "Anatomy of the printed error",
+   "type": "table",
+   "head": ["You see", "It means"],
+   "rows": [
+    ["`2 validation errors for User`", "how many problems, in which model"],
+    ["`age`", "the field (a path like `items.0.qty` when nested)"],
+    ["`Input should be a valid integer…`", "the human-readable message"],
+    ["`[type=int_parsing, …]`", "the machine-readable error code"],
+    ["`input_value='old'`", "the value you actually passed"]
+   ]
+  },
+  "code": "from pydantic import BaseModel, ValidationError\n\nclass User(BaseModel):\n    name: str\n    age: int\n    email: str\n\ntry:\n    User(name=\"Ana\", age=\"old\")\nexcept ValidationError as e:\n    print(e.error_count(), \"errors\")\n    for err in e.errors():\n        print(err[\"loc\"], err[\"type\"])",
+  "codeLabel": "bad_data.py",
+  "output": "> python bad_data.py\n2 errors\n('age',) int_parsing\n('email',) missing",
+  "takeaways": [
+   "All errors are reported together, not one by one.",
+   "`e.errors()` gives a list of dicts to inspect.",
+   "`loc` tells you exactly where the problem is.",
+   "Pydantic AI sends these errors back to the LLM."
+  ],
+  "tryit": "nest a model inside another and see how `loc` shows the path."
+ },
+ {
+  "n": 8,
+  "title": "Coercion vs strict mode",
+  "hook": "By default Pydantic is **lax**: it converts sensible inputs like `\"42\"` into `42`. **Strict mode** turns that off and demands the exact type.",
+  "kind": "concept",
+  "visual": {
+   "title": "Lax (default) vs strict",
+   "type": "compare",
+   "mode": "neutral",
+   "left": {"h": "Lax mode (default)", "items": [
+    "`\"42\"` → `42` for an `int` field",
+    "`4.0` → `4`, but `4.5` is rejected",
+    "`\"true\"` / `\"yes\"` → `True` for `bool`",
+    "Friendly with JSON and LLM output"
+   ]},
+   "right": {"h": "Strict mode", "items": [
+    "`\"42\"` is rejected for an `int` field",
+    "Only real `int` values pass",
+    "Whole model: `ConfigDict(strict=True)`",
+    "One field: `Field(strict=True)`"
+   ]}
+  },
+  "code": "from pydantic import BaseModel, ConfigDict, ValidationError\n\nclass Lax(BaseModel):\n    age: int\n\nclass Strict(BaseModel):\n    model_config = ConfigDict(strict=True)\n    age: int\n\nprint(Lax(age=\"42\").age + 1)\ntry:\n    Strict(age=\"42\")\nexcept ValidationError as e:\n    print(e.errors()[0][\"msg\"])",
+  "codeLabel": "coercion.py",
+  "output": "> python coercion.py\n43\nInput should be a valid integer",
+  "takeaways": [
+   "Coercion only converts when it is lossless.",
+   "Lax mode is usually right for LLM output.",
+   "Use strict where a wrong type signals a bug.",
+   "Strict can be per model or per field."
+  ],
+  "tryit": "try `\"4.0\"`, `4.5` and `True` on both models and predict each result first."
+ },
+ {
+  "n": 9,
+  "title": "Defaults and optional fields",
+  "hook": "A field **without a default is required**. Give it a default to make it optional. `| None` only says the value **may be None**; it doesn't make it optional.",
+  "kind": "concept",
+  "visual": {
+   "title": "How each declaration behaves",
+   "type": "table",
+   "head": ["Declaration", "Required?", "If you leave it out"],
+   "rows": [
+    ["`name: str`", "yes", "`ValidationError` (missing)"],
+    ["`country: str = \"ES\"`", "no", "`\"ES\"`"],
+    ["`nickname: str | None = None`", "no", "`None`"],
+    ["`nickname: str | None`", "**yes**", "missing! (but `None` is accepted)"],
+    ["`tags: list[str] = []`", "no", "a fresh empty list"]
+   ]
+  },
+  "code": "from pydantic import BaseModel\n\nclass Profile(BaseModel):\n    name: str\n    country: str = \"ES\"\n    nickname: str | None = None\n    tags: list[str] = []\n\np = Profile(name=\"Ana\")\nprint(p)",
+  "codeLabel": "defaults.py",
+  "output": "> python defaults.py\nname='Ana' country='ES' nickname=None tags=[]",
+  "takeaways": [
+   "Optional = has a default. Nullable = `| None`.",
+   "The usual combo is `X | None = None`.",
+   "`= []` is safe in Pydantic (copied per object).",
+   "Required fields make the LLM fill them in."
+  ],
+  "tryit": "remove `= None` from `nickname` and create `Profile(name=\"Ana\")` again."
+ },
+ {
+  "n": 10,
+  "title": "Exercise: model a Book",
+  "hook": "\"A book has a **title**, an **author**, a **publication year**, an **optional ISBN**, a list of **genres** and whether it is **in stock** (yes by default).\" Turn that into a model.",
+  "kind": "exercise",
+  "visual": {
+   "title": "Your plan",
+   "type": "steps",
+   "items": [
+    {"h": "Find the fields", "p": "Each noun in the description is a field name."},
+    {"h": "Pick types", "p": "Text → `str`, year → `int`, list → `list[str]`."},
+    {"h": "Required or not?", "p": "\"optional\" → `| None = None`; \"by default\" → a default."},
+    {"h": "Test it", "p": "Create one good and one bad Book; read the error."}
+   ]
+  },
+  "code": "from pydantic import BaseModel\n\nclass Book(BaseModel):\n    title: str\n    author: str\n    year: int\n    isbn: str | None = None\n    genres: list[str] = []\n    in_stock: bool = True\n\nbook = Book(title=\"Dune\", author=\"Frank Herbert\", year=1965)\nprint(book.in_stock, book.genres)",
+  "codeLabel": "Model solution",
+  "output": "> python book.py\nTrue []",
+  "takeaways": [
+   "Words in a spec map almost 1:1 to fields.",
+   "\"optional\" in English → `| None = None`.",
+   "Defaults encode \"usually\" rules.",
+   "Test with bad data, not only good data."
+  ],
+  "tryit": "add a `rating` from 1 to 5 (you'll learn `Field(ge=1, le=5)` next)."
+ },
+ {
+  "n": 11,
+  "title": "Field(): rules for each field",
+  "hook": "`Field()` adds **constraints** and a **description** to a field: numbers within a range, strings of a certain length, defaults, and a note the LLM can read.",
+  "kind": "concept",
+  "visual": {
+   "title": "The most useful Field() options",
+   "type": "table",
+   "head": ["Option", "Applies to", "Example"],
+   "rows": [
+    ["`description`", "any field", "`Field(description=\"Price in EUR\")`"],
+    ["`default`", "any field", "`Field(default=0)`"],
+    ["`gt` / `ge`", "numbers", "`Field(gt=0)` → must be > 0"],
+    ["`lt` / `le`", "numbers", "`Field(le=5)` → must be ≤ 5"],
+    ["`min_length` / `max_length`", "str, list", "`Field(min_length=2)`"]
+   ]
+  },
+  "code": "from pydantic import BaseModel, Field, ValidationError\n\nclass Product(BaseModel):\n    name: str = Field(min_length=2, max_length=40)\n    price: float = Field(gt=0, description=\"Price in EUR\")\n    stock: int = Field(default=0, ge=0)\n    rating: float = Field(default=3, ge=1, le=5)\n\ntry:\n    Product(name=\"X\", price=-5)\nexcept ValidationError as e:\n    for err in e.errors():\n        print(err[\"loc\"][0], \"->\", err[\"type\"])",
+  "codeLabel": "field_rules.py",
+  "output": "> python field_rules.py\nname -> string_too_short\nprice -> greater_than",
+  "takeaways": [
+   "`gt`/`lt` are strict, `ge`/`le` include the limit.",
+   "Lengths work on strings **and** lists.",
+   "`description` changes nothing in validation…",
+   "…but the LLM reads it (next prompt)."
+  ],
+  "tryit": "add `sku: str = Field(pattern=r\"^[A-Z]{3}-\\d{3}$\")` and test a few codes."
+ },
+ {
+  "n": 12,
+  "title": "Descriptions guide the LLM",
+  "hook": "When an LLM fills your model, the **field names and descriptions are its only instructions** for that field. Vague fields get vague answers.",
+  "kind": "concept",
+  "visual": {
+   "title": "Same invoice, two models",
+   "type": "compare",
+   "mode": "good-bad",
+   "left": {"h": "Before: no descriptions", "items": [
+    "`date: str` → `\"next Friday\"`",
+    "`amount: float` → `1210.0`  (with tax? without?)",
+    "`currency: str` → `\"euros\"`",
+    "Valid types, but useless for your code"
+   ]},
+   "right": {"h": "After: clear descriptions", "items": [
+    "`date` → `\"2026-12-11\"` (ISO format asked)",
+    "`amount` → `1000.0` (\"before tax\" asked)",
+    "`currency` → `\"EUR\"` (\"ISO 4217 code\" asked)",
+    "Consistent, ready to store"
+   ]}
+  },
+  "code": "from pydantic import BaseModel, Field\n\nclass Invoice(BaseModel):\n    date: str = Field(description=\"Invoice date, format YYYY-MM-DD\")\n    amount: float = Field(description=\"Total BEFORE tax, no currency sign\")\n    currency: str = Field(description=\"3-letter ISO 4217 code, e.g. EUR\")",
+  "codeLabel": "The \"after\" model",
+  "callout": {"type": "idea", "title": "How does the model see it?", "text": "Descriptions travel inside the model's **JSON Schema**, which Pydantic AI sends with every request (see prompt #19)."},
+  "takeaways": [
+   "Write descriptions for the LLM, not for you.",
+   "State formats, units and edge cases.",
+   "Good field names help too: `amount_eur`.",
+   "Combine with `Literal` to forbid free text."
+  ],
+  "tryit": "write a description for a `due_date` field that handles \"no due date given\"."
+ },
+ {
+  "n": 13,
+  "title": "Nested models",
+  "hook": "A field's type can be **another model**. An `Order` holds a `list[Item]`, and Pydantic validates every item inside it, turning plain dicts into `Item` objects.",
+  "kind": "concept",
+  "visual": {
+   "title": "Models inside models",
+   "type": "flow",
+   "steps": [
+    {"k": "Outer model", "v": "Order", "p": "has `items: list[Item]`"},
+    {"k": "Field type", "v": "list[Item]", "p": "a list of models"},
+    {"k": "Inner model", "v": "Item", "p": "`name`, `qty`, `price`"},
+    {"k": "You get", "v": "order.items[0].qty", "p": "real objects, validated"}
+   ]
+  },
+  "code": "from pydantic import BaseModel\n\nclass Item(BaseModel):\n    name: str\n    qty: int\n    price: float\n\nclass Order(BaseModel):\n    items: list[Item]\n\norder = Order(items=[\n    {\"name\": \"Tea\", \"qty\": 2, \"price\": 3.5},\n    {\"name\": \"Cake\", \"qty\": 1, \"price\": 4.0},\n])\nprint(type(order.items[0]).__name__)\nprint(sum(i.qty * i.price for i in order.items))",
+  "codeLabel": "order.py",
+  "output": "> python order.py\nItem\n11.0",
+  "takeaways": [
+   "Use a model as a field type to nest it.",
+   "Dicts are converted to model objects for you.",
+   "Error paths show the spot: `items.1.qty`.",
+   "LLMs fill nested structures well."
+  ],
+  "tryit": "pass `\"qty\": \"two\"` in the second item and read the error location."
+ },
+ {
+  "n": 14,
+  "title": "Enum vs Literal fields",
+  "hook": "Both limit a field to **a fixed set of values**. `Literal` is quick and inline; an `Enum` is a reusable named type you can import, loop over and compare.",
+  "kind": "concept",
+  "visual": {
+   "title": "Which one when?",
+   "type": "compare",
+   "mode": "neutral",
+   "left": {"h": "Literal[\"S\", \"M\", \"L\"]", "items": [
+    "Written right in the field",
+    "Values are plain strings",
+    "Best for small, local choices",
+    "Great for LLM labels"
+   ]},
+   "right": {"h": "class Status(StrEnum)", "items": [
+    "Defined once, reused everywhere",
+    "Named members: `Status.SHIPPED`",
+    "Iterate: `list(Status)`",
+    "Best for shared domain concepts"
+   ]}
+  },
+  "code": "from enum import StrEnum\nfrom typing import Literal\nfrom pydantic import BaseModel\n\nclass Status(StrEnum):\n    PENDING = \"pending\"\n    SHIPPED = \"shipped\"\n\nclass Order(BaseModel):\n    status: Status\n    size: Literal[\"S\", \"M\", \"L\"]\n\no = Order(status=\"shipped\", size=\"M\")\nprint(o.status, o.status is Status.SHIPPED)\nprint(o.size)",
+  "codeLabel": "choices.py",
+  "output": "> python choices.py\nshipped True\nM",
+  "takeaways": [
+   "Both reject any value outside the set.",
+   "`StrEnum` (3.11+) prints as its plain value.",
+   "Strings are converted to Enum members.",
+   "Both appear as `enum` in the JSON Schema."
+  ],
+  "tryit": "create `Order(status=\"lost\", size=\"XL\")` and count the errors."
+ },
+ {
+  "n": 15,
+  "title": "Exercise: a restaurant menu",
+  "hook": "Build a **three-level** nested model: a Menu has Categories, each Category has Dishes, each Dish has a price. Then compare with the solution.",
+  "kind": "exercise",
+  "visual": {
+   "title": "Your plan",
+   "type": "steps",
+   "items": [
+    {"h": "Innermost first", "p": "Write `Dish` (name, price, vegetarian?)."},
+    {"h": "Group them", "p": "`Category` has a name and `list[Dish]`."},
+    {"h": "Top level", "p": "`Menu` has the restaurant name and `list[Category]`."},
+    {"h": "Validate", "p": "Load a sample dict with one bad price and read the path."}
+   ]
+  },
+  "code": "from pydantic import BaseModel, Field\n\nclass Dish(BaseModel):\n    name: str\n    price: float = Field(gt=0, description=\"Price in EUR\")\n    vegetarian: bool = False\n\nclass Category(BaseModel):\n    name: str                 # e.g. \"Starters\"\n    dishes: list[Dish]\n\nclass Menu(BaseModel):\n    restaurant: str\n    categories: list[Category]",
+  "codeLabel": "Model solution: menu.py",
+  "takeaways": [
+   "Build nested models from the inside out.",
+   "Define a class before you use it as a type.",
+   "A bad price shows a path like `categories.0.dishes.2.price`.",
+   "Later an agent can return a whole `Menu`."
+  ],
+  "tryit": "add an optional `allergens: list[Literal[...]]` field to `Dish`."
+ },
+ {
+  "n": 16,
+  "title": "Custom checks: @field_validator",
+  "hook": "When types aren't enough, write a **validator**: a method that receives one field's value, can **raise** `ValueError` to reject it, and **returns** the (cleaned) value.",
+  "kind": "concept",
+  "visual": {
+   "title": "The life of one field value",
+   "type": "flow",
+   "steps": [
+    {"k": "Input", "v": "\" Ana@Example.com\"", "p": "raw value"},
+    {"k": "Type check", "v": "is it a str?", "p": "Pydantic does this first"},
+    {"k": "Your validator", "v": "check_email()", "p": "raise or return"},
+    {"k": "Stored", "v": "\"ana@example.com\"", "p": "the returned value"}
+   ]
+  },
+  "code": "from pydantic import BaseModel, ValidationError\nfrom pydantic import field_validator\n\nclass Signup(BaseModel):\n    email: str\n\n    @field_validator(\"email\")\n    @classmethod\n    def check_email(cls, v: str) -> str:\n        if \"@\" not in v or \".\" not in v.split(\"@\")[-1]:\n            raise ValueError(\"not a valid email\")\n        return v.strip().lower()\n\nprint(Signup(email=\" Ana@Example.com\").email)\ntry: Signup(email=\"ana.example.com\")\nexcept ValidationError as e: print(e.errors()[0][\"msg\"])",
+  "codeLabel": "email_check.py",
+  "output": "> python email_check.py\nana@example.com\nValue error, not a valid email",
+  "takeaways": [
+   "Decorate with `@field_validator(\"field\")`.",
+   "Add `@classmethod` under it.",
+   "Raise `ValueError` → becomes a `ValidationError`.",
+   "Always **return** the value (cleaned or not)."
+  ],
+  "tryit": "add a validator that rejects usernames shorter than 3 characters or with spaces."
+ },
+ {
+  "n": 17,
+  "title": "Cross-field checks: @model_validator",
+  "hook": "Some rules involve **two or more fields**: a start date must come before an end date. A `@model_validator(mode=\"after\")` sees the whole, already-validated object.",
+  "kind": "concept",
+  "visual": {
+   "title": "Field validator vs model validator",
+   "type": "compare",
+   "mode": "neutral",
+   "left": {"h": "@field_validator", "items": [
+    "Sees **one** field value",
+    "Returns the value",
+    "Error located at that field",
+    "e.g. email format, trimming"
+   ]},
+   "right": {"h": "@model_validator(mode=\"after\")", "items": [
+    "Sees **all** fields via `self`",
+    "Returns `self`",
+    "Error at model level (empty `loc`)",
+    "e.g. start < end, totals match"
+   ]}
+  },
+  "code": "from datetime import date\nfrom pydantic import BaseModel, ValidationError\nfrom pydantic import model_validator\n\nclass Trip(BaseModel):\n    start: date\n    end: date\n\n    @model_validator(mode=\"after\")\n    def check_dates(self):\n        if self.start >= self.end:\n            raise ValueError(\"start must be before end\")\n        return self\n\ntry: Trip(start=\"2026-05-10\", end=\"2026-05-01\")\nexcept ValidationError as e: print(e.errors()[0][\"msg\"])",
+  "codeLabel": "trip.py",
+  "output": "> python trip.py\nValue error, start must be before end",
+  "takeaways": [
+   "`mode=\"after\"` runs once fields are valid.",
+   "It's a normal method: use `self.field`.",
+   "Don't forget `return self`.",
+   "Date strings are parsed into `date` for you."
+  ],
+  "tryit": "add a rule: a trip can't be longer than 30 days."
+ },
+ {
+  "n": 18,
+  "title": "Models ⇄ dicts ⇄ JSON",
+  "hook": "Four methods move data in and out of a model: **dump** turns a model into data, **validate** turns data into a (checked) model.",
+  "kind": "concept",
+  "visual": {
+   "title": "The four conversions",
+   "type": "table",
+   "head": ["Method", "From", "To"],
+   "rows": [
+    ["`obj.model_dump()`", "model", "Python `dict`"],
+    ["`obj.model_dump_json()`", "model", "JSON `str`"],
+    ["`Model.model_validate(d)`", "`dict`", "model (validated)"],
+    ["`Model.model_validate_json(s)`", "JSON `str`", "model (validated)"]
+   ]
+  },
+  "code": "from pydantic import BaseModel\n\nclass Pet(BaseModel):\n    name: str\n    age: int\n\npet = Pet(name=\"Rex\", age=3)\nprint(pet.model_dump())\nprint(pet.model_dump_json())\n\nback = Pet.model_validate({\"name\": \"Mia\", \"age\": \"2\"})\nprint(back)\nagain = Pet.model_validate_json('{\"name\":\"Bo\",\"age\":1}')\nprint(again.age)",
+  "codeLabel": "convert.py",
+  "output": "> python convert.py\n{'name': 'Rex', 'age': 3}\n{\"name\":\"Rex\",\"age\":3}\nname='Mia' age=2\n1",
+  "takeaways": [
+   "`dump` = out of the model, `validate` = in.",
+   "`model_validate` runs all checks and coercion.",
+   "`model_validate_json` parses and checks at once.",
+   "Pydantic AI uses these on LLM output for you."
+  ],
+  "tryit": "save a list of Pets to a JSON file and load it back with `model_validate_json`."
+ },
+ {
+  "n": 19,
+  "title": "JSON Schema: the shape an LLM sees",
+  "hook": "An LLM can't read your Python class. `model_json_schema()` describes it in **JSON Schema**, a standard every major model understands. Pydantic AI sends it for you.",
+  "kind": "concept",
+  "visual": {
+   "title": "From class to validated answer",
+   "type": "flow",
+   "steps": [
+    {"k": "Your class", "v": "class Trip(BaseModel)", "p": "types + descriptions"},
+    {"k": "Schema", "v": "model_json_schema()", "p": "a JSON description"},
+    {"k": "LLM", "v": "reads the schema", "p": "writes matching JSON"},
+    {"k": "Pydantic", "v": "model_validate_json", "p": "checks the JSON"},
+    {"k": "You", "v": "Trip object", "p": "typed and safe"}
+   ]
+  },
+  "code": "from pydantic import BaseModel, Field\n\nclass Trip(BaseModel):\n    city: str = Field(description=\"City to visit\")\n    days: int = Field(gt=0, description=\"Length in days\")\n\nschema = Trip.model_json_schema()\nfor name, prop in schema[\"properties\"].items():\n    print(name, prop[\"type\"], \"|\", prop[\"description\"])\nprint(\"required:\", schema[\"required\"])",
+  "codeLabel": "schema.py",
+  "output": "> python schema.py\ncity string | City to visit\ndays integer | Length in days\nrequired: ['city', 'days']",
+  "takeaways": [
+   "Types become `\"type\": \"string\"`, `\"integer\"`…",
+   "Descriptions and limits go into the schema.",
+   "No default → listed in `required`.",
+   "Better schema → better LLM answers."
+  ],
+  "tryit": "print the full schema of your nested Menu model with `json.dumps(..., indent=2)`."
+ },
+ {
+  "n": 20,
+  "title": "Exercise: predict the failures",
+  "hook": "Write a model with **two validators**, prepare **five inputs**, and write down pass/fail for each **before** you run anything.",
+  "kind": "exercise",
+  "visual": {
+   "title": "The five inputs and the answers",
+   "type": "table",
+   "head": ["Input", "Result", "Why"],
+   "rows": [
+    ["`{\"low\": 1, \"high\": 5}`", "**pass**", "both ≥ 0 and in order"],
+    ["`{\"low\": -1, \"high\": 5}`", "**fail**", "field validator: must be >= 0"],
+    ["`{\"low\": 7, \"high\": 3}`", "**fail**", "model validator: low > high"],
+    ["`{\"low\": \"4\", \"high\": 4}`", "**pass**", "`\"4\"` is coerced; equal is OK"],
+    ["`{\"low\": 2}`", "**fail**", "`high` missing: model validator never runs"]
+   ]
+  },
+  "code": "from pydantic import BaseModel, field_validator, model_validator\n\nclass Range(BaseModel):\n    low: int\n    high: int\n\n    @field_validator(\"low\", \"high\")\n    @classmethod\n    def not_negative(cls, v: int) -> int:\n        if v < 0: raise ValueError(\"must be >= 0\")\n        return v\n\n    @model_validator(mode=\"after\")\n    def ordered(self):\n        if self.low > self.high: raise ValueError(\"low > high\")\n        return self",
+  "codeLabel": "range_model.py",
+  "takeaways": [
+   "Predict first: it trains your mental model.",
+   "One `@field_validator` can cover several fields.",
+   "Field checks run before the model check.",
+   "Coercion happens before your validators."
+  ],
+  "tryit": "loop over the inputs with `model_validate` and print pass/fail to check your guesses."
+ },
+ {
+  "n": 21,
+  "title": "TypedDict, dataclass, BaseModel",
+  "hook": "Three ways to describe structured data. They look alike, but only **BaseModel** validates on its own; Pydantic (and Pydantic AI) can validate all three.",
+  "kind": "concept",
+  "visual": {
+   "title": "Side by side",
+   "type": "table",
+   "head": ["", "TypedDict", "@dataclass", "BaseModel"],
+   "rows": [
+    ["What you get", "a plain `dict`", "a light class", "a Pydantic model"],
+    ["Validates on its own?", "no (hints only)", "no", "**yes**"],
+    ["Coerces `\"42\"` → `42`?", "no", "no", "**yes**"],
+    ["JSON / dump helpers", "no", "no", "**yes**"],
+    ["Agent `output_type`", "works", "works", "works (most common)"]
+   ]
+  },
+  "code": "from dataclasses import dataclass\nfrom typing import TypedDict\nfrom pydantic import BaseModel\n\nclass PointTD(TypedDict):      # p = {\"x\": 1, \"y\": 2}\n    x: int\n    y: int\n\n@dataclass\nclass PointDC:                 # p = PointDC(1, 2)\n    x: int\n    y: int\n\nclass PointBM(BaseModel):      # p = PointBM(x=1, y=2)\n    x: int\n    y: int",
+  "codeLabel": "Same shape, three ways",
+  "takeaways": [
+   "TypedDict: type hints for a normal dict.",
+   "dataclass: a class with less boilerplate.",
+   "BaseModel: validation + conversion built in.",
+   "Default to BaseModel for LLM output."
+  ],
+  "tryit": "pass `x=\"oops\"` to each one and see which complains."
+ },
+ {
+  "n": 22,
+  "title": "Generics: reading Agent[Deps, Output]",
+  "hook": "A **generic** class has type **slots** filled in with square brackets, like `list[str]`. `Agent[DepsType, OutputType]` has two slots: what you inject, and what comes out.",
+  "kind": "concept",
+  "visual": {
+   "title": "Filling the slots",
+   "type": "cards",
+   "items": [
+    {"tag": "Box[T]", "h": "Your own generic", "p": "`T` is a placeholder; `Box[int]` fills it with `int`."},
+    {"tag": "DepsType", "h": "Slot 1: dependencies", "p": "What your tools get via `RunContext`. `None` if nothing."},
+    {"tag": "OutputType", "h": "Slot 2: output", "p": "The type of `result.output`. `str` by default."},
+    {"tag": "Agent[None, City]", "h": "Read it as…", "p": "\"No deps; every run returns a `City`.\""}
+   ]
+  },
+  "code": "from typing import Generic, TypeVar\n\nT = TypeVar(\"T\")\n\nclass Box(Generic[T]):\n    def __init__(self, item: T):\n        self.item = item\n\n    def get(self) -> T:\n        return self.item\n\nb: Box[int] = Box(42)\nprint(b.get() + 1)",
+  "codeLabel": "box.py",
+  "output": "> python box.py\n43",
+  "takeaways": [
+   "`TypeVar` declares a placeholder type.",
+   "Python 3.12+ also allows `class Box[T]:`.",
+   "Pydantic AI infers the slots from your args.",
+   "You rarely write generics; you read them."
+  ],
+  "tryit": "hover over an `Agent(..., output_type=City)` in your editor and read its type."
+ },
+ {
+  "n": 23,
+  "title": "async, await and asyncio.run()",
+  "hook": "LLM calls spend most of their time **waiting** on the network. With `async`, Python can wait for **several calls at once** instead of one after another.",
+  "kind": "concept",
+  "visual": {
+   "title": "Three keywords",
+   "type": "cards",
+   "items": [
+    {"tag": "async def", "h": "Defines a coroutine", "p": "Calling it doesn't run it yet; it returns something to `await`."},
+    {"tag": "await", "h": "Wait here, let others run", "p": "Only allowed inside an `async def`."},
+    {"tag": "asyncio.run()", "h": "Starts everything", "p": "Runs your top-level `main()` from normal code."}
+   ]
+  },
+  "code": "import asyncio, time\n\nasync def task(name: str, seconds: float) -> str:\n    await asyncio.sleep(seconds)   # waits without blocking\n    return f\"{name} done\"\n\nasync def main():\n    start = time.perf_counter()\n    results = await asyncio.gather(task(\"A\", 1), task(\"B\", 1))\n    print(results)\n    print(f\"took {time.perf_counter() - start:.1f}s\")\n\nasyncio.run(main())",
+  "codeLabel": "two_tasks.py",
+  "output": "> python two_tasks.py\n['A done', 'B done']\ntook 1.0s",
+  "takeaways": [
+   "Two 1-second tasks finish in ~1s, not 2s.",
+   "`asyncio.gather()` runs awaitables together.",
+   "`await agent.run(...)` is the async agent call.",
+   "`run_sync()` hides all this for simple scripts."
+  ],
+  "tryit": "replace `gather` with two sequential `await`s and compare the time."
+ },
+ {
+  "n": 24,
+  "title": "API keys in a .env file",
+  "hook": "Never paste keys into code. Put them in a **.env** file, load it with **python-dotenv**, and Pydantic AI picks them up from the **environment** automatically.",
+  "kind": "concept",
+  "visual": {
+   "title": "How a key reaches the provider",
+   "type": "flow",
+   "steps": [
+    {"k": "File", "v": ".env", "p": "`ANTHROPIC_API_KEY=sk-ant-…`"},
+    {"k": "Load", "v": "load_dotenv()", "p": "copies lines into the environment"},
+    {"k": "Environment", "v": "os.environ", "p": "visible to the whole process"},
+    {"k": "Pydantic AI", "v": "Agent(\"anthropic:…\")", "p": "finds the key by name"}
+   ]
+  },
+  "code": "# .env (one line per key, no quotes needed)\n# ANTHROPIC_API_KEY=sk-ant-...\n\nimport os\nfrom dotenv import load_dotenv\n\nload_dotenv()          # reads .env into os.environ\nkey = os.getenv(\"ANTHROPIC_API_KEY\")\nprint(\"key loaded:\", key is not None)",
+  "codeLabel": "load_keys.py",
+  "output": "> python load_keys.py\nkey loaded: True",
+  "callout": {"type": "warn", "title": "Keep it out of Git", "text": "Add `.env` to `.gitignore` **before** your first commit. Share a `.env.example` with empty values instead."},
+  "takeaways": [
+   "`uv add python-dotenv` (or pip install).",
+   "Call `load_dotenv()` before creating agents.",
+   "Real environment variables win by default.",
+   "Never print or log a real key."
+  ],
+  "tryit": "create `.env.example` listing the key names your project needs, with no values."
+ },
+ {
+  "n": 25,
+  "title": "Module 1 review quiz",
+  "hook": "Ten questions on **type hints** and **Pydantic**. Answer without running code, then let Claude explain every mistake.",
+  "kind": "review",
+  "visual": {
+   "title": "What the quiz covers",
+   "type": "table",
+   "head": ["Topic", "Sample question"],
+   "rows": [
+    ["Type hints", "What does `-> str | None` promise?"],
+    ["Required vs optional", "Is `x: int | None` required?"],
+    ["Coercion", "Does `\"42\"` pass for `int`? In strict mode?"],
+    ["Field()", "Difference between `gt=0` and `ge=0`?"],
+    ["Validators", "What must a `@model_validator` return?"],
+    ["Schema & JSON", "Which method turns a JSON string into a model?"]
+   ]
+  },
+  "code": "from pydantic import BaseModel\n\nclass M(BaseModel):\n    n: int\n    tag: str | None = None\n\nprint(M(n=\"7\"))",
+  "codeLabel": "Sample question: what does this print?",
+  "output": "> python quiz.py\nn=7 tag=None",
+  "takeaways": [
+   "Answer first, then check: guessing is learning.",
+   "Ask \"why?\" for every wrong answer.",
+   "Revisit the prompt that covers each mistake.",
+   "Aim for 8/10 before Module 2."
+  ],
+  "tryit": "ask Claude for 5 extra questions only on the topics you missed."
+ }
+]

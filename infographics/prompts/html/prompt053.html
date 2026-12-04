@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Prompt 53 Infographic</title>
+<link rel="stylesheet" href="../prompt.css">
+<script>
+// Scale the body so it fills the 16:9 canvas without overflowing (widening it as it shrinks).
+addEventListener('load', () => {
+  const main = document.querySelector('.main'), fit = document.querySelector('.fit');
+  const W = 1488, avail = main.clientHeight - 24;
+  let s = 1;
+  for (let i = 0; i < 8; i++) {
+    fit.style.width = (W / s) + 'px';
+    const next = Math.max(0.55, Math.min(1.18, avail / fit.offsetHeight));
+    if (Math.abs(next - s) < 0.003) break;
+    s = next;
+  }
+  fit.style.width = (W / s) + 'px';
+  while (fit.offsetHeight * s > avail && s > 0.55) { s -= 0.01; fit.style.width = (W / s) + 'px'; }
+  fit.style.transform = `scale(${s})`;
+  document.body.dataset.s = s.toFixed(3);
+  document.body.dataset.over = fit.offsetHeight * s > avail + 2 ? '1' : '0';
+});
+</script>
+</head><body><div class="page">
+<header class="hero">
+  <div>
+    <div class="kicker">Learn Pydantic AI in 250 Prompts · Module 3 · <b>Prompt 53</b></div>
+    <h1>Good instructions: role, task, rules, format</h1>
+    <div class="hook">Vague instructions give vague answers. Four small blocks make them <b>clear and testable</b>.</div>
+    <div class="badges"><span class="badge kind">Concept</span><span class="badge">Module 3 · Instructions and system prompts</span></div>
+  </div>
+  <div class="ask"><div class="k"><span class="who">💬</span>Prompt #53 · send this to Claude</div>
+    <p>Teach me the basics of writing good instructions: role, task, rules, format, with a before-and-after.</p></div>
+</header>
+<div class="main"><div class="fit"><div class="cols two"><div class="col"><div class="blk"><div class="label"><div class="num">1</div><h2>The four building blocks</h2></div><div class="grid4"><div class="card"><div class="icon">🎭</div><h3>Role</h3><p>Who the model is: &quot;a friendly office assistant&quot;.</p></div><div class="card"><div class="icon">🎯</div><h3>Task</h3><p>What to do with the user&#x27;s message.</p></div><div class="card"><div class="icon">🚧</div><h3>Rules</h3><p>What must or must never happen.</p></div><div class="card"><div class="icon">📐</div><h3>Format</h3><p>Shape and length of the reply.</p></div></div></div><div class="takeaways"><h3>Key takeaways</h3><div class="tk">Vague in, vague out: be specific.</div><div class="tk">Role + task + rules + format covers most needs.</div><div class="tk">Write rules you could check by reading the answer.</div><div class="tk">Keep each block to one or two lines.</div></div></div><div class="col"><div class="blk"><div class="label"><div class="num">2</div><h2>Before and after</h2></div><div class="col" style="gap:12px"><pre class="code"><span class="kw">from</span> pydantic_ai <span class="kw">import</span> <span class="ty">Agent</span>
+
+<span class="cm"># Before: vague</span>
+BEFORE = <span class="st">&quot;Help with emails.&quot;</span>
+
+<span class="cm"># After: role + task + rules + format</span>
+AFTER = <span class="st">&quot;&quot;&quot;\
+You are a friendly office assistant.
+Task: rewrite the user&#x27;s email so it is clear and polite.
+Rules: keep every fact; never invent names or dates.
+Format: return only the email, at most 120 words.&quot;&quot;&quot;</span>
+
+agent = <span class="ty">Agent</span>(<span class="st">&quot;anthropic:claude-sonnet-5-5&quot;</span>, instructions=AFTER)</pre></div></div></div></div></div></div>
+<div class="foot"><span class="try"><b>Try it:</b> rewrite one of your own prompts with the four blocks and compare the answers.</span><span class="brand">Pydantic AI · The 250-Prompt Method</span></div>
+</div></body></html>

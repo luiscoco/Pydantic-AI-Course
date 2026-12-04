@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Prompt 195 Infographic</title>
+<link rel="stylesheet" href="../prompt.css">
+<script>
+// Scale the body so it fills the 16:9 canvas without overflowing (widening it as it shrinks).
+addEventListener('load', () => {
+  const main = document.querySelector('.main'), fit = document.querySelector('.fit');
+  const W = 1488, avail = main.clientHeight - 24;
+  let s = 1;
+  for (let i = 0; i < 8; i++) {
+    fit.style.width = (W / s) + 'px';
+    const next = Math.max(0.55, Math.min(1.18, avail / fit.offsetHeight));
+    if (Math.abs(next - s) < 0.003) break;
+    s = next;
+  }
+  fit.style.width = (W / s) + 'px';
+  while (fit.offsetHeight * s > avail && s > 0.55) { s -= 0.01; fit.style.width = (W / s) + 'px'; }
+  fit.style.transform = `scale(${s})`;
+  document.body.dataset.s = s.toFixed(3);
+  document.body.dataset.over = fit.offsetHeight * s > avail + 2 ? '1' : '0';
+});
+</script>
+</head><body><div class="page">
+<header class="hero">
+  <div>
+    <div class="kicker">Learn Pydantic AI in 250 Prompts · Module 8 · <b>Prompt 195</b></div>
+    <h1>Exercise: a valid ISO date range</h1>
+    <div class="hook">Ask for dates in plain words (&quot;next week&quot;) and get back a <b>validated</b> <code class="i">DateRange</code>, with validators that tell the model exactly what to fix.</div>
+    <div class="badges"><span class="badge kind">Exercise</span><span class="badge">Module 8 · Async, streaming, validation and retries</span></div>
+  </div>
+  <div class="ask"><div class="k"><span class="who">💬</span>Prompt #195 · send this to Claude</div>
+    <p>Exercise: build an agent that must return a valid ISO date range, with validators and good retry messages.</p></div>
+</header>
+<div class="main"><div class="fit"><div class="cols two"><div class="col"><div class="blk"><div class="label"><div class="num">1</div><h2>Your plan</h2></div><div class="steps n4"><div class="step"><div class="sn">1</div><h3>Model the output</h3><p><code class="i">start: date</code>, <code class="i">end: date</code> (ISO parsing is free).</p></div><div class="step"><div class="sn">2</div><h3>Add a rule</h3><p><code class="i">@model_validator</code>: end not before start.</p></div><div class="step"><div class="sn">3</div><h3>Give context</h3><p>Put today&#x27;s date in the instructions.</p></div><div class="step"><div class="sn">4</div><h3>Allow retries</h3><p><code class="i">retries=3</code>; print the <code class="i">ToolReturnPart</code>s.</p></div></div></div><div class="takeaways"><h3>Key takeaways</h3><div class="tk"><code class="i">date</code> fields parse and check ISO strings.</div><div class="tk">Validator messages become retry hints.</div><div class="tk">Give the model today&#x27;s date for relative dates.</div><div class="tk">Add an <code class="i">output_validator</code> for &quot;not in the past&quot;.</div></div></div><div class="col"><div class="blk"><div class="label"><div class="num">2</div><h2>dates.py</h2></div><div class="col" style="gap:12px"><pre class="code"><span class="kw">from</span> datetime <span class="kw">import</span> date
+<span class="kw">from</span> pydantic <span class="kw">import</span> <span class="ty">BaseModel</span>, model_validator
+<span class="kw">from</span> pydantic_ai <span class="kw">import</span> <span class="ty">Agent</span>
+
+<span class="kw">class</span> <span class="ty">DateRange</span>(<span class="ty">BaseModel</span>):
+    start: date          <span class="cm"># &quot;2026-12-07&quot; -&gt; date(2026, 12, 7)</span>
+    end: date
+    <span class="fn">@model_validator</span>(mode=<span class="st">&quot;after&quot;</span>)
+    <span class="kw">def</span> check(self):
+        <span class="kw">if</span> self.end &lt; self.start:
+            <span class="kw">raise</span> <span class="ty">ValueError</span>(<span class="st">&quot;end must not be before start&quot;</span>)
+        <span class="kw">return</span> self
+
+agent = <span class="ty">Agent</span>(<span class="st">&quot;anthropic:claude-haiku-5-5&quot;</span>,
+              output_type=<span class="ty">DateRange</span>, retries=3,
+              instructions=<span class="st">f&quot;Today is {date.today()}.&quot;</span>)</pre><pre class="out"><span class="p">&gt;</span> python dates.py &quot;the whole of next week&quot;
+2026-12-07 -&gt; 2026-12-13</pre></div></div><div class="callout tip"><div class="ct">What the model sees on a mistake</div><code class="i">Value error, end must not be before start</code>: the <code class="i">ValueError</code> text is sent back as a retry, so write it for the model.</div></div></div></div></div>
+<div class="foot"><span class="try"><b>Try it:</b> ask for &quot;from Friday to Monday&quot; and check the range crosses the weekend correctly.</span><span class="brand">Pydantic AI · The 250-Prompt Method</span></div>
+</div></body></html>

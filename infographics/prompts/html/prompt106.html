@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Prompt 106 Infographic</title>
+<link rel="stylesheet" href="../prompt.css">
+<script>
+// Scale the body so it fills the 16:9 canvas without overflowing (widening it as it shrinks).
+addEventListener('load', () => {
+  const main = document.querySelector('.main'), fit = document.querySelector('.fit');
+  const W = 1488, avail = main.clientHeight - 24;
+  let s = 1;
+  for (let i = 0; i < 8; i++) {
+    fit.style.width = (W / s) + 'px';
+    const next = Math.max(0.55, Math.min(1.18, avail / fit.offsetHeight));
+    if (Math.abs(next - s) < 0.003) break;
+    s = next;
+  }
+  fit.style.width = (W / s) + 'px';
+  while (fit.offsetHeight * s > avail && s > 0.55) { s -= 0.01; fit.style.width = (W / s) + 'px'; }
+  fit.style.transform = `scale(${s})`;
+  document.body.dataset.s = s.toFixed(3);
+  document.body.dataset.over = fit.offsetHeight * s > avail + 2 ? '1' : '0';
+});
+</script>
+</head><body><div class="page">
+<header class="hero">
+  <div>
+    <div class="kicker">Learn Pydantic AI in 250 Prompts · Module 5 · <b>Prompt 106</b></div>
+    <h1>@agent.tool vs @agent.tool_plain</h1>
+    <div class="hook">Both register a tool. The only difference: <code class="i">@agent.tool</code> gets a <b>RunContext</b> as its first argument, <code class="i">@agent.tool_plain</code> does not.</div>
+    <div class="badges"><span class="badge kind">Concept</span><span class="badge">Module 5 · Tools</span></div>
+  </div>
+  <div class="ask"><div class="k"><span class="who">💬</span>Prompt #106 · send this to Claude</div>
+    <p>Explain the difference between @agent.tool and @agent.tool_plain, and what RunContext gives a tool.</p></div>
+</header>
+<div class="main"><div class="fit"><div class="cols two"><div class="col"><div class="blk"><div class="label"><div class="num">1</div><h2>Pick the decorator</h2></div><div class="compare neutral"><div class="col left"><h3><code class="i">@agent.tool_plain</code></h3><ul><li>Function gets only the model&#x27;s arguments</li><li>For pure helpers: math, time, dice</li><li>Simplest choice: no context needed</li></ul></div><div class="col right"><h3><code class="i">@agent.tool</code></h3><ul><li>First parameter: <code class="i">ctx: RunContext[Deps]</code></li><li>Reads <code class="i">ctx.deps</code> (user, DB, HTTP client…)</li><li>Also <code class="i">ctx.usage</code>, <code class="i">ctx.retry</code>, <code class="i">ctx.messages</code></li></ul></div></div></div><div class="takeaways"><h3>Key takeaways</h3><div class="tk"><code class="i">tool_plain</code>: no context, just the arguments.</div><div class="tk"><code class="i">tool</code>: first argument is <code class="i">ctx: RunContext</code>.</div><div class="tk"><code class="i">ctx</code> is <b>not</b> in the schema; the model never sees it.</div><div class="tk">Use <code class="i">tool</code> whenever you need deps or run info.</div></div></div><div class="col"><div class="blk"><div class="label"><div class="num">2</div><h2>Same agent, both kinds</h2></div><div class="col" style="gap:12px"><pre class="code"><span class="kw">from</span> pydantic_ai <span class="kw">import</span> <span class="ty">Agent</span>, <span class="ty">RunContext</span>
+
+agent = <span class="ty">Agent</span>(<span class="st">&quot;anthropic:claude-sonnet-5-5&quot;</span>, deps_type=<span class="ty">str</span>)
+
+<span class="fn">@agent.tool_plain</span>
+<span class="kw">def</span> add(a: <span class="ty">int</span>, b: <span class="ty">int</span>) -&gt; <span class="ty">int</span>:
+    <span class="st">&quot;&quot;&quot;Add two numbers.&quot;&quot;&quot;</span>
+    <span class="kw">return</span> a + b
+
+<span class="fn">@agent.tool</span>
+<span class="kw">def</span> my_name(ctx: <span class="ty">RunContext</span>[<span class="ty">str</span>]) -&gt; <span class="ty">str</span>:
+    <span class="st">&quot;&quot;&quot;The name of the user you are talking to.&quot;&quot;&quot;</span>
+    <span class="kw">return</span> ctx.deps          <span class="cm"># &quot;Ana&quot;, passed at run time</span>
+
+agent.run_sync(<span class="st">&quot;Greet me and add 2+3&quot;</span>, deps=<span class="st">&quot;Ana&quot;</span>)</pre></div></div></div></div></div></div>
+<div class="foot"><span class="try"><b>Try it:</b> change <code class="i">my_name</code> to <code class="i">tool_plain</code> and read the error you get.</span><span class="brand">Pydantic AI · The 250-Prompt Method</span></div>
+</div></body></html>

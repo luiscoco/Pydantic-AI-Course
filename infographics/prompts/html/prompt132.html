@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Prompt 132 Infographic</title>
+<link rel="stylesheet" href="../prompt.css">
+<script>
+// Scale the body so it fills the 16:9 canvas without overflowing (widening it as it shrinks).
+addEventListener('load', () => {
+  const main = document.querySelector('.main'), fit = document.querySelector('.fit');
+  const W = 1488, avail = main.clientHeight - 24;
+  let s = 1;
+  for (let i = 0; i < 8; i++) {
+    fit.style.width = (W / s) + 'px';
+    const next = Math.max(0.55, Math.min(1.18, avail / fit.offsetHeight));
+    if (Math.abs(next - s) < 0.003) break;
+    s = next;
+  }
+  fit.style.width = (W / s) + 'px';
+  while (fit.offsetHeight * s > avail && s > 0.55) { s -= 0.01; fit.style.width = (W / s) + 'px'; }
+  fit.style.transform = `scale(${s})`;
+  document.body.dataset.s = s.toFixed(3);
+  document.body.dataset.over = fit.offsetHeight * s > avail + 2 ? '1' : '0';
+});
+</script>
+</head><body><div class="page">
+<header class="hero">
+  <div>
+    <div class="kicker">Learn Pydantic AI in 250 Prompts · Module 6 · <b>Prompt 132</b></div>
+    <h1>A shared httpx client in deps</h1>
+    <div class="hook">Create <b>one</b> <code class="i">httpx.AsyncClient</code>, put it in deps, and let every tool reuse it. One connection pool, one timeout setting, easy to mock.</div>
+    <div class="badges"><span class="badge kind">Concept</span><span class="badge">Module 6 · Dependencies and RunContext</span></div>
+  </div>
+  <div class="ask"><div class="k"><span class="who">💬</span>Prompt #132 · send this to Claude</div>
+    <p>Show me an httpx.AsyncClient passed as a dependency and shared by several tools.</p></div>
+</header>
+<div class="main"><div class="fit"><div class="cols two"><div class="col"><div class="blk"><div class="label"><div class="num">1</div><h2>One client, many tools</h2></div><div class="grid3"><div class="card"><div class="icon">🔌</div><h3>Reuse connections</h3><p>No new TCP/TLS handshake per tool call.</p></div><div class="card"><div class="icon">⚙️</div><h3>Configure once</h3><p>Timeout, headers, base URL in one place.</p></div><div class="card"><div class="icon">🧪</div><h3>Mock in tests</h3><p>Pass a client with <code class="i">httpx.MockTransport</code>.</p></div></div></div><div class="takeaways"><h3>Key takeaways</h3><div class="tk">Clients are expensive: create once, share via deps.</div><div class="tk">Tools using it should be <code class="i">async</code> and <code class="i">await</code>.</div><div class="tk">Close it with <code class="i">async with</code> when finished.</div><div class="tk">A fake transport makes tests offline.</div></div></div><div class="col"><div class="blk"><div class="label"><div class="num">2</div><h2>shared_client.py (more tools can use ctx.deps.http too)</h2></div><div class="col" style="gap:12px"><pre class="code"><span class="kw">from</span> dataclasses <span class="kw">import</span> dataclass
+<span class="kw">import</span> httpx
+<span class="kw">from</span> pydantic_ai <span class="kw">import</span> <span class="ty">Agent</span>, <span class="ty">RunContext</span>
+
+<span class="fn">@dataclass</span>
+<span class="kw">class</span> <span class="ty">Deps</span>:
+    http: httpx.<span class="ty">AsyncClient</span>
+
+agent = <span class="ty">Agent</span>(<span class="st">&quot;anthropic:claude-sonnet-5-5&quot;</span>, deps_type=<span class="ty">Deps</span>)
+
+<span class="fn">@agent.tool</span>
+<span class="kw">async</span> <span class="kw">def</span> get_rate(ctx: <span class="ty">RunContext</span>[<span class="ty">Deps</span>], base: <span class="ty">str</span>, to: <span class="ty">str</span>) -&gt; <span class="ty">float</span>:
+    <span class="st">&quot;&quot;&quot;Exchange rate from one currency to another.&quot;&quot;&quot;</span>
+    r = <span class="kw">await</span> ctx.deps.http.get(<span class="st">&quot;https://api.frankfurter.app/latest&quot;</span>,
+                                params={<span class="st">&quot;from&quot;</span>: base, <span class="st">&quot;to&quot;</span>: to})
+    <span class="kw">return</span> r.json()[<span class="st">&quot;rates&quot;</span>][to]</pre></div></div><div class="callout tip"><div class="ct">Open it, run, close it</div><code class="i">async with httpx.AsyncClient(timeout=10) as http: await agent.run(q, deps=Deps(http))</code> closes the client cleanly when you are done.</div></div></div></div></div>
+<div class="foot"><span class="try"><b>Try it:</b> add a second tool <code class="i">get_ip()</code> that uses the same <code class="i">ctx.deps.http</code>.</span><span class="brand">Pydantic AI · The 250-Prompt Method</span></div>
+</div></body></html>

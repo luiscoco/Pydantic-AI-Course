@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Prompt 241 Infographic</title>
+<link rel="stylesheet" href="../prompt.css">
+<script>
+// Scale the body so it fills the 16:9 canvas without overflowing (widening it as it shrinks).
+addEventListener('load', () => {
+  const main = document.querySelector('.main'), fit = document.querySelector('.fit');
+  const W = 1488, avail = main.clientHeight - 24;
+  let s = 1;
+  for (let i = 0; i < 8; i++) {
+    fit.style.width = (W / s) + 'px';
+    const next = Math.max(0.55, Math.min(1.18, avail / fit.offsetHeight));
+    if (Math.abs(next - s) < 0.003) break;
+    s = next;
+  }
+  fit.style.width = (W / s) + 'px';
+  while (fit.offsetHeight * s > avail && s > 0.55) { s -= 0.01; fit.style.width = (W / s) + 'px'; }
+  fit.style.transform = `scale(${s})`;
+  document.body.dataset.s = s.toFixed(3);
+  document.body.dataset.over = fit.offsetHeight * s > avail + 2 ? '1' : '0';
+});
+</script>
+</head><body><div class="page">
+<header class="hero">
+  <div>
+    <div class="kicker">Learn Pydantic AI in 250 Prompts · Module 10 · <b>Prompt 241</b></div>
+    <h1>Durable execution for long agents</h1>
+    <div class="hook">A long agent run can die halfway (crash, deploy, timeout). <b>Durable execution</b> records every finished step, so after a restart the run <b>continues</b> instead of starting over.</div>
+    <div class="badges"><span class="badge kind">Concept</span><span class="badge">Module 10 · Multi-agent apps, MCP and capstone projects</span></div>
+  </div>
+  <div class="ask"><div class="k"><span class="who">💬</span>Prompt #241 · send this to Claude</div>
+    <p>Teach me durable execution for long-running agents (e.g. the Temporal or DBOS integrations) at a high level.</p></div>
+</header>
+<div class="main"><div class="fit"><div class="cols two"><div class="col"><div class="blk"><div class="label"><div class="num">1</div><h2>Crash in the middle? Replay, then continue</h2></div><div class="flow"><div class="fbox c-slate"><div class="k">Step 1</div><div class="v">model call ✔</div><p>result recorded</p></div><div class="sep">→</div><div class="fbox c-blue"><div class="k">Step 2</div><div class="v">tool call ✔</div><p>result recorded</p></div><div class="sep">→</div><div class="fbox c-purple"><div class="k">💥 Crash</div><div class="v">process dies</div><p>mid-run</p></div><div class="sep">→</div><div class="fbox c-teal"><div class="k">Restart</div><div class="v">replay log</div><p>steps 1–2 not paid again</p></div><div class="sep">→</div><div class="fbox c-green"><div class="k">Step 3</div><div class="v">continues</div><p>to the end</p></div></div></div><div class="takeaways"><h3>Key takeaways</h3><div class="tk">Each model / tool call becomes a recorded step.</div><div class="tk">A restart replays the log and continues.</div><div class="tk">Use it for runs of minutes, hours or days.</div><div class="tk">Most apps don&#x27;t need it; plain retries are enough.</div></div></div><div class="col"><div class="blk"><div class="label"><div class="num">2</div><h2>In code</h2></div><div class="col" style="gap:12px"><pre class="code"><span class="cm"># pip install &quot;pydantic-ai-slim[temporal]&quot;</span>
+<span class="kw">from</span> pydantic_ai <span class="kw">import</span> <span class="ty">Agent</span>
+<span class="kw">from</span> pydantic_ai.durable_exec.temporal <span class="kw">import</span> <span class="ty">TemporalDurability</span>
+
+agent = <span class="ty">Agent</span>(<span class="st">&quot;anthropic:claude-sonnet-5-5&quot;</span>,
+              name=<span class="st">&quot;research_agent&quot;</span>,          <span class="cm"># required, stable</span>
+              capabilities=[<span class="ty">TemporalDurability</span>()])
+<span class="cm"># run it inside a Temporal workflow; each model and tool call</span>
+<span class="cm"># becomes an activity that Temporal records and retries</span></pre></div></div><div class="callout idea"><div class="ct">Engines you can plug in</div><b>Temporal</b>, <b>DBOS</b> (<code class="i">DBOSDurability</code>), <b>Prefect</b> and <b>Hatchet</b>. Pick the one your team already runs; the agent code barely changes.</div></div></div></div></div>
+<div class="foot"><span class="try"><b>Try it:</b> read the Temporal quick-start and list which of your tools must be idempotent.</span><span class="brand">Pydantic AI · The 250-Prompt Method</span></div>
+</div></body></html>

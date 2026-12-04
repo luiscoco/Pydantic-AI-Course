@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Lecture 15 Infographic</title>
+<link rel="stylesheet" href="infographic.css">
+<script>addEventListener('load',()=>{document.body.dataset.h=Math.ceil(document.querySelector('.page').getBoundingClientRect().height)})</script>
+</head><body><div class="page">
+
+<header class="hero">
+  <div class="kicker">Pydantic AI Masterclass · Section 2 · Lecture 15</div>
+  <h1>Custom validators</h1>
+  <div class="hook">Types and Field() rules cover most checks. For <b>your own</b> rules, write a small method in the model. If it raises <b>ValueError</b>, Pydantic turns it into a normal ValidationError.</div>
+  <div class="badges"><span class="badge">Prompt #27 · field_validator</span><span class="badge">Prompt #28 · model_validator</span><span class="badge">No API key needed</span></div>
+</header>
+
+<section>
+  <div class="label"><div class="num">1</div><h2>One field: clean it or reject it</h2><span class="ptag">PROMPT #27</span></div>
+  <div class="grid2" style="grid-template-columns: 1.2fr 1fr;">
+<pre class="code"><span class="kw">class</span> <span class="ty">Signup</span>(BaseModel):
+    username: <span class="ty">str</span>
+    email: <span class="ty">str</span>
+
+    <span class="fn">@field_validator</span>(<span class="st">"username"</span>)
+    <span class="fn">@classmethod</span>
+    <span class="kw">def</span> clean_username(cls, value):
+        <span class="kw">return</span> value.strip().lower()
+
+    <span class="fn">@field_validator</span>(<span class="st">"email"</span>)
+    <span class="fn">@classmethod</span>
+    <span class="kw">def</span> check_email(cls, value):
+        <span class="kw">if</span> <span class="st">"@"</span> <span class="kw">not in</span> value:
+            <span class="kw">raise</span> <span class="ty">ValueError</span>(<span class="st">"an email address needs an @"</span>)
+        <span class="kw">return</span> value</pre>
+    <div>
+<pre class="out"><span class="p">&gt;</span> output
+username=<span class="ok">'ana_dev'</span> email='ana@example.com'
+<span class="dim">  # input was "  Ana_Dev "</span>
+<span class="err">email -&gt; Value error, an email
+         address needs an @</span></pre>
+      <div class="card good mt-s"><div class="tag" style="color:var(--green)">Clean</div><p>The value you <b>return</b> is the value the model stores.</p></div>
+      <div class="card bad mt-s"><div class="tag" style="color:#B42318">Reject</div><p><code class="i">raise ValueError("...")</code>: your message goes into the ValidationError.</p></div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="label"><div class="num">2</div><h2>Several fields together</h2><span class="ptag">PROMPT #28</span></div>
+  <div class="grid2" style="grid-template-columns: 1.2fr 1fr;">
+<pre class="code"><span class="kw">class</span> <span class="ty">Booking</span>(BaseModel):
+    guest: <span class="ty">str</span>
+    check_in: <span class="ty">date</span>
+    check_out: <span class="ty">date</span>
+
+    <span class="fn">@model_validator</span>(mode=<span class="st">"after"</span>)
+    <span class="kw">def</span> check_dates(self):
+        <span class="kw">if</span> self.check_out &lt;= self.check_in:
+            <span class="kw">raise</span> <span class="ty">ValueError</span>(<span class="st">"check_out must be after check_in"</span>)
+        <span class="kw">return</span> self</pre>
+<pre class="out"><span class="p">&gt;</span> output
+<span class="ok">Ana 3 nights</span>
+<span class="err">Value error, check_out must be
+after check_in</span>
+<span class="dim"># "after": fields are already
+# real dates, use self</span></pre>
+  </div>
+  <table class="t mt">
+    <tr><th></th><th>@field_validator</th><th>@model_validator(mode="after")</th></tr>
+    <tr><td>Checks</td><td>one field</td><td>several fields together</td></tr>
+    <tr><td>Gets</td><td><code class="i">cls, value</code></td><td><code class="i">self</code> (the whole object)</td></tr>
+    <tr><td>Returns</td><td>the (cleaned) value</td><td><code class="i">self</code></td></tr>
+    <tr><td>Example</td><td>email contains @</td><td>check-out after check-in · total = sum of lines</td></tr>
+  </table>
+</section>
+
+<section>
+  <div class="label"><div class="num">3</div><h2>Validators run on AI answers too</h2></div>
+  <div class="flow">
+    <div class="fbox c-teal"><div class="k">1 · Model answers</div><div class="v">dates swapped</div><p>output_type=Booking</p></div><div class="sep">→</div>
+    <div class="fbox c-red"><div class="k">2 · Your validator</div><div class="v">ValueError</div><p>"check_out must be after check_in"</p></div><div class="sep">→</div>
+    <div class="fbox c-purple"><div class="k">3 · Pydantic AI</div><div class="v">sends it back</div><p>your message, word for word</p></div><div class="sep">→</div>
+    <div class="fbox c-green"><div class="k">4 · Model retries</div><div class="v">valid Booking</div><p>dates in order</p></div>
+  </div>
+</section>
+
+<section>
+  <div class="takeaways"><h3>Key takeaways</h3>
+    <div class="tk"><code class="i">@field_validator</code> + <code class="i">@classmethod</code> checks or cleans one field.</div>
+    <div class="tk"><code class="i">@model_validator(mode="after")</code> checks fields together.</div>
+    <div class="tk">Raise <code class="i">ValueError</code> to reject; always <b>return</b> the value or self.</div>
+    <div class="tk">Clear messages help the model <b>correct itself</b>.</div>
+  </div>
+</section>
+
+<div class="run"><h3>Run it<small>No API key needed</small></h3><ol>
+  <li><b>1 · Prompt #27</b><code>python course_code\s02_pydantic\<br>p027_field_validator.py</code></li>
+  <li><b>2 · Prompt #28</b><code>python course_code\s02_pydantic\<br>p028_model_validator.py</code></li></ol></div>
+
+<div class="foot"><span>Old tutorials use <b>@validator</b>: that is Pydantic v1.</span><span>Pydantic AI Masterclass · The 250-Prompt Method</span></div>
+</div></body></html>

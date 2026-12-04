@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Prompt 92 Infographic</title>
+<link rel="stylesheet" href="../prompt.css">
+<script>
+// Scale the body so it fills the 16:9 canvas without overflowing (widening it as it shrinks).
+addEventListener('load', () => {
+  const main = document.querySelector('.main'), fit = document.querySelector('.fit');
+  const W = 1488, avail = main.clientHeight - 24;
+  let s = 1;
+  for (let i = 0; i < 8; i++) {
+    fit.style.width = (W / s) + 'px';
+    const next = Math.max(0.55, Math.min(1.18, avail / fit.offsetHeight));
+    if (Math.abs(next - s) < 0.003) break;
+    s = next;
+  }
+  fit.style.width = (W / s) + 'px';
+  while (fit.offsetHeight * s > avail && s > 0.55) { s -= 0.01; fit.style.width = (W / s) + 'px'; }
+  fit.style.transform = `scale(${s})`;
+  document.body.dataset.s = s.toFixed(3);
+  document.body.dataset.over = fit.offsetHeight * s > avail + 2 ? '1' : '0';
+});
+</script>
+</head><body><div class="page">
+<header class="hero">
+  <div>
+    <div class="kicker">Learn Pydantic AI in 250 Prompts · Module 4 · <b>Prompt 92</b></div>
+    <h1>field_validator errors reach the LLM</h1>
+    <div class="hook">Your own Pydantic checks run on the model&#x27;s output. If one raises <code class="i">ValueError</code>, its <b>message is sent back</b> to the model as feedback.</div>
+    <div class="badges"><span class="badge kind">Concept</span><span class="badge">Module 4 · Structured output</span></div>
+  </div>
+  <div class="ask"><div class="k"><span class="who">💬</span>Prompt #92 · send this to Claude</div>
+    <p>Show me how to add Pydantic validators (field_validator) inside an output model and how their errors reach the LLM.</p></div>
+</header>
+<div class="main"><div class="fit"><div class="cols two"><div class="col"><div class="blk"><div class="label"><div class="num">1</div><h2>From your check to the model</h2></div><div class="flow"><div class="fbox c-slate"><div class="k">Model</div><div class="v">age = 300</div><p>a wrong value</p></div><div class="sep">→</div><div class="fbox c-blue"><div class="k">field_validator</div><div class="v">raise ValueError</div><p>&quot;age must be 1–129&quot;</p></div><div class="sep">→</div><div class="fbox c-purple"><div class="k">Agent</div><div class="v">error → model</div><p>as the tool result</p></div><div class="sep">→</div><div class="fbox c-teal"><div class="k">Model</div><div class="v">age = 30</div><p>fixed on retry</p></div></div></div><div class="takeaways"><h3>Key takeaways</h3><div class="tk"><code class="i">field_validator</code> runs on every output.</div><div class="tk">Write error messages the model can act on.</div><div class="tk">The message arrives as &quot;Value error, ...&quot;.</div><div class="tk">Use it for rules types can&#x27;t express.</div></div></div><div class="col"><div class="blk"><div class="label"><div class="num">2</div><h2>person_check.py</h2></div><div class="col" style="gap:12px"><pre class="code"><span class="kw">from</span> pydantic <span class="kw">import</span> <span class="ty">BaseModel</span>, field_validator
+<span class="kw">from</span> pydantic_ai <span class="kw">import</span> <span class="ty">Agent</span>
+
+<span class="kw">class</span> <span class="ty">Person</span>(<span class="ty">BaseModel</span>):
+    name: <span class="ty">str</span>
+    age: <span class="ty">int</span>
+
+    <span class="fn">@field_validator</span>(<span class="st">&quot;age&quot;</span>)
+    <span class="fn">@classmethod</span>
+    <span class="kw">def</span> realistic(cls, v: <span class="ty">int</span>) -&gt; <span class="ty">int</span>:
+        <span class="kw">if</span> <span class="kw">not</span> 0 &lt; v &lt; 130:
+            <span class="kw">raise</span> <span class="ty">ValueError</span>(<span class="st">&quot;age must be between 1 and 129&quot;</span>)
+        <span class="kw">return</span> v
+
+agent = <span class="ty">Agent</span>(<span class="st">&quot;anthropic:claude-haiku-5-5&quot;</span>, output_type=<span class="ty">Person</span>)</pre></div></div><div class="callout idea"><div class="ct">What the model receives</div><code class="i">{&quot;error&quot;:[{&quot;type&quot;:&quot;value_error&quot;,&quot;loc&quot;:[&quot;age&quot;],&quot;msg&quot;:&quot;Value error, age must be between 1 and 129&quot;,&quot;input&quot;:300}]}</code></div></div></div></div></div>
+<div class="foot"><span class="try"><b>Try it:</b> add a validator that requires <code class="i">name</code> to start with a capital letter.</span><span class="brand">Pydantic AI · The 250-Prompt Method</span></div>
+</div></body></html>

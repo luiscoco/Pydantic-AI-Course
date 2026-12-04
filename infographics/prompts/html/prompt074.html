@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Prompt 74 Infographic</title>
+<link rel="stylesheet" href="../prompt.css">
+<script>
+// Scale the body so it fills the 16:9 canvas without overflowing (widening it as it shrinks).
+addEventListener('load', () => {
+  const main = document.querySelector('.main'), fit = document.querySelector('.fit');
+  const W = 1488, avail = main.clientHeight - 24;
+  let s = 1;
+  for (let i = 0; i < 8; i++) {
+    fit.style.width = (W / s) + 'px';
+    const next = Math.max(0.55, Math.min(1.18, avail / fit.offsetHeight));
+    if (Math.abs(next - s) < 0.003) break;
+    s = next;
+  }
+  fit.style.width = (W / s) + 'px';
+  while (fit.offsetHeight * s > avail && s > 0.55) { s -= 0.01; fit.style.width = (W / s) + 'px'; }
+  fit.style.transform = `scale(${s})`;
+  document.body.dataset.s = s.toFixed(3);
+  document.body.dataset.over = fit.offsetHeight * s > avail + 2 ? '1' : '0';
+});
+</script>
+</head><body><div class="page">
+<header class="hero">
+  <div>
+    <div class="kicker">Learn Pydantic AI in 250 Prompts · Module 3 · <b>Prompt 74</b></div>
+    <h1>Mini-project: a study-buddy agent</h1>
+    <div class="hook">Combine everything from this module: a <b>persona</b>, today&#x27;s <b>date</b> as a dynamic instruction and a <b>fixed answer format</b>, in a small chat loop.</div>
+    <div class="badges"><span class="badge kind">Mini-project</span><span class="badge">Module 3 · Instructions and system prompts</span></div>
+  </div>
+  <div class="ask"><div class="k"><span class="who">💬</span>Prompt #74 · send this to Claude</div>
+    <p>Mini-project: a study-buddy agent with a persona, the date as a dynamic instruction, and a fixed answer format.</p></div>
+</header>
+<div class="main"><div class="fit"><div class="cols two"><div class="col"><div class="blk"><div class="label"><div class="num">1</div><h2>Build it in four steps</h2></div><div class="steps n4"><div class="step"><div class="sn">1</div><h3>Persona</h3><p>Sam, an upbeat study buddy for teenagers.</p></div><div class="step"><div class="sn">2</div><h3>Format</h3><p>Answer, one quiz question, one study tip.</p></div><div class="step"><div class="sn">3</div><h3>Date</h3><p><code class="i">@buddy.instructions</code> returns today&#x27;s date.</p></div><div class="step"><div class="sn">4</div><h3>Chat loop</h3><p>Keep <code class="i">message_history</code> until the user types bye.</p></div></div></div><div class="takeaways"><h3>Key takeaways</h3><div class="tk"><code class="i">instructions</code> accepts a list of texts.</div><div class="tk">Dynamic parts keep the date fresh each run.</div><div class="tk">History makes it a real conversation.</div><div class="tk">A fixed format makes answers easy to scan.</div></div></div><div class="col"><div class="blk"><div class="label"><div class="num">2</div><h2>study_buddy.py</h2></div><div class="col" style="gap:12px"><pre class="code"><span class="kw">from</span> datetime <span class="kw">import</span> date
+<span class="kw">from</span> pydantic_ai <span class="kw">import</span> <span class="ty">Agent</span>
+
+PERSONA = <span class="st">&quot;You are Sam, an upbeat study buddy for teenagers.&quot;</span>
+FORMAT = <span class="st">&quot;Reply: 1) 2-sentence answer 2) quiz question 3) study tip.&quot;</span>
+buddy = <span class="ty">Agent</span>(<span class="st">&quot;anthropic:claude-sonnet-5-5&quot;</span>,
+              instructions=[PERSONA, FORMAT])
+
+<span class="fn">@buddy.instructions</span>
+<span class="kw">def</span> today() -&gt; <span class="ty">str</span>:
+    <span class="kw">return</span> <span class="st">f&quot;Today is {date.today():%A %d %B %Y}.&quot;</span>
+history = []
+<span class="kw">while</span> (q := input(<span class="st">&quot;You: &quot;</span>)) != <span class="st">&quot;bye&quot;</span>:
+    r = buddy.run_sync(q, message_history=history)
+    history = r.all_messages()
+    print(<span class="st">&quot;Sam:&quot;</span>, r.output)</pre></div></div></div></div></div></div>
+<div class="foot"><span class="try"><b>Try it:</b> ask &quot;How many days until my exam on 20 December?&quot; and check the date math.</span><span class="brand">Pydantic AI · The 250-Prompt Method</span></div>
+</div></body></html>

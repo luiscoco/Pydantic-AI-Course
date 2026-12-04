@@ -1,0 +1,1028 @@
+[
+ {
+  "n": 76,
+  "title": "output_type: get objects, not strings",
+  "hook": "Pass a Pydantic model as `output_type` and `result.output` becomes **a validated object** with typed fields.",
+  "kind": "concept",
+  "visual": {
+   "title": "From question to object",
+   "type": "flow",
+   "steps": [
+    {
+     "k": "You",
+     "v": "output_type=CityLocation",
+     "p": "describe the shape"
+    },
+    {
+     "k": "Agent",
+     "v": "sends a schema",
+     "p": "as a tool called final_result"
+    },
+    {
+     "k": "Model",
+     "v": "fills the fields",
+     "p": "returns JSON arguments"
+    },
+    {
+     "k": "Pydantic",
+     "v": "validates",
+     "p": "result.output is a CityLocation"
+    }
+   ]
+  },
+  "code": "from pydantic import BaseModel\nfrom pydantic_ai import Agent\n\nclass CityLocation(BaseModel):\n    city: str\n    country: str\n\nagent = Agent(\"anthropic:claude-sonnet-5-5\",\n              output_type=CityLocation)\nr = agent.run_sync(\"Where were the 2012 Olympics held?\")\nprint(type(r.output).__name__)\nprint(r.output)\nprint(r.output.city)",
+  "codeLabel": "city.py",
+  "output": "> python city.py\nCityLocation\ncity='London' country='United Kingdom'\nLondon",
+  "takeaways": [
+   "`output_type` sets the type of `result.output`.",
+   "Fields are checked by Pydantic before you get them.",
+   "Use dot access: `r.output.city`.",
+   "No JSON parsing in your code."
+  ],
+  "tryit": "add a `population: int` field and ask about three different cities."
+ },
+ {
+  "n": 77,
+  "title": "Simple output types: int, bool, list[str]",
+  "hook": "`output_type` isn't only for models. Plain Python types work too, and you get **real Python values** back.",
+  "kind": "concept",
+  "visual": {
+   "title": "Pick the type you need",
+   "type": "table",
+   "head": [
+    "`output_type`",
+    "Good for",
+    "`result.output`"
+   ],
+   "rows": [
+    [
+     "`str` (default)",
+     "free text answers",
+     "`'Paris is...'`"
+    ],
+    [
+     "`int` / `float`",
+     "counts, scores, amounts",
+     "`8`"
+    ],
+    [
+     "`bool`",
+     "yes/no questions",
+     "`True`"
+    ],
+    [
+     "`list[str]`",
+     "names, tags, keywords",
+     "`['red', 'yellow', 'blue']`"
+    ]
+   ]
+  },
+  "code": "from pydantic_ai import Agent\n\nM = \"anthropic:claude-haiku-5-5\"\nasks = [(int, \"How many legs does a spider have?\"),\n        (bool, \"Is 17 a prime number?\"),\n        (list[str], \"Name the 3 primary colours.\")]\nfor t, q in asks:\n    r = Agent(M, output_type=t).run_sync(q)\n    print(t, \"->\", repr(r.output))",
+  "codeLabel": "simple_types.py",
+  "output": "> python simple_types.py\n<class 'int'> -> 8\n<class 'bool'> -> True\nlist[str] -> ['red', 'yellow', 'blue']",
+  "takeaways": [
+   "Any type Pydantic can validate works.",
+   "Non-object types are wrapped in a `response` field.",
+   "You get an `int`, not the text `\"8\"`.",
+   "Great for classifiers and quick checks."
+  ],
+  "tryit": "ask a yes/no question with `output_type=bool` and use the answer in an `if`."
+ },
+ {
+  "n": 78,
+  "title": "Your model becomes a JSON schema",
+  "hook": "Pydantic AI turns your model into a **JSON schema** and offers it to the LLM as an output tool named `final_result`.",
+  "kind": "concept",
+  "visual": {
+   "title": "From class to schema",
+   "type": "flow",
+   "steps": [
+    {
+     "k": "Your class",
+     "v": "CityLocation",
+     "p": "fields + types"
+    },
+    {
+     "k": "Pydantic",
+     "v": "JSON schema",
+     "p": "types, required fields"
+    },
+    {
+     "k": "Output tool",
+     "v": "final_result",
+     "p": "schema = its parameters"
+    },
+    {
+     "k": "LLM",
+     "v": "calls the tool",
+     "p": "with matching JSON"
+    }
+   ]
+  },
+  "code": "from pprint import pprint\nfrom pydantic import BaseModel\nfrom pydantic_ai import Agent\nfrom pydantic_ai.models.test import TestModel\n\nclass CityLocation(BaseModel):\n    city: str\n    country: str\n\nmodel = TestModel()  # offline fake model\nagent = Agent(model, output_type=CityLocation)\nagent.run_sync(\"Where is Rome?\")\ntool = model.last_model_request_parameters.output_tools[0]\nprint(\"tool:\", tool.name)\npprint(tool.parameters_json_schema[\"properties\"], width=46)\nprint(\"required:\", tool.parameters_json_schema[\"required\"])",
+  "codeLabel": "schema.py (offline, free)",
+  "output": "> python schema.py\ntool: final_result\n{'city': {'type': 'string'},\n 'country': {'type': 'string'}}\nrequired: ['city', 'country']",
+  "takeaways": [
+   "Type hints become schema types (`str` → `string`).",
+   "Fields without defaults are `required`.",
+   "`Field(description=...)` is copied into the schema.",
+   "`TestModel` lets you inspect it offline, for free."
+  ],
+  "tryit": "add `population: int | None = None` and see how `required` changes."
+ },
+ {
+  "n": 79,
+  "title": "Validation fails? The agent retries",
+  "hook": "If the model's JSON doesn't fit your model, Pydantic AI **sends the errors back** and lets the model try again.",
+  "kind": "concept",
+  "visual": {
+   "title": "The automatic retry",
+   "type": "flow",
+   "steps": [
+    {
+     "k": "Model",
+     "v": "{\"city\": \"Rome\"}",
+     "p": "forgets country"
+    },
+    {
+     "k": "Pydantic",
+     "v": "ValidationError",
+     "p": "country: Field required"
+    },
+    {
+     "k": "Agent",
+     "v": "sends errors back",
+     "p": "as the tool result"
+    },
+    {
+     "k": "Model",
+     "v": "fixed JSON",
+     "p": "validation passes"
+    }
+   ]
+  },
+  "code": "from pydantic import BaseModel\nfrom pydantic_ai import Agent\nfrom pydantic_ai.models.function import FunctionModel\nfrom pydantic_ai.messages import ModelResponse, ToolCallPart\nclass City(BaseModel):\n    city: str\n    country: str\ntries = [{\"city\": \"Rome\"},                    # bad\n         {\"city\": \"Rome\", \"country\": \"IT\"}]   # fixed\ndef fake(messages, info):                     # a fake LLM\n    args = tries.pop(0)\n    print(\"model sends:\", args)\n    call = ToolCallPart(\"final_result\", args)\n    return ModelResponse(parts=[call])\nagent = Agent(FunctionModel(fake), output_type=City)\nprint(agent.run_sync(\"Where is Rome?\").output)",
+  "codeLabel": "retry_demo.py (offline, free)",
+  "output": "> python retry_demo.py\nmodel sends: {'city': 'Rome'}\nmodel sends: {'city': 'Rome', 'country': 'IT'}\ncity='Rome' country='IT'",
+  "takeaways": [
+   "Validation errors go back to the model as feedback.",
+   "The default is **1** output retry.",
+   "Raise it with `retries={\"output\": 3}`.",
+   "Each retry is another (paid) model request."
+  ],
+  "tryit": "make the fake model fail twice and see what error you get with the default retries."
+ },
+ {
+  "n": 80,
+  "title": "Exercise: extract a person from text",
+  "hook": "Turn a free-text sentence into a `Person` with **name, age and city**, then use the fields like normal Python data.",
+  "kind": "exercise",
+  "visual": {
+   "title": "Your plan",
+   "type": "steps",
+   "items": [
+    {
+     "h": "Model",
+     "p": "`Person` with `name: str`, `age: int`, `city: str`."
+    },
+    {
+     "h": "Agent",
+     "p": "`output_type=Person` and a one-line instruction."
+    },
+    {
+     "h": "Run",
+     "p": "Try 3 sentences written in different styles."
+    },
+    {
+     "h": "Edge case",
+     "p": "No age in the text? Make it `int | None = None`."
+    }
+   ]
+  },
+  "code": "from pydantic import BaseModel\nfrom pydantic_ai import Agent\n\nclass Person(BaseModel):\n    name: str\n    age: int\n    city: str\n\nagent = Agent(\"anthropic:claude-haiku-5-5\",\n              output_type=Person,\n              instructions=\"Extract the person in the text.\")\ntext = \"Lucia turned 34 in May; she lives in Valencia.\"\np = agent.run_sync(text).output\nprint(p)\nprint(p.age + 1, \"next year\")",
+  "codeLabel": "extract_person.py",
+  "output": "> python extract_person.py\nname='Lucia' age=34 city='Valencia'\n35 next year",
+  "takeaways": [
+   "`age` arrives as a real `int` you can add to.",
+   "The model handles different sentence styles.",
+   "Optional fields avoid made-up values.",
+   "A cheap model is enough for simple extraction."
+  ],
+  "tryit": "try \"Ana from Bilbao\" (no age) before and after making `age` optional."
+ },
+ {
+  "n": 81,
+  "title": "Field(description=...) guides extraction",
+  "hook": "A field name alone leaves the model guessing. A **description** says exactly what you want, and it is sent inside the schema.",
+  "kind": "concept",
+  "visual": {
+   "title": "Same text, two models",
+   "type": "compare",
+   "mode": "good-bad",
+   "left": {
+    "h": "No descriptions",
+    "items": [
+     "`date` in any format the model likes",
+     "`amount` with or without VAT?",
+     "Results change between runs"
+    ]
+   },
+   "right": {
+    "h": "With descriptions",
+    "items": [
+     "\"ISO format YYYY-MM-DD\"",
+     "\"EUR, before VAT\"",
+     "Same format every time"
+    ]
+   }
+  },
+  "code": "from pydantic import BaseModel, Field\nfrom pydantic_ai import Agent\n\nclass Plain(BaseModel):\n    date: str\n    amount: float\n\nclass Described(BaseModel):\n    date: str = Field(description=\"ISO format YYYY-MM-DD\")\n    amount: float = Field(description=\"EUR, before VAT\")\n\ntext = \"Paid on 3rd Dec 2026: 12,40 EUR + 2,60 EUR VAT\"\nfor cls in (Plain, Described):\n    a = Agent(\"anthropic:claude-haiku-5-5\", output_type=cls)\n    print(cls.__name__, a.run_sync(text).output)",
+  "codeLabel": "field_desc.py",
+  "output": "> python field_desc.py\nPlain date='3rd Dec 2026' amount=15.0\nDescribed date='2026-12-03' amount=12.4",
+  "takeaways": [
+   "Descriptions are part of the schema the LLM sees.",
+   "Say the format, the unit and what to include.",
+   "Short, concrete descriptions work best.",
+   "Test both versions on the same tricky text."
+  ],
+  "tryit": "add `currency: str` with the description \"ISO code like EUR\" and test 3 receipts."
+ },
+ {
+  "n": 82,
+  "title": "Nested models: an invoice with line items",
+  "hook": "A field can hold **another model** or a **list of models**. The schema nests too, and you get real objects all the way down.",
+  "kind": "concept",
+  "visual": {
+   "title": "The shape of the data",
+   "type": "flow",
+   "steps": [
+    {
+     "k": "Invoice",
+     "v": "number, items",
+     "p": "the outer model"
+    },
+    {
+     "k": "items",
+     "v": "list[LineItem]",
+     "p": "zero or more rows"
+    },
+    {
+     "k": "LineItem",
+     "v": "name, qty, price",
+     "p": "one row each"
+    }
+   ]
+  },
+  "code": "from pydantic import BaseModel\nfrom pydantic_ai import Agent\n\nclass LineItem(BaseModel):\n    name: str\n    qty: int\n    price: float\n\nclass Invoice(BaseModel):\n    number: str\n    items: list[LineItem]\ntext = \"Invoice A-17: 2 mugs at 6.50 each, 1 teapot at 24.00\"\ninv = Agent(\"anthropic:claude-sonnet-5-5\",\n            output_type=Invoice).run_sync(text).output\nfor it in inv.items:\n    print(f\"  {it.qty} x {it.name} = {it.qty * it.price:.2f}\")",
+  "codeLabel": "invoice.py",
+  "output": "> python invoice.py\n  2 x mug = 13.00\n  1 x teapot = 24.00",
+  "takeaways": [
+   "Use `list[Model]` for repeating rows.",
+   "Each nested object is validated too.",
+   "Do the maths in Python, not in the LLM.",
+   "Keep nesting shallow: 2 levels is plenty."
+  ],
+  "tryit": "add a `customer: str` field and a third item to the text."
+ },
+ {
+  "n": 83,
+  "title": "Data or a question: Box | str",
+  "hook": "With `output_type=Box | str` the model can **return a Box** when it has enough facts, or **reply with text** to ask for what's missing.",
+  "kind": "concept",
+  "visual": {
+   "title": "Two possible results",
+   "type": "compare",
+   "mode": "neutral",
+   "left": {
+    "h": "Enough information",
+    "items": [
+     "Model calls the `final_result` tool",
+     "`result.output` is a `Box`",
+     "Use `out.width`, `out.depth`…"
+    ]
+   },
+   "right": {
+    "h": "Something missing",
+    "items": [
+     "Model answers with plain text",
+     "`result.output` is a `str`",
+     "Show it to the user as a question"
+    ]
+   }
+  },
+  "code": "from pydantic import BaseModel\nfrom pydantic_ai import Agent\n\nclass Box(BaseModel):\n    width: int\n    height: int\n    depth: int\n    units: str\n\nagent = Agent(\"anthropic:claude-sonnet-5-5\",\n              output_type=Box | str,\n              instructions=\"Extract a box size. If anything \"\n                           \"is missing, ask the user for it.\")\nfor q in [\"Box 10x20x30 cm\", \"A box 10 wide\"]:\n    out = agent.run_sync(q).output\n    print(\"BOX:\" if isinstance(out, Box) else \"ASK:\", out)",
+  "codeLabel": "box_or_ask.py",
+  "output": "> python box_or_ask.py\nBOX: width=10 height=20 depth=30 units='cm'\nASK: What are the height and depth, and\nwhich units should I use?",
+  "takeaways": [
+   "Adding `str` to the union allows a text reply.",
+   "Check the result with `isinstance()`.",
+   "Tell the model when to ask instead of guess.",
+   "Great for chatbots that collect details."
+  ],
+  "tryit": "answer the clarifying question by passing `message_history` and get the Box on run 2."
+ },
+ {
+  "n": 84,
+  "title": "Several output types: [Success, Failure]",
+  "hook": "A **list** of output types gives the model one output tool per type. It picks the one that fits, and your code branches on the class.",
+  "kind": "concept",
+  "visual": {
+   "title": "What the model is offered",
+   "type": "table",
+   "head": [
+    "Output tool",
+    "Becomes",
+    "Your code"
+   ],
+   "rows": [
+    [
+     "`final_result_Success`",
+     "`Success(sql=...)`",
+     "run the query"
+    ],
+    [
+     "`final_result_Failure`",
+     "`Failure(reason=...)`",
+     "show the reason"
+    ]
+   ]
+  },
+  "code": "from pydantic import BaseModel\nfrom pydantic_ai import Agent\n\nclass Success(BaseModel):\n    sql: str\nclass Failure(BaseModel):\n    reason: str\n\nagent = Agent(\"anthropic:claude-sonnet-5-5\",\n              output_type=[Success, Failure],\n              instructions=\"Write SQL for table sales(day, \"\n                           \"total), or explain why not.\")\nmatch agent.run_sync(\"Weather forecast for Madrid\").output:\n    case Success(sql=sql): print(\"SQL:\", sql)\n    case Failure(reason=why): print(\"Failure:\", why)",
+  "codeLabel": "success_failure.py",
+  "output": "> python success_failure.py\nFailure: The sales table has no weather\ndata, so I can't answer that with SQL.",
+  "takeaways": [
+   "`output_type=[A, B]` creates one tool per type.",
+   "`result.output` is an `A` or a `B`.",
+   "Branch with `isinstance()` or `match`.",
+   "A clear Failure type beats a vague text answer."
+  ],
+  "tryit": "ask for something impossible (\"delete the database\") and handle the Failure branch."
+ },
+ {
+  "n": 85,
+  "title": "Exercise: a sentiment classifier",
+  "hook": "Return a **fixed label** with `Literal` plus a **confidence** between 0 and 1. Pydantic rejects anything else.",
+  "kind": "exercise",
+  "visual": {
+   "title": "Your plan",
+   "type": "steps",
+   "items": [
+    {
+     "h": "Labels",
+     "p": "`Literal['positive', 'negative', 'neutral']`."
+    },
+    {
+     "h": "Confidence",
+     "p": "`float = Field(ge=0, le=1)`."
+    },
+    {
+     "h": "Run",
+     "p": "Loop over 5 reviews, one is sarcastic."
+    },
+    {
+     "h": "Report",
+     "p": "Print label and confidence; flag low scores."
+    }
+   ]
+  },
+  "code": "from typing import Literal\nfrom pydantic import BaseModel, Field\nfrom pydantic_ai import Agent\n\nclass Sentiment(BaseModel):\n    label: Literal[\"positive\", \"negative\", \"neutral\"]\n    confidence: float = Field(ge=0, le=1)\n\nagent = Agent(\"anthropic:claude-haiku-5-5\",\n              output_type=Sentiment)\nfor text in [\"Love it!\", \"Oh great, broken again.\"]:\n    s = agent.run_sync(text).output\n    print(f\"{text:26} {s.label:9} {s.confidence:.2f}\")",
+  "codeLabel": "sentiment.py",
+  "output": "> python sentiment.py\nLove it!                   positive  0.97\nOh great, broken again.    negative  0.88",
+  "takeaways": [
+   "`Literal` limits the answer to your labels.",
+   "`Field(ge=0, le=1)` keeps scores in range.",
+   "Out-of-range values trigger a retry.",
+   "Low confidence = a case for a human to check."
+  ],
+  "tryit": "add the label \"mixed\" and see which reviews move to it."
+ },
+ {
+  "n": 86,
+  "title": "Output modes: Tool, Native, Prompted",
+  "hook": "There are three ways to get structured data from a model. The default (**tool output**) works almost everywhere.",
+  "kind": "concept",
+  "visual": {
+   "title": "Three modes compared",
+   "type": "table",
+   "head": [
+    "Mode",
+    "How it works",
+    "Choose it when"
+   ],
+   "rows": [
+    [
+     "`ToolOutput` (default)",
+     "schema is sent as a tool; the model calls it",
+     "almost always; also lets you rename the tool"
+    ],
+    [
+     "`NativeOutput`",
+     "the provider's built-in JSON-schema mode",
+     "the model supports it and you want strict JSON"
+    ],
+    [
+     "`PromptedOutput`",
+     "schema is written into the instructions; model replies with JSON text",
+     "the model has no tool or native support"
+    ]
+   ]
+  },
+  "code": "from pydantic_ai import Agent, NativeOutput, PromptedOutput, ToolOutput\n\nM = \"anthropic:claude-sonnet-5-5\"\na = Agent(M, output_type=ToolOutput(City, name=\"return_city\"))\nb = Agent(M, output_type=NativeOutput(City))\nc = Agent(M, output_type=PromptedOutput(City))",
+  "codeLabel": "Same City model, three modes",
+  "takeaways": [
+   "A plain model class = `ToolOutput` behind the scenes.",
+   "`NativeOutput` needs provider support.",
+   "`PromptedOutput` is the fallback for any model.",
+   "All three still validate with Pydantic."
+  ],
+  "tryit": "run the same extraction in all three modes with a cheap model and compare retries."
+ },
+ {
+  "n": 87,
+  "title": "TextOutput: post-process plain text",
+  "hook": "`TextOutput(func)` lets the model answer in **normal text**, then passes that text to **your function**. Its return value is the output.",
+  "kind": "concept",
+  "visual": {
+   "title": "The path of the answer",
+   "type": "flow",
+   "steps": [
+    {
+     "k": "Model",
+     "v": "plain text",
+     "p": "no schema, no tool"
+    },
+    {
+     "k": "Your function",
+     "v": "to_words(text)",
+     "p": "clean, split, parse"
+    },
+    {
+     "k": "Result",
+     "v": "result.output",
+     "p": "whatever you returned"
+    }
+   ]
+  },
+  "code": "from pydantic_ai import Agent, TextOutput\n\ndef to_words(text: str) -> list[str]:\n    return text.lower().replace(\",\", \" \").split()\n\nagent = Agent(\"anthropic:claude-haiku-5-5\",\n              output_type=TextOutput(to_words))\nr = agent.run_sync(\"Name 3 fruits, comma separated.\")\nprint(r.output)",
+  "codeLabel": "text_output.py",
+  "output": "> python text_output.py\n['mango', 'kiwi', 'pear']",
+  "takeaways": [
+   "Good when text is easier for the model than JSON.",
+   "Your function gets one `str` argument.",
+   "Its return type becomes the output type.",
+   "Raise `ModelRetry` inside it to ask again."
+  ],
+  "tryit": "write a function that turns \"3 apples, 2 pears\" into a dict of counts."
+ },
+ {
+  "n": 88,
+  "title": "Output functions: finish by calling code",
+  "hook": "Set `output_type` to a **function**. The model calls it with arguments to end the run, and the function's **return value** is the output.",
+  "kind": "concept",
+  "visual": {
+   "title": "How an output function runs",
+   "type": "flow",
+   "steps": [
+    {
+     "k": "Model",
+     "v": "calls final_result",
+     "p": "args: origin, dest, seats"
+    },
+    {
+     "k": "Pydantic",
+     "v": "checks the args",
+     "p": "types from your signature"
+    },
+    {
+     "k": "Your function",
+     "v": "book(...)",
+     "p": "runs your real code"
+    },
+    {
+     "k": "Result",
+     "v": "result.output",
+     "p": "what it returned"
+    }
+   ]
+  },
+  "code": "from pydantic_ai import Agent, ModelRetry\n\ndef book(origin: str, dest: str, seats: int) -> str:\n    \"\"\"Book a flight and return a confirmation code.\"\"\"\n    if seats > 9:\n        raise ModelRetry(\"Max 9 seats per booking.\")\n    return f\"OK-{origin[:3].upper()}{dest[:3].upper()}{seats}\"\n\nagent = Agent(\"anthropic:claude-sonnet-5-5\", output_type=book)\nr = agent.run_sync(\"Two seats from Madrid to Lisbon, please\")\nprint(r.output)",
+  "codeLabel": "output_function.py",
+  "output": "> python output_function.py\nOK-MADLIS2",
+  "takeaways": [
+   "Parameters become the schema; the docstring its description.",
+   "The run ends when your function returns.",
+   "Raise `ModelRetry` to send the model back.",
+   "Good for actions: book, save, send."
+  ],
+  "tryit": "ask for 12 seats and see the `ModelRetry` push the model to a valid number."
+ },
+ {
+  "n": 89,
+  "title": "@agent.output_validator + ModelRetry",
+  "hook": "An output validator checks the **finished output** with your own rules. Raise `ModelRetry(\"why\")` and the model gets your message and tries again.",
+  "kind": "concept",
+  "visual": {
+   "title": "Check, then accept or retry",
+   "type": "flow",
+   "steps": [
+    {
+     "k": "Model",
+     "v": "an answer",
+     "p": "already type-checked"
+    },
+    {
+     "k": "Validator",
+     "v": "your function",
+     "p": "any rule you like"
+    },
+    {
+     "k": "OK",
+     "v": "return output",
+     "p": "can also clean it"
+    },
+    {
+     "k": "Not OK",
+     "v": "raise ModelRetry",
+     "p": "your text = feedback"
+    }
+   ]
+  },
+  "code": "from pydantic_ai import Agent, ModelRetry\n\nagent = Agent(\"anthropic:claude-haiku-5-5\",\n              instructions=\"Reply with one English word.\")\n\n@agent.output_validator\ndef one_word(output: str) -> str:\n    word = output.strip().strip(\".!\")\n    if len(word.split()) != 1:\n        raise ModelRetry(\"Reply with exactly ONE word.\")\n    return word\n\nprint(agent.run_sync(\"Describe the sea\").output)",
+  "codeLabel": "one_word.py",
+  "output": "> python one_word.py\nVast",
+  "callout": {
+   "type": "idea",
+   "title": "What the model receives",
+   "text": "\"Your previous response failed the application's validation…\" followed by your `ModelRetry` text."
+  },
+  "takeaways": [
+   "Validators run after Pydantic's type checks.",
+   "Return the (possibly cleaned) output to accept it.",
+   "`ModelRetry` text tells the model what to fix.",
+   "It counts against the output retry budget."
+  ],
+  "tryit": "make the validator also reject words longer than 8 letters."
+ },
+ {
+  "n": 90,
+  "title": "Exercise: a SELECT-only SQL generator",
+  "hook": "Generate SQL from plain English, and let an **output validator** reject anything that isn't a single `SELECT`.",
+  "kind": "exercise",
+  "visual": {
+   "title": "Your plan",
+   "type": "steps",
+   "items": [
+    {
+     "h": "Instructions",
+     "p": "Describe the tables; ask for SQL only."
+    },
+    {
+     "h": "Validator",
+     "p": "Strip code fences, check it starts with SELECT."
+    },
+    {
+     "h": "Retry",
+     "p": "Raise `ModelRetry` with a clear reason."
+    },
+    {
+     "h": "Test",
+     "p": "Ask for a report, then ask to delete rows."
+    }
+   ]
+  },
+  "code": "from pydantic_ai import Agent, ModelRetry\n\nsql_agent = Agent(\n    \"anthropic:claude-sonnet-5-5\",\n    instructions=\"Write one SQLite query for the request. \"\n                 \"Table: orders(id, customer, total, day). \"\n                 \"Return only the SQL.\",\n)\n\n@sql_agent.output_validator\ndef only_select(sql: str) -> str:\n    sql = sql.strip().strip(\"`\").removeprefix(\"sql\").strip()\n    if not sql.upper().startswith(\"SELECT\") or \";\" in sql[:-1]:\n        raise ModelRetry(\"Only a single SELECT statement is allowed.\")\n    return sql",
+  "codeLabel": "Starter: sql_agent.py",
+  "takeaways": [
+   "Validators are a cheap safety net for generated code.",
+   "Clean the output first (fences, spaces).",
+   "Still use a read-only database user!",
+   "Out of retries = `UnexpectedModelBehavior`."
+  ],
+  "tryit": "ask \"Delete all orders from 2020\" and catch the exception it ends with."
+ },
+ {
+  "n": 91,
+  "title": "Output retries: how many tries?",
+  "hook": "Every failed validation costs one retry. When the budget runs out, the run **stops** with `UnexpectedModelBehavior`.",
+  "kind": "concept",
+  "visual": {
+   "title": "Where to set the budget",
+   "type": "table",
+   "head": [
+    "Setting",
+    "What it controls"
+   ],
+   "rows": [
+    [
+     "(nothing)",
+     "default: **1** retry for tools and output"
+    ],
+    [
+     "`Agent(..., retries=3)`",
+     "3 for tools **and** output"
+    ],
+    [
+     "`Agent(..., retries={\"output\": 3})`",
+     "output validation only"
+    ],
+    [
+     "`ToolOutput(City, max_retries=3)`",
+     "one output tool"
+    ],
+    [
+     "`run_sync(..., retries=...)`",
+     "this run only"
+    ]
+   ]
+  },
+  "code": "from pydantic_ai import Agent, UnexpectedModelBehavior\n\nagent = Agent(\"anthropic:claude-haiku-5-5\",\n              output_type=City,\n              retries={\"output\": 3})\ntry:\n    print(agent.run_sync(messy_text).output)\nexcept UnexpectedModelBehavior as e:\n    print(\"Gave up:\", e)",
+  "codeLabel": "give_up.py",
+  "output": "> python give_up.py\nGave up: Exceeded maximum output retries (3)",
+  "takeaways": [
+   "Default: 1 output retry.",
+   "In 2.78 it's `retries={\"output\": n}`, no `output_retries`.",
+   "Catch `UnexpectedModelBehavior` when it gives up.",
+   "Many retries = slow and costly; fix the prompt."
+  ],
+  "tryit": "set `retries={\"output\": 0}` and see how often your extraction now fails."
+ },
+ {
+  "n": 92,
+  "title": "field_validator errors reach the LLM",
+  "hook": "Your own Pydantic checks run on the model's output. If one raises `ValueError`, its **message is sent back** to the model as feedback.",
+  "kind": "concept",
+  "visual": {
+   "title": "From your check to the model",
+   "type": "flow",
+   "steps": [
+    {
+     "k": "Model",
+     "v": "age = 300",
+     "p": "a wrong value"
+    },
+    {
+     "k": "field_validator",
+     "v": "raise ValueError",
+     "p": "\"age must be 1–129\""
+    },
+    {
+     "k": "Agent",
+     "v": "error → model",
+     "p": "as the tool result"
+    },
+    {
+     "k": "Model",
+     "v": "age = 30",
+     "p": "fixed on retry"
+    }
+   ]
+  },
+  "code": "from pydantic import BaseModel, field_validator\nfrom pydantic_ai import Agent\n\nclass Person(BaseModel):\n    name: str\n    age: int\n\n    @field_validator(\"age\")\n    @classmethod\n    def realistic(cls, v: int) -> int:\n        if not 0 < v < 130:\n            raise ValueError(\"age must be between 1 and 129\")\n        return v\n\nagent = Agent(\"anthropic:claude-haiku-5-5\", output_type=Person)",
+  "codeLabel": "person_check.py",
+  "callout": {
+   "type": "idea",
+   "title": "What the model receives",
+   "text": "`{\"error\":[{\"type\":\"value_error\",\"loc\":[\"age\"],\"msg\":\"Value error, age must be between 1 and 129\",\"input\":300}]}`"
+  },
+  "takeaways": [
+   "`field_validator` runs on every output.",
+   "Write error messages the model can act on.",
+   "The message arrives as \"Value error, ...\".",
+   "Use it for rules types can't express."
+  ],
+  "tryit": "add a validator that requires `name` to start with a capital letter."
+ },
+ {
+  "n": 93,
+  "title": "Extract every item from a long text",
+  "hook": "Use `output_type=list[Person]` and tell the model to list **every** match. For very long texts, split into chunks and merge.",
+  "kind": "concept",
+  "visual": {
+   "title": "Tips for complete lists",
+   "type": "cards",
+   "items": [
+    {
+     "icon": "📋",
+     "h": "Wrap in a list",
+     "p": "`list[Person]` returns zero, one or many."
+    },
+    {
+     "icon": "🔎",
+     "h": "Say \"every\"",
+     "p": "\"List EVERY person, once each. Empty list if none.\""
+    },
+    {
+     "icon": "✂️",
+     "h": "Chunk long texts",
+     "p": "Run per section, then merge and remove duplicates."
+    }
+   ]
+  },
+  "code": "from pathlib import Path\nfrom pydantic import BaseModel, Field\nfrom pydantic_ai import Agent\n\nclass Person(BaseModel):\n    name: str\n    role: str = Field(description=\"job or role in the text\")\n\nagent = Agent(\"anthropic:claude-sonnet-5-5\",\n              output_type=list[Person],\n              instructions=\"List EVERY person, once each.\")\ntext = Path(\"article.txt\").read_text(encoding=\"utf-8\")\npeople = agent.run_sync(text).output\nprint(len(people), \"people\")\nfor p in people:\n    print(\"-\", p.name, \"|\", p.role)",
+  "codeLabel": "people.py",
+  "output": "> python people.py\n3 people\n- Ada Lovelace | mathematician\n- Charles Babbage | inventor\n- Mary Somerville | science writer",
+  "takeaways": [
+   "`list[Model]` handles any number of items.",
+   "Allow an empty list so the model doesn't invent.",
+   "Long input → chunks → merge in Python.",
+   "Deduplicate by a key such as the name."
+  ],
+  "tryit": "run it on a news article and compare the count with your own reading."
+ },
+ {
+  "n": 94,
+  "title": "Small, clear models for cheaper LLMs",
+  "hook": "Smaller models fill **small, flat, well-named** schemas much more reliably. Make the schema easy and save money.",
+  "kind": "concept",
+  "visual": {
+   "title": "Hard vs easy schemas",
+   "type": "compare",
+   "mode": "good-bad",
+   "left": {
+    "h": "Hard to fill",
+    "items": [
+     "Short names like `d`, `v`, `meta`",
+     "`dict[str, Any]` and deep nesting",
+     "20+ fields in one go",
+     "Free text where a choice would do"
+    ]
+   },
+   "right": {
+    "h": "Easy to fill",
+    "items": [
+     "Clear names: `product`, `stars`",
+     "Flat fields, max 1 level of nesting",
+     "Only the fields you will use",
+     "`Literal` choices and `Field` limits"
+    ]
+   }
+  },
+  "code": "# Hard for small models\nclass Thing(BaseModel):\n    d: str\n    v: dict[str, Any]\n    meta: list[dict[str, list[str]]]\n\n# Easy for small models\nclass Review(BaseModel):\n    product: str = Field(description=\"Product name\")\n    stars: int = Field(ge=1, le=5)\n    verdict: Literal[\"buy\", \"skip\"]",
+  "codeLabel": "Before and after",
+  "takeaways": [
+   "Fewer fields = fewer mistakes.",
+   "Names and descriptions are free documentation.",
+   "Use `Literal` instead of open strings.",
+   "Split a huge model into two smaller runs."
+  ],
+  "tryit": "shrink one of your models to 5 fields and run it on `claude-haiku-5-5`."
+ },
+ {
+  "n": 95,
+  "title": "Exercise: a job-posting parser",
+  "hook": "Turn a messy job ad into a `JobPosting` with **title, salary range, skills and remote yes/no**.",
+  "kind": "exercise",
+  "visual": {
+   "title": "Your plan",
+   "type": "steps",
+   "items": [
+    {
+     "h": "Model",
+     "p": "`title`, `salary_min`, `salary_max`, `skills`, `remote`."
+    },
+    {
+     "h": "Optional",
+     "p": "Salary may be missing: `int | None = None`."
+    },
+    {
+     "h": "Describe",
+     "p": "Say the unit: yearly, in EUR."
+    },
+    {
+     "h": "Test",
+     "p": "3 ads: one remote, one with no salary, one hourly."
+    }
+   ]
+  },
+  "code": "from pydantic import BaseModel, Field\nfrom pydantic_ai import Agent\n\nclass JobPosting(BaseModel):\n    title: str\n    salary_min: int | None = Field(None, description=\"EUR/yr\")\n    salary_max: int | None = Field(None, description=\"EUR/yr\")\n    skills: list[str]\n    remote: bool\n\nagent = Agent(\"anthropic:claude-haiku-5-5\",\n              output_type=JobPosting)\njob = agent.run_sync(AD_TEXT).output\nprint(job.title, \"|\", job.salary_min, \"-\", job.salary_max)\nprint(job.skills, \"| remote:\", job.remote)",
+  "codeLabel": "job_parser.py",
+  "output": "> python job_parser.py\nData Analyst | 38000 - 45000\n['SQL', 'Python', 'Power BI'] | remote: True",
+  "takeaways": [
+   "`list[str]` collects all the skills.",
+   "`bool` turns \"fully remote\" into `True`.",
+   "Optional fields keep missing data honest.",
+   "Descriptions fix units and formats."
+  ],
+  "tryit": "add `seniority: Literal['junior', 'mid', 'senior']` and test again."
+ },
+ {
+  "n": 96,
+  "title": "Save structured output to JSON or CSV",
+  "hook": "Structured output is plain Pydantic data, so saving it is easy: `model_dump()` gives you **dicts**, ready for `json` or `csv`.",
+  "kind": "concept",
+  "visual": {
+   "title": "Which file format?",
+   "type": "compare",
+   "mode": "neutral",
+   "left": {
+    "h": "JSON",
+    "items": [
+     "Keeps nesting and lists",
+     "Easy to load back with Pydantic",
+     "Best for programs and APIs"
+    ]
+   },
+   "right": {
+    "h": "CSV",
+    "items": [
+     "Flat rows and columns",
+     "Opens in Excel",
+     "Best for people and reports"
+    ]
+   }
+  },
+  "code": "import csv, json\nfrom pathlib import Path\n\npeople = result.output                 # list[Person]\ndata = [p.model_dump() for p in people]\n\n# JSON: keeps the structure\nPath(\"people.json\").write_text(json.dumps(data, indent=2),\n                               encoding=\"utf-8\")\n\n# CSV: one row per person\nwith open(\"people.csv\", \"w\", newline=\"\", encoding=\"utf-8\") as f:\n    w = csv.DictWriter(f, fieldnames=list(Person.model_fields))\n    w.writeheader()\n    w.writerows(data)",
+  "codeLabel": "save_output.py",
+  "takeaways": [
+   "`model_dump()` turns a model into a dict.",
+   "JSON keeps nested data; CSV needs flat rows.",
+   "Always write files with `encoding=\"utf-8\"`.",
+   "Use `newline=\"\"` with `csv` on Windows."
+  ],
+  "tryit": "load `people.json` back with `[Person(**d) for d in data]`."
+ },
+ {
+  "n": 97,
+  "title": "Typing the agent: Agent[None, MyModel]",
+  "hook": "`Agent` has two type parameters: **deps** and **output**. With them, your editor knows exactly what `result.output` is.",
+  "kind": "concept",
+  "visual": {
+   "title": "Read the brackets",
+   "type": "table",
+   "head": [
+    "Annotation",
+    "Means"
+   ],
+   "rows": [
+    [
+     "`Agent[None, str]`",
+     "no deps, text output (the default)"
+    ],
+    [
+     "`Agent[None, CityLocation]`",
+     "no deps, returns a `CityLocation`"
+    ],
+    [
+     "`Agent[MyDeps, Invoice]`",
+     "needs `MyDeps`, returns an `Invoice`"
+    ],
+    [
+     "`AgentRunResult[CityLocation]`",
+     "the type of the run result"
+    ]
+   ]
+  },
+  "code": "from pydantic_ai import Agent, AgentRunResult\n\nagent: Agent[None, CityLocation] = Agent(\n    \"anthropic:claude-sonnet-5-5\", output_type=CityLocation\n)\n\ndef ask(a: Agent[None, CityLocation], q: str) -> CityLocation:\n    r: AgentRunResult[CityLocation] = a.run_sync(q)\n    return r.output\n\nloc = ask(agent, \"Where is the Eiffel Tower?\")\nloc.city   # editor autocompletes .city and .country\nloc.zip    # editor warns: no attribute \"zip\"",
+  "codeLabel": "typed_agent.py",
+  "takeaways": [
+   "Order: `Agent[DepsType, OutputType]`.",
+   "Usually inferred from `output_type=` automatically.",
+   "Annotate when you pass agents to functions.",
+   "You get autocomplete and early error warnings."
+  ],
+  "tryit": "type `r.output.` in your editor and check the suggested fields."
+ },
+ {
+  "n": 98,
+  "title": "Common structured-output mistakes",
+  "hook": "Most structured-output bugs come from a **few habits**. Spot them early and your agents get cheaper and more reliable.",
+  "kind": "concept",
+  "visual": {
+   "title": "Mistake → fix",
+   "type": "table",
+   "head": [
+    "Mistake",
+    "What you see",
+    "Fix"
+   ],
+   "rows": [
+    [
+     "No `output_type`, parsing JSON yourself",
+     "`json.loads` crashes now and then",
+     "`output_type=MyModel`"
+    ],
+    [
+     "Required field the text may not have",
+     "invented values or failed retries",
+     "`X | None = None`"
+    ],
+    [
+     "Vague names (`d`, `val`)",
+     "wrong values in fields",
+     "clear names + `Field(description=)`"
+    ],
+    [
+     "Free text for categories",
+     "\"Positive\", \"pos\", \"good\"…",
+     "`Literal[...]`"
+    ],
+    [
+     "Calling `result.output()`",
+     "`TypeError`: not callable",
+     "`result.output` (no brackets)"
+    ],
+    [
+     "Doing maths in the LLM",
+     "totals that don't add up",
+     "compute in Python"
+    ]
+   ]
+  },
+  "code": "# Mistake: parse the text yourself\ndata = json.loads(agent.run_sync(q).output)   # may crash\n\n# Fix: let Pydantic AI validate\nagent = Agent(MODEL, output_type=Invoice)\ninv = agent.run_sync(q).output                # an Invoice",
+  "codeLabel": "The #1 mistake, before and after",
+  "takeaways": [
+   "Let Pydantic AI parse and validate for you.",
+   "Make missing data optional, not invented.",
+   "Constrain choices with `Literal`.",
+   "Do arithmetic in Python, not in the prompt."
+  ],
+  "tryit": "review one of your earlier exercises against this table and fix one mistake."
+ },
+ {
+  "n": 99,
+  "title": "Mini-project: a receipt extractor",
+  "hook": "Extract a validated `Receipt` from receipt text, then **total it in Python** and compare with the printed total.",
+  "kind": "project",
+  "visual": {
+   "title": "Build it in four steps",
+   "type": "steps",
+   "items": [
+    {
+     "h": "Models",
+     "p": "`Item(name, price)` and `Receipt(shop, items, total)`."
+    },
+    {
+     "h": "Extract",
+     "p": "`output_type=Receipt` on a receipt text file."
+    },
+    {
+     "h": "Compute",
+     "p": "`sum()` the item prices with `Decimal`."
+    },
+    {
+     "h": "Check",
+     "p": "Print OK or MISMATCH against the printed total."
+    }
+   ]
+  },
+  "code": "from decimal import Decimal\nfrom pathlib import Path\nfrom pydantic import BaseModel, Field\nfrom pydantic_ai import Agent\n\nclass Item(BaseModel):\n    name: str\n    price: Decimal = Field(ge=0)\nclass Receipt(BaseModel):\n    shop: str\n    items: list[Item]\n    total: Decimal = Field(description=\"Total printed on it\")\nagent = Agent(\"anthropic:claude-sonnet-5-5\", output_type=Receipt)\nrc = agent.run_sync(Path(\"receipt.txt\").read_text(\"utf-8\")).output\ncalc = sum(i.price for i in rc.items)\nprint(rc.shop, calc, \"OK\" if calc == rc.total else \"MISMATCH\")",
+  "codeLabel": "receipt.py",
+  "takeaways": [
+   "`Decimal` avoids float rounding with money.",
+   "The LLM reads; Python does the maths.",
+   "A mismatch flags a misread line.",
+   "Next step: raise `ModelRetry` on a mismatch."
+  ],
+  "tryit": "move the check into an `@agent.output_validator` so a mismatch triggers a retry."
+ },
+ {
+  "n": 100,
+  "title": "Module 4 review: structured output",
+  "hook": "Ten questions on **structured output**. Answer each one before you look, then ask Claude to grade you.",
+  "kind": "review",
+  "visual": {
+   "title": "What the quiz covers",
+   "type": "table",
+   "head": [
+    "Topic",
+    "Sample question"
+   ],
+   "rows": [
+    [
+     "`output_type` basics",
+     "What type is `result.output` with `int`?"
+    ],
+    [
+     "Schema and retries",
+     "What is sent back when validation fails?"
+    ],
+    [
+     "Unions and lists of types",
+     "How do you branch on `[Success, Failure]`?"
+    ],
+    [
+     "Output modes",
+     "When is `PromptedOutput` the right choice?"
+    ],
+    [
+     "Validators",
+     "`output_validator` vs `field_validator`?"
+    ],
+    [
+     "Good models",
+     "Why use `Literal` and optional fields?"
+    ]
+   ]
+  },
+  "code": "# Q6. What is result.output here?\nclass Box(BaseModel):\n    width: int\n    height: int\n\nagent = Agent(MODEL, output_type=[Box, str])\nr = agent.run_sync(\"I need a box, but what size?\")",
+  "codeLabel": "Sample question",
+  "output": "> your answer?\n(a) always a Box\n(b) a Box or a str: check with isinstance\n(c) a JSON string you must parse\n> correct: (b)",
+  "takeaways": [
+   "Answer from memory first, then check.",
+   "Re-run the offline `TestModel` demos.",
+   "Re-read the prompts you missed.",
+   "Aim for 8 out of 10 before Module 5."
+  ],
+  "tryit": "after the quiz, ask Claude for 3 extra questions on your weakest topic."
+ }
+]

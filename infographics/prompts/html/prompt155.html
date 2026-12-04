@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Prompt 155 Infographic</title>
+<link rel="stylesheet" href="../prompt.css">
+<script>
+// Scale the body so it fills the 16:9 canvas without overflowing (widening it as it shrinks).
+addEventListener('load', () => {
+  const main = document.querySelector('.main'), fit = document.querySelector('.fit');
+  const W = 1488, avail = main.clientHeight - 24;
+  let s = 1;
+  for (let i = 0; i < 8; i++) {
+    fit.style.width = (W / s) + 'px';
+    const next = Math.max(0.55, Math.min(1.18, avail / fit.offsetHeight));
+    if (Math.abs(next - s) < 0.003) break;
+    s = next;
+  }
+  fit.style.width = (W / s) + 'px';
+  while (fit.offsetHeight * s > avail && s > 0.55) { s -= 0.01; fit.style.width = (W / s) + 'px'; }
+  fit.style.transform = `scale(${s})`;
+  document.body.dataset.s = s.toFixed(3);
+  document.body.dataset.over = fit.offsetHeight * s > avail + 2 ? '1' : '0';
+});
+</script>
+</head><body><div class="page">
+<header class="hero">
+  <div>
+    <div class="kicker">Learn Pydantic AI in 250 Prompts · Module 7 · <b>Prompt 155</b></div>
+    <h1>Exercise: a terminal chat loop</h1>
+    <div class="hook">Keep asking, keep answering, keep <b>one growing history</b> until the user types <code class="i">quit</code>.</div>
+    <div class="badges"><span class="badge kind">Exercise</span><span class="badge">Module 7 · Conversations and message history</span></div>
+  </div>
+  <div class="ask"><div class="k"><span class="who">💬</span>Prompt #155 · send this to Claude</div>
+    <p>Exercise: build a terminal chat loop that keeps the conversation going until I type &quot;quit&quot;.</p></div>
+</header>
+<div class="main"><div class="fit"><div class="cols two"><div class="col"><div class="blk"><div class="label"><div class="num">1</div><h2>Your plan</h2></div><div class="steps n4"><div class="step"><div class="sn">1</div><h3>Start empty</h3><p><code class="i">history = []</code> before the loop.</p></div><div class="step"><div class="sn">2</div><h3>Read input</h3><p><code class="i">input(&quot;you&gt; &quot;)</code>; stop on <code class="i">quit</code>.</p></div><div class="step"><div class="sn">3</div><h3>Run with history</h3><p><code class="i">message_history=history</code>.</p></div><div class="step"><div class="sn">4</div><h3>Update history</h3><p><code class="i">history = result.all_messages()</code>.</p></div></div></div><div class="takeaways"><h3>Key takeaways</h3><div class="tk">One <code class="i">history</code> list lives outside the loop.</div><div class="tk">Replace it with <code class="i">all_messages()</code> every turn.</div><div class="tk">Check for <code class="i">quit</code> <b>before</b> calling the model.</div><div class="tk">Test it free with <code class="i">Agent(&quot;test&quot;)</code>.</div></div></div><div class="col"><div class="blk"><div class="label"><div class="num">2</div><h2>chat.py</h2></div><div class="col" style="gap:12px"><pre class="code"><span class="kw">from</span> pydantic_ai <span class="kw">import</span> <span class="ty">Agent</span>
+
+agent = <span class="ty">Agent</span>(<span class="st">&quot;anthropic:claude-haiku-5-5&quot;</span>,
+              instructions=<span class="st">&quot;You are a friendly helper.&quot;</span>)
+history = []
+<span class="kw">while</span> <span class="kw">True</span>:
+    text = input(<span class="st">&quot;you&gt; &quot;</span>)
+    <span class="kw">if</span> text.strip().lower() == <span class="st">&quot;quit&quot;</span>:
+        <span class="kw">break</span>
+    result = agent.run_sync(text, message_history=history)
+    history = result.all_messages()
+    print(<span class="st">&quot;bot&gt;&quot;</span>, result.output)</pre><pre class="out"><span class="p">&gt;</span> python chat.py
+you&gt; Hi, I&#x27;m Ana and I love cats.
+bot&gt; Hi Ana! Cats are great company.
+you&gt; What pet do I like?
+bot&gt; You love cats!
+you&gt; quit</pre></div></div></div></div></div></div>
+<div class="foot"><span class="try"><b>Try it:</b> print <code class="i">len(history)</code> after each answer and watch it grow by 2.</span><span class="brand">Pydantic AI · The 250-Prompt Method</span></div>
+</div></body></html>

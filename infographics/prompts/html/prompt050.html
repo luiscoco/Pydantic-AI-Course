@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Prompt 50 Infographic</title>
+<link rel="stylesheet" href="../prompt.css">
+<script>
+// Scale the body so it fills the 16:9 canvas without overflowing (widening it as it shrinks).
+addEventListener('load', () => {
+  const main = document.querySelector('.main'), fit = document.querySelector('.fit');
+  const W = 1488, avail = main.clientHeight - 24;
+  let s = 1;
+  for (let i = 0; i < 8; i++) {
+    fit.style.width = (W / s) + 'px';
+    const next = Math.max(0.55, Math.min(1.18, avail / fit.offsetHeight));
+    if (Math.abs(next - s) < 0.003) break;
+    s = next;
+  }
+  fit.style.width = (W / s) + 'px';
+  while (fit.offsetHeight * s > avail && s > 0.55) { s -= 0.01; fit.style.width = (W / s) + 'px'; }
+  fit.style.transform = `scale(${s})`;
+  document.body.dataset.s = s.toFixed(3);
+  document.body.dataset.over = fit.offsetHeight * s > avail + 2 ? '1' : '0';
+});
+</script>
+</head><body><div class="page">
+<header class="hero">
+  <div>
+    <div class="kicker">Learn Pydantic AI in 250 Prompts · Module 2 · <b>Prompt 50</b></div>
+    <h1>Module 2 review quiz</h1>
+    <div class="hook">Ten questions on <b>agents</b>, <b>models</b> and <b>results</b>. Answer from memory, then ask Claude to explain each mistake.</div>
+    <div class="badges"><span class="badge kind">Review</span><span class="badge">Module 2 · Setup and your first agent</span></div>
+  </div>
+  <div class="ask"><div class="k"><span class="who">💬</span>Prompt #50 · send this to Claude</div>
+    <p>Module 2 review: quiz me with 10 questions on agents, models and results.</p></div>
+</header>
+<div class="main"><div class="fit"><div class="cols two"><div class="col"><div class="blk"><div class="label"><div class="num">1</div><h2>What the quiz covers</h2></div><table class="t"><tr><th>Topic</th><th>Sample question</th></tr><tr><td>Setup</td><td>When would you pick <code class="i">pydantic-ai-slim</code>?</td></tr><tr><td>Model strings</td><td>What goes before and after the colon?</td></tr><tr><td>Results</td><td>Is it <code class="i">result.usage</code> or <code class="i">result.usage()</code>?</td></tr><tr><td>Settings</td><td>Agent says 0.2, run says 0.9: which is used?</td></tr><tr><td>Safety</td><td>Which exception does a <code class="i">UsageLimits</code> cap raise?</td></tr><tr><td>Testing</td><td>How do you run an agent with no API key?</td></tr></table></div><div class="takeaways"><h3>Key takeaways</h3><div class="tk">Answer first, then check.</div><div class="tk">Rerun the prompt behind each mistake.</div><div class="tk">Use <code class="i">Agent(&quot;test&quot;)</code> to verify answers for free.</div><div class="tk">Aim for 8/10 before Module 3.</div></div></div><div class="col"><div class="blk"><div class="label"><div class="num">2</div><h2>Sample question: what does this print?</h2></div><div class="col" style="gap:12px"><pre class="code"><span class="kw">from</span> pydantic_ai <span class="kw">import</span> <span class="ty">Agent</span>
+
+agent = <span class="ty">Agent</span>(<span class="st">&quot;test&quot;</span>)
+result = agent.run_sync(<span class="st">&quot;Hi&quot;</span>)
+print(type(result.output).__name__)
+print(result.usage.requests)</pre><pre class="out"><span class="p">&gt;</span> python quiz.py
+str
+1</pre></div></div></div></div></div></div>
+<div class="foot"><span class="try"><b>Try it:</b> ask Claude for 3 &quot;what does this print?&quot; questions using <code class="i">TestModel</code>.</span><span class="brand">Pydantic AI · The 250-Prompt Method</span></div>
+</div></body></html>

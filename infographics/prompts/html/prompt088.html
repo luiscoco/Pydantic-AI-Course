@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Prompt 88 Infographic</title>
+<link rel="stylesheet" href="../prompt.css">
+<script>
+// Scale the body so it fills the 16:9 canvas without overflowing (widening it as it shrinks).
+addEventListener('load', () => {
+  const main = document.querySelector('.main'), fit = document.querySelector('.fit');
+  const W = 1488, avail = main.clientHeight - 24;
+  let s = 1;
+  for (let i = 0; i < 8; i++) {
+    fit.style.width = (W / s) + 'px';
+    const next = Math.max(0.55, Math.min(1.18, avail / fit.offsetHeight));
+    if (Math.abs(next - s) < 0.003) break;
+    s = next;
+  }
+  fit.style.width = (W / s) + 'px';
+  while (fit.offsetHeight * s > avail && s > 0.55) { s -= 0.01; fit.style.width = (W / s) + 'px'; }
+  fit.style.transform = `scale(${s})`;
+  document.body.dataset.s = s.toFixed(3);
+  document.body.dataset.over = fit.offsetHeight * s > avail + 2 ? '1' : '0';
+});
+</script>
+</head><body><div class="page">
+<header class="hero">
+  <div>
+    <div class="kicker">Learn Pydantic AI in 250 Prompts · Module 4 · <b>Prompt 88</b></div>
+    <h1>Output functions: finish by calling code</h1>
+    <div class="hook">Set <code class="i">output_type</code> to a <b>function</b>. The model calls it with arguments to end the run, and the function&#x27;s <b>return value</b> is the output.</div>
+    <div class="badges"><span class="badge kind">Concept</span><span class="badge">Module 4 · Structured output</span></div>
+  </div>
+  <div class="ask"><div class="k"><span class="who">💬</span>Prompt #88 · send this to Claude</div>
+    <p>Teach me output functions: an output type that is a function the model calls to finish the run.</p></div>
+</header>
+<div class="main"><div class="fit"><div class="cols two"><div class="col"><div class="blk"><div class="label"><div class="num">1</div><h2>How an output function runs</h2></div><div class="flow"><div class="fbox c-slate"><div class="k">Model</div><div class="v">calls final_result</div><p>args: origin, dest, seats</p></div><div class="sep">→</div><div class="fbox c-blue"><div class="k">Pydantic</div><div class="v">checks the args</div><p>types from your signature</p></div><div class="sep">→</div><div class="fbox c-purple"><div class="k">Your function</div><div class="v">book(...)</div><p>runs your real code</p></div><div class="sep">→</div><div class="fbox c-teal"><div class="k">Result</div><div class="v">result.output</div><p>what it returned</p></div></div></div><div class="takeaways"><h3>Key takeaways</h3><div class="tk">Parameters become the schema; the docstring its description.</div><div class="tk">The run ends when your function returns.</div><div class="tk">Raise <code class="i">ModelRetry</code> to send the model back.</div><div class="tk">Good for actions: book, save, send.</div></div></div><div class="col"><div class="blk"><div class="label"><div class="num">2</div><h2>output_function.py</h2></div><div class="col" style="gap:12px"><pre class="code"><span class="kw">from</span> pydantic_ai <span class="kw">import</span> <span class="ty">Agent</span>, <span class="ty">ModelRetry</span>
+
+<span class="kw">def</span> book(origin: <span class="ty">str</span>, dest: <span class="ty">str</span>, seats: <span class="ty">int</span>) -&gt; <span class="ty">str</span>:
+    <span class="st">&quot;&quot;&quot;Book a flight and return a confirmation code.&quot;&quot;&quot;</span>
+    <span class="kw">if</span> seats &gt; 9:
+        <span class="kw">raise</span> <span class="ty">ModelRetry</span>(<span class="st">&quot;Max 9 seats per booking.&quot;</span>)
+    <span class="kw">return</span> <span class="st">f&quot;OK-{origin[:3].upper()}{dest[:3].upper()}{seats}&quot;</span>
+
+agent = <span class="ty">Agent</span>(<span class="st">&quot;anthropic:claude-sonnet-5-5&quot;</span>, output_type=book)
+r = agent.run_sync(<span class="st">&quot;Two seats from Madrid to Lisbon, please&quot;</span>)
+print(r.output)</pre><pre class="out"><span class="p">&gt;</span> python output_function.py
+OK-MADLIS2</pre></div></div></div></div></div></div>
+<div class="foot"><span class="try"><b>Try it:</b> ask for 12 seats and see the <code class="i">ModelRetry</code> push the model to a valid number.</span><span class="brand">Pydantic AI · The 250-Prompt Method</span></div>
+</div></body></html>

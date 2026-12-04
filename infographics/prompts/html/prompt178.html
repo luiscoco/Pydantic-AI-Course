@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Prompt 178 Infographic</title>
+<link rel="stylesheet" href="../prompt.css">
+<script>
+// Scale the body so it fills the 16:9 canvas without overflowing (widening it as it shrinks).
+addEventListener('load', () => {
+  const main = document.querySelector('.main'), fit = document.querySelector('.fit');
+  const W = 1488, avail = main.clientHeight - 24;
+  let s = 1;
+  for (let i = 0; i < 8; i++) {
+    fit.style.width = (W / s) + 'px';
+    const next = Math.max(0.55, Math.min(1.18, avail / fit.offsetHeight));
+    if (Math.abs(next - s) < 0.003) break;
+    s = next;
+  }
+  fit.style.width = (W / s) + 'px';
+  while (fit.offsetHeight * s > avail && s > 0.55) { s -= 0.01; fit.style.width = (W / s) + 'px'; }
+  fit.style.transform = `scale(${s})`;
+  document.body.dataset.s = s.toFixed(3);
+  document.body.dataset.over = fit.offsetHeight * s > avail + 2 ? '1' : '0';
+});
+</script>
+</head><body><div class="page">
+<header class="hero">
+  <div>
+    <div class="kicker">Learn Pydantic AI in 250 Prompts · Module 8 · <b>Prompt 178</b></div>
+    <h1>Stream text with run_stream()</h1>
+    <div class="hook"><code class="i">run_stream()</code> opens a live connection; <code class="i">stream_text()</code> hands you the answer <b>while the model is still writing it</b>.</div>
+    <div class="badges"><span class="badge kind">Concept</span><span class="badge">Module 8 · Async, streaming, validation and retries</span></div>
+  </div>
+  <div class="ask"><div class="k"><span class="who">💬</span>Prompt #178 · send this to Claude</div>
+    <p>Teach me text streaming with agent.run_stream() and stream_text() so words appear as they arrive.</p></div>
+</header>
+<div class="main"><div class="fit"><div class="cols two"><div class="col"><div class="blk"><div class="label"><div class="num">1</div><h2>A streamed run</h2></div><div class="flow"><div class="fbox c-slate"><div class="k">Open</div><div class="v">async with run_stream()</div><p>the request starts</p></div><div class="sep">→</div><div class="fbox c-blue"><div class="k">Model</div><div class="v">writes tokens</div><p>a few at a time</p></div><div class="sep">→</div><div class="fbox c-purple"><div class="k">Loop</div><div class="v">stream_text()</div><p>yields the text so far</p></div><div class="sep">→</div><div class="fbox c-teal"><div class="k">After</div><div class="v">res.usage</div><p>+ all_messages() when done</p></div></div></div><div class="takeaways"><h3>Key takeaways</h3><div class="tk"><code class="i">async with agent.run_stream(q) as res:</code></div><div class="tk"><code class="i">async for text in res.stream_text():</code></div><div class="tk">Users see words in under a second.</div><div class="tk">Usage and messages are ready after the loop.</div></div></div><div class="col"><div class="blk"><div class="label"><div class="num">2</div><h2>stream.py</h2></div><div class="col" style="gap:12px"><pre class="code"><span class="kw">import</span> asyncio
+<span class="kw">from</span> pydantic_ai <span class="kw">import</span> <span class="ty">Agent</span>
+
+agent = <span class="ty">Agent</span>(<span class="st">&quot;anthropic:claude-haiku-5-5&quot;</span>)
+
+<span class="kw">async</span> <span class="kw">def</span> main():
+    <span class="kw">async</span> <span class="kw">with</span> agent.run_stream(<span class="st">&quot;A haiku about rain&quot;</span>) <span class="kw">as</span> res:
+        <span class="kw">async</span> <span class="kw">for</span> text <span class="kw">in</span> res.stream_text():
+            print(text)
+
+asyncio.run(main())</pre><pre class="out"><span class="p">&gt;</span> python stream.py
+Soft rain
+Soft rain on the roof,
+Soft rain on the roof, / puddles
+Soft rain on the roof, / puddles hold
+the grey sky</pre></div></div><div class="callout tip"><div class="ct">Full text by default</div>Each item is the <b>whole text so far</b>, so it repeats. Prompt 179 shows <code class="i">delta=True</code> for just the new piece. No async? Use <code class="i">run_stream_sync()</code>.</div></div></div></div></div>
+<div class="foot"><span class="try"><b>Try it:</b> ask for a long story and compare how soon the first words appear vs <code class="i">run()</code>.</span><span class="brand">Pydantic AI · The 250-Prompt Method</span></div>
+</div></body></html>

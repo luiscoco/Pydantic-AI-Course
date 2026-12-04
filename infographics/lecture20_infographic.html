@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Lecture 20 Infographic</title>
+<link rel="stylesheet" href="infographic.css">
+<script>addEventListener('load',()=>{document.body.dataset.h=Math.ceil(document.querySelector('.page').getBoundingClientRect().height)})</script>
+</head><body><div class="page">
+
+<header class="hero">
+  <div class="kicker">Pydantic AI Masterclass · Section 3 · Lecture 20</div>
+  <h1>Instructions vs system prompts</h1>
+  <div class="hook">In one run they look the same. In a conversation they don't: a <b>system prompt</b> travels with the message history; <b>instructions</b> belong to the agent that is running <b>now</b>.</div>
+  <div class="badges"><span class="badge">Prompt #38 · The system_prompt parameter</span><span class="badge">Prompt #39 · Behavior with history</span><span class="badge">API key needed</span></div>
+</header>
+
+<section>
+  <div class="label"><div class="num">1</div><h2>Where each one is stored</h2><span class="ptag">PROMPT #38</span></div>
+  <div class="grid2" style="grid-template-columns: 1.15fr 1fr;">
+<pre class="code">agent = Agent(<span class="st">"anthropic:claude-sonnet-5-5"</span>,
+    system_prompt=<span class="st">"Answer every question with one</span>
+<span class="st">                   word, in capital letters."</span>)
+result = agent.run_sync(<span class="st">"What is the capital of France?"</span>)
+
+first_request = result.all_messages()[0]
+<span class="kw">for</span> part <span class="kw">in</span> first_request.parts:
+    print(part.part_kind, part.content)</pre>
+<pre class="out"><span class="p">&gt;</span> output
+<span class="ok">PARIS</span>
+system-prompt: Answer every question
+               with one word, in capital
+               letters.
+user-prompt: What is the capital of
+             France?</pre>
+  </div>
+  <div class="grid2 mt">
+    <div class="card tint"><div class="tag">instructions</div><h3>A field of each request</h3><p><code class="i">message.instructions</code>, filled again by the agent that runs.</p></div>
+    <div class="card"><div class="tag" style="color:var(--teal)">system_prompt</div><h3>A part of the first request</h3><p>Saved next to your prompt, so it <b>stays in the history</b>.</p></div>
+  </div>
+</section>
+
+<section>
+  <div class="label"><div class="num">2</div><h2>Continue the conversation with another agent</h2><span class="ptag">PROMPT #39</span></div>
+  <div class="grid2" style="grid-template-columns: 1.2fr 1fr;">
+<pre class="code">RULE = <span class="st">"Answer every question with one word, ..."</span>
+plain = Agent(MODEL)  <span class="cm"># no rule at all</span>
+
+first = Agent(MODEL, system_prompt=RULE)  <span class="cm"># or instructions=RULE</span>
+first_run = first.run_sync(<span class="st">"Hello!"</span>)
+
+second = plain.run_sync(<span class="st">"What is the capital of Italy?"</span>,
+    message_history=first_run.all_messages())</pre>
+<pre class="out"><span class="p">&gt;</span> output
+system_prompt  -&gt; <span class="ok">ROME</span>
+instructions   -&gt; The capital of Italy
+                  is Rome.</pre>
+  </div>
+  <div class="grid2 mt">
+    <div class="flow">
+      <div class="fbox c-teal"><div class="k">system_prompt</div><div class="v">rule in history</div><p>plain agent still receives it</p></div><div class="sep">→</div>
+      <div class="fbox c-green"><div class="k">answer</div><div class="v">ROME</div><p>rule still applies</p></div>
+    </div>
+    <div class="flow">
+      <div class="fbox c-blue"><div class="k">instructions</div><div class="v">current agent only</div><p>plain agent has none</p></div><div class="sep">→</div>
+      <div class="fbox c-slate"><div class="k">answer</div><div class="v">normal text</div><p>old rule is gone</p></div>
+    </div>
+  </div>
+  <div class="callout idea"><div class="ct">Checked, not guessed</div>The wording can vary, but what the model <b>receives</b> does not: in run 2, the system prompt is sent again from the history; the old instructions are not.</div>
+</section>
+
+<section>
+  <div class="label"><div class="num">3</div><h2>Which one should I use?</h2></div>
+  <div class="compare neutral">
+    <div class="col left"><h3 style="background:var(--teal)">system_prompt: when…</h3><ul>
+      <li>earlier rules must stay in force, even for another agent</li>
+      <li>not added again when history already exists</li></ul></div>
+    <div class="col right" style="background:#F3FAF4"><h3 style="background:var(--green)">instructions: almost always</h3><ul>
+      <li>each agent keeps control of its own rules</li>
+      <li>sent fresh on every run · recommended by the docs</li></ul></div>
+  </div>
+</section>
+
+<section>
+  <div class="takeaways"><h3>Key takeaways</h3>
+    <div class="tk"><code class="i">system_prompt</code> is a part of the first message: it travels.</div>
+    <div class="tk"><code class="i">instructions</code> are sent fresh by the running agent.</div>
+    <div class="tk">Same in one run; different in conversations.</div>
+    <div class="tk">Use <code class="i">instructions</code> unless old rules must stay.</div>
+  </div>
+</section>
+
+<div class="run"><h3>Run it<small>Set ANTHROPIC_API_KEY first</small></h3><ol>
+  <li><b>1 · Prompt #38</b><code>python course_code\s03_first_agents\<br>p038_system_prompt.py</code></li>
+  <li><b>2 · Prompt #39</b><code>python course_code\s03_first_agents\<br>p039_instructions_vs_history.py</code></li></ol></div>
+
+<div class="foot"><span>Try it: give the plain agent <b>"Answer in Spanish."</b> as instructions.</span><span>Pydantic AI Masterclass · The 250-Prompt Method</span></div>
+</div></body></html>

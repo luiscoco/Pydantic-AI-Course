@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Prompt 81 Infographic</title>
+<link rel="stylesheet" href="../prompt.css">
+<script>
+// Scale the body so it fills the 16:9 canvas without overflowing (widening it as it shrinks).
+addEventListener('load', () => {
+  const main = document.querySelector('.main'), fit = document.querySelector('.fit');
+  const W = 1488, avail = main.clientHeight - 24;
+  let s = 1;
+  for (let i = 0; i < 8; i++) {
+    fit.style.width = (W / s) + 'px';
+    const next = Math.max(0.55, Math.min(1.18, avail / fit.offsetHeight));
+    if (Math.abs(next - s) < 0.003) break;
+    s = next;
+  }
+  fit.style.width = (W / s) + 'px';
+  while (fit.offsetHeight * s > avail && s > 0.55) { s -= 0.01; fit.style.width = (W / s) + 'px'; }
+  fit.style.transform = `scale(${s})`;
+  document.body.dataset.s = s.toFixed(3);
+  document.body.dataset.over = fit.offsetHeight * s > avail + 2 ? '1' : '0';
+});
+</script>
+</head><body><div class="page">
+<header class="hero">
+  <div>
+    <div class="kicker">Learn Pydantic AI in 250 Prompts · Module 4 · <b>Prompt 81</b></div>
+    <h1>Field(description=...) guides extraction</h1>
+    <div class="hook">A field name alone leaves the model guessing. A <b>description</b> says exactly what you want, and it is sent inside the schema.</div>
+    <div class="badges"><span class="badge kind">Concept</span><span class="badge">Module 4 · Structured output</span></div>
+  </div>
+  <div class="ask"><div class="k"><span class="who">💬</span>Prompt #81 · send this to Claude</div>
+    <p>Show me how Field(description=...) improves extraction quality, with a side-by-side test.</p></div>
+</header>
+<div class="main"><div class="fit"><div class="cols two"><div class="col"><div class="blk"><div class="label"><div class="num">1</div><h2>Same text, two models</h2></div><div class="compare"><div class="col left"><h3>No descriptions</h3><ul><li><code class="i">date</code> in any format the model likes</li><li><code class="i">amount</code> with or without VAT?</li><li>Results change between runs</li></ul></div><div class="col right"><h3>With descriptions</h3><ul><li>&quot;ISO format YYYY-MM-DD&quot;</li><li>&quot;EUR, before VAT&quot;</li><li>Same format every time</li></ul></div></div></div><div class="takeaways"><h3>Key takeaways</h3><div class="tk">Descriptions are part of the schema the LLM sees.</div><div class="tk">Say the format, the unit and what to include.</div><div class="tk">Short, concrete descriptions work best.</div><div class="tk">Test both versions on the same tricky text.</div></div></div><div class="col"><div class="blk"><div class="label"><div class="num">2</div><h2>field_desc.py</h2></div><div class="col" style="gap:12px"><pre class="code"><span class="kw">from</span> pydantic <span class="kw">import</span> <span class="ty">BaseModel</span>, <span class="ty">Field</span>
+<span class="kw">from</span> pydantic_ai <span class="kw">import</span> <span class="ty">Agent</span>
+
+<span class="kw">class</span> <span class="ty">Plain</span>(<span class="ty">BaseModel</span>):
+    date: <span class="ty">str</span>
+    amount: <span class="ty">float</span>
+
+<span class="kw">class</span> <span class="ty">Described</span>(<span class="ty">BaseModel</span>):
+    date: <span class="ty">str</span> = <span class="ty">Field</span>(description=<span class="st">&quot;ISO format YYYY-MM-DD&quot;</span>)
+    amount: <span class="ty">float</span> = <span class="ty">Field</span>(description=<span class="st">&quot;EUR, before VAT&quot;</span>)
+
+text = <span class="st">&quot;Paid on 3rd Dec 2026: 12,40 EUR + 2,60 EUR VAT&quot;</span>
+<span class="kw">for</span> cls <span class="kw">in</span> (<span class="ty">Plain</span>, <span class="ty">Described</span>):
+    a = <span class="ty">Agent</span>(<span class="st">&quot;anthropic:claude-haiku-5-5&quot;</span>, output_type=cls)
+    print(cls.__name__, a.run_sync(text).output)</pre><pre class="out"><span class="p">&gt;</span> python field_desc.py
+Plain date=&#x27;3rd Dec 2026&#x27; amount=15.0
+Described date=&#x27;2026-12-03&#x27; amount=12.4</pre></div></div></div></div></div></div>
+<div class="foot"><span class="try"><b>Try it:</b> add <code class="i">currency: str</code> with the description &quot;ISO code like EUR&quot; and test 3 receipts.</span><span class="brand">Pydantic AI · The 250-Prompt Method</span></div>
+</div></body></html>

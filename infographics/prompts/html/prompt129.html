@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Prompt 129 Infographic</title>
+<link rel="stylesheet" href="../prompt.css">
+<script>
+// Scale the body so it fills the 16:9 canvas without overflowing (widening it as it shrinks).
+addEventListener('load', () => {
+  const main = document.querySelector('.main'), fit = document.querySelector('.fit');
+  const W = 1488, avail = main.clientHeight - 24;
+  let s = 1;
+  for (let i = 0; i < 8; i++) {
+    fit.style.width = (W / s) + 'px';
+    const next = Math.max(0.55, Math.min(1.18, avail / fit.offsetHeight));
+    if (Math.abs(next - s) < 0.003) break;
+    s = next;
+  }
+  fit.style.width = (W / s) + 'px';
+  while (fit.offsetHeight * s > avail && s > 0.55) { s -= 0.01; fit.style.width = (W / s) + 'px'; }
+  fit.style.transform = `scale(${s})`;
+  document.body.dataset.s = s.toFixed(3);
+  document.body.dataset.over = fit.offsetHeight * s > avail + 2 ? '1' : '0';
+});
+</script>
+</head><body><div class="page">
+<header class="hero">
+  <div>
+    <div class="kicker">Learn Pydantic AI in 250 Prompts · Module 6 · <b>Prompt 129</b></div>
+    <h1>A dataclass as your deps</h1>
+    <div class="hook">Real agents need <b>several</b> things: user ID, API key, settings. Put them in one <code class="i">@dataclass</code> and pass that as <code class="i">deps</code>.</div>
+    <div class="badges"><span class="badge kind">Concept</span><span class="badge">Module 6 · Dependencies and RunContext</span></div>
+  </div>
+  <div class="ask"><div class="k"><span class="who">💬</span>Prompt #129 · send this to Claude</div>
+    <p>Show me a @dataclass as a dependency holding several things, such as a user ID and an API key.</p></div>
+</header>
+<div class="main"><div class="fit"><div class="cols two"><div class="col"><div class="blk"><div class="label"><div class="num">1</div><h2>Why a dataclass?</h2></div><div class="grid3"><div class="card"><div class="icon">📦</div><h3>One box</h3><p>Many values travel together as one <code class="i">deps</code>.</p></div><div class="card"><div class="icon">🔤</div><h3>Typed</h3><p><code class="i">ctx.deps.user_id</code> autocompletes in your editor.</p></div><div class="card"><div class="icon">🧪</div><h3>Easy to fake</h3><p>Tests build a <code class="i">Deps(...)</code> with test values.</p></div></div></div><div class="takeaways"><h3>Key takeaways</h3><div class="tk"><code class="i">deps_type=Deps</code>, <code class="i">RunContext[Deps]</code>, <code class="i">deps=Deps(...)</code>.</div><div class="tk">Add fields any time; tools read what they need.</div><div class="tk">Secrets in deps stay out of the prompt.</div><div class="tk">Defaults (like <code class="i">plan=&quot;free&quot;</code>) keep calls short.</div></div></div><div class="col"><div class="blk"><div class="label"><div class="num">2</div><h2>dataclass_deps.py</h2></div><div class="col" style="gap:12px"><pre class="code"><span class="kw">from</span> dataclasses <span class="kw">import</span> dataclass
+<span class="kw">from</span> pydantic_ai <span class="kw">import</span> <span class="ty">Agent</span>, <span class="ty">RunContext</span>
+<span class="fn">@dataclass</span>
+<span class="kw">class</span> <span class="ty">Deps</span>:
+    user_id: <span class="ty">int</span>
+    api_key: <span class="ty">str</span>
+    plan: <span class="ty">str</span> = <span class="st">&quot;free&quot;</span>
+
+agent = <span class="ty">Agent</span>(<span class="st">&quot;anthropic:claude-sonnet-5-5&quot;</span>, deps_type=<span class="ty">Deps</span>)
+
+<span class="fn">@agent.tool</span>
+<span class="kw">def</span> my_plan(ctx: <span class="ty">RunContext</span>[<span class="ty">Deps</span>]) -&gt; <span class="ty">str</span>:
+    <span class="st">&quot;&quot;&quot;The current user&#x27;s plan.&quot;&quot;&quot;</span>
+    <span class="kw">return</span> <span class="st">f&quot;user {ctx.deps.user_id}: {ctx.deps.plan} plan&quot;</span>
+
+print(agent.run_sync(<span class="st">&quot;What plan am I on?&quot;</span>, deps=<span class="ty">Deps</span>(42, <span class="st">&quot;sk-…&quot;</span>, <span class="st">&quot;pro&quot;</span>)).output)</pre></div></div></div></div></div></div>
+<div class="foot"><span class="try"><b>Try it:</b> add a <code class="i">language</code> field and make the tool answer in that language.</span><span class="brand">Pydantic AI · The 250-Prompt Method</span></div>
+</div></body></html>

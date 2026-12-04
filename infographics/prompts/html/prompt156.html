@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Prompt 156 Infographic</title>
+<link rel="stylesheet" href="../prompt.css">
+<script>
+// Scale the body so it fills the 16:9 canvas without overflowing (widening it as it shrinks).
+addEventListener('load', () => {
+  const main = document.querySelector('.main'), fit = document.querySelector('.fit');
+  const W = 1488, avail = main.clientHeight - 24;
+  let s = 1;
+  for (let i = 0; i < 8; i++) {
+    fit.style.width = (W / s) + 'px';
+    const next = Math.max(0.55, Math.min(1.18, avail / fit.offsetHeight));
+    if (Math.abs(next - s) < 0.003) break;
+    s = next;
+  }
+  fit.style.width = (W / s) + 'px';
+  while (fit.offsetHeight * s > avail && s > 0.55) { s -= 0.01; fit.style.width = (W / s) + 'px'; }
+  fit.style.transform = `scale(${s})`;
+  document.body.dataset.s = s.toFixed(3);
+  document.body.dataset.over = fit.offsetHeight * s > avail + 2 ? '1' : '0';
+});
+</script>
+</head><body><div class="page">
+<header class="hero">
+  <div>
+    <div class="kicker">Learn Pydantic AI in 250 Prompts · Module 7 · <b>Prompt 156</b></div>
+    <h1>Save history to JSON and back</h1>
+    <div class="hook">Messages are Python objects. <code class="i">ModelMessagesTypeAdapter</code> turns them into <b>JSON bytes</b> and back, with nothing lost.</div>
+    <div class="badges"><span class="badge kind">Concept</span><span class="badge">Module 7 · Conversations and message history</span></div>
+  </div>
+  <div class="ask"><div class="k"><span class="who">💬</span>Prompt #156 · send this to Claude</div>
+    <p>Show me how to serialise message history to JSON with ModelMessagesTypeAdapter and load it back.</p></div>
+</header>
+<div class="main"><div class="fit"><div class="cols two"><div class="col"><div class="blk"><div class="label"><div class="num">1</div><h2>Round trip</h2></div><div class="flow"><div class="fbox c-slate"><div class="k">Messages</div><div class="v">all_messages()</div><p>list[ModelMessage]</p></div><div class="sep">→</div><div class="fbox c-blue"><div class="k">Dump</div><div class="v">dump_json()</div><p>→ JSON bytes</p></div><div class="sep">→</div><div class="fbox c-purple"><div class="k">Store</div><div class="v">chat.json</div><p>file, DB, Redis…</p></div><div class="sep">→</div><div class="fbox c-teal"><div class="k">Load</div><div class="v">validate_json()</div><p>→ real message objects again</p></div></div></div><div class="takeaways"><h3>Key takeaways</h3><div class="tk"><code class="i">dump_json()</code> → bytes you can store anywhere.</div><div class="tk"><code class="i">validate_json()</code> rebuilds real message objects.</div><div class="tk">Don&#x27;t <code class="i">json.dumps()</code> messages by hand.</div><div class="tk"><code class="i">ConversationTypeAdapter</code> also keeps usage.</div></div></div><div class="col"><div class="blk"><div class="label"><div class="num">2</div><h2>save_load.py</h2></div><div class="col" style="gap:12px"><pre class="code"><span class="kw">from</span> pathlib <span class="kw">import</span> <span class="ty">Path</span>
+<span class="kw">from</span> pydantic_ai <span class="kw">import</span> <span class="ty">ModelMessagesTypeAdapter</span> <span class="kw">as</span> MMTA
+
+<span class="cm"># save</span>
+data = MMTA.dump_json(result.all_messages(), indent=2)
+<span class="ty">Path</span>(<span class="st">&quot;chat.json&quot;</span>).write_bytes(data)
+
+<span class="cm"># load later (even after a restart)</span>
+history = MMTA.validate_json(<span class="ty">Path</span>(<span class="st">&quot;chat.json&quot;</span>).read_bytes())
+again = agent.run_sync(<span class="st">&quot;Go on&quot;</span>, message_history=history)</pre><pre class="out"><span class="p">&gt;</span> type chat.json
+[
+  {
+    &quot;parts&quot;: [
+      {
+        &quot;content&quot;: &quot;Hi! My name is Ana.&quot;,
+        &quot;part_kind&quot;: &quot;user-prompt&quot;,
+...</pre></div></div></div></div></div></div>
+<div class="foot"><span class="try"><b>Try it:</b> save after turn 1, restart Python, load the file and ask a follow-up question.</span><span class="brand">Pydantic AI · The 250-Prompt Method</span></div>
+</div></body></html>

@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Prompt 101 Infographic</title>
+<link rel="stylesheet" href="../prompt.css">
+<script>
+// Scale the body so it fills the 16:9 canvas without overflowing (widening it as it shrinks).
+addEventListener('load', () => {
+  const main = document.querySelector('.main'), fit = document.querySelector('.fit');
+  const W = 1488, avail = main.clientHeight - 24;
+  let s = 1;
+  for (let i = 0; i < 8; i++) {
+    fit.style.width = (W / s) + 'px';
+    const next = Math.max(0.55, Math.min(1.18, avail / fit.offsetHeight));
+    if (Math.abs(next - s) < 0.003) break;
+    s = next;
+  }
+  fit.style.width = (W / s) + 'px';
+  while (fit.offsetHeight * s > avail && s > 0.55) { s -= 0.01; fit.style.width = (W / s) + 'px'; }
+  fit.style.transform = `scale(${s})`;
+  document.body.dataset.s = s.toFixed(3);
+  document.body.dataset.over = fit.offsetHeight * s > avail + 2 ? '1' : '0';
+});
+</script>
+</head><body><div class="page">
+<header class="hero">
+  <div>
+    <div class="kicker">Learn Pydantic AI in 250 Prompts · Module 5 · <b>Prompt 101</b></div>
+    <h1>What is a tool?</h1>
+    <div class="hook">A <b>tool</b> is a normal Python function the model is allowed to ask for. The model never runs code: it <b>asks</b>, your program <b>runs</b> the function and sends back the result.</div>
+    <div class="badges"><span class="badge kind">Concept</span><span class="badge">Module 5 · Tools</span></div>
+  </div>
+  <div class="ask"><div class="k"><span class="who">💬</span>Prompt #101 · send this to Claude</div>
+    <p>Explain what a tool (function calling) is, from zero, and how the model decides to call one.</p></div>
+</header>
+<div class="main"><div class="fit"><div class="cols two"><div class="col"><div class="blk"><div class="label"><div class="num">1</div><h2>One question, one tool call</h2></div><div class="flow"><div class="fbox c-slate"><div class="k">You</div><div class="v">&quot;Time in Tokyo?&quot;</div><p>prompt + list of tools</p></div><div class="sep">→</div><div class="fbox c-blue"><div class="k">Model</div><div class="v">decides</div><p>&quot;I need a tool&quot; → asks to call <code class="i">get_time</code></p></div><div class="sep">→</div><div class="fbox c-purple"><div class="k">Your code</div><div class="v">get_time(&quot;Tokyo&quot;)</div><p>Pydantic AI runs the function</p></div><div class="sep">→</div><div class="fbox c-teal"><div class="k">Model</div><div class="v">reads result</div><p>gets <code class="i">&quot;22:15&quot;</code> back</p></div><div class="sep">→</div><div class="fbox c-green"><div class="k">Answer</div><div class="v">result.output</div><p>&quot;It&#x27;s 22:15 in Tokyo.&quot;</p></div></div></div><div class="takeaways"><h3>Key takeaways</h3><div class="tk">A tool = a Python function the model can request.</div><div class="tk">The model asks; <b>your</b> code runs the function.</div><div class="tk">Name + docstring + type hints tell the model when to use it.</div><div class="tk">One run can contain several model ↔ tool round trips.</div></div></div><div class="col"><div class="blk"><div class="label"><div class="num">2</div><h2>The smallest tool</h2></div><div class="col" style="gap:12px"><pre class="code"><span class="kw">from</span> pydantic_ai <span class="kw">import</span> <span class="ty">Agent</span>
+
+agent = <span class="ty">Agent</span>(<span class="st">&quot;anthropic:claude-sonnet-5-5&quot;</span>)
+
+<span class="fn">@agent.tool_plain</span>                     <span class="cm"># register a tool</span>
+<span class="kw">def</span> get_time(city: <span class="ty">str</span>) -&gt; <span class="ty">str</span>:
+    <span class="st">&quot;&quot;&quot;Current local time in a city.&quot;&quot;&quot;</span>   <span class="cm"># the model reads this</span>
+    <span class="kw">return</span> <span class="st">&quot;22:15&quot;</span>                      <span class="cm"># fake value for now</span>
+
+print(agent.run_sync(<span class="st">&quot;What time is it in Tokyo?&quot;</span>).output)</pre></div></div><div class="callout idea"><div class="ct">How does the model decide?</div>It sees each tool&#x27;s <b>name, description and parameters</b>. If the question needs data it doesn&#x27;t have, it asks for the tool that fits best. If not, it just answers.</div></div></div></div></div>
+<div class="foot"><span class="try"><b>Try it:</b> ask the agent &quot;What is 2 + 2?&quot; and check that it answers without calling the tool.</span><span class="brand">Pydantic AI · The 250-Prompt Method</span></div>
+</div></body></html>

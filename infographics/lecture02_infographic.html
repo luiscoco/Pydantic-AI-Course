@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Lecture 2 Infographic</title>
+<link rel="stylesheet" href="infographic.css">
+<script>addEventListener('load',()=>{document.body.dataset.h=Math.ceil(document.querySelector('.page').getBoundingClientRect().height)})</script>
+</head><body><div class="page">
+
+<header class="hero">
+  <div class="kicker">Pydantic AI Masterclass · Lecture 2</div>
+  <h1>What is Pydantic AI and why it exists</h1>
+  <div class="hook">Every agent is built from <b>three parts</b>: a model, instructions and an output type. And Pydantic AI is one member of a family of tools.</div>
+  <div class="badges"><span class="badge">Prompt #2 · The three parts</span><span class="badge">Prompt #3 · The ecosystem</span></div>
+</header>
+
+<section>
+  <div class="label"><div class="num">1</div><h2>An agent = model + instructions + output</h2><span class="ptag">PROMPT #2</span></div>
+  <div class="grid3">
+    <div class="card center tint"><div class="icon">🧠</div><div class="tag">Model</div><h3>Who thinks</h3>
+      <p><code class="i">"anthropic:claude-sonnet-5-5"</code></p><p>Change the AI in one line.</p></div>
+    <div class="card center tint"><div class="icon">📋</div><div class="tag">Instructions</div><h3>How it behaves</h3>
+      <p><code class="i">instructions="..."</code></p><p>The role and rules it always follows.</p></div>
+    <div class="card center tint"><div class="icon">📦</div><div class="tag">Output</div><h3>What shape the answer has</h3>
+      <p><code class="i">output_type=Translation</code></p><p>Pydantic checks it.</p></div>
+  </div>
+  <div class="grid2 mt" style="grid-template-columns: 1.35fr 1fr;">
+<pre class="code"><span class="kw">class</span> <span class="ty">Translation</span>(BaseModel):
+    original: <span class="ty">str</span>
+    spanish: <span class="ty">str</span>
+
+agent = Agent(
+    <span class="st">"anthropic:claude-sonnet-5-5"</span>,   <span class="cm"># 1 MODEL</span>
+    instructions=<span class="st">"You translate..."</span>, <span class="cm"># 2 INSTRUCTIONS</span>
+    output_type=<span class="ty">Translation</span>,         <span class="cm"># 3 OUTPUT</span>
+)
+result = agent.run_sync(<span class="st">"Good morning, how are you?"</span>)</pre>
+<pre class="out"><span class="p">&gt;</span> run prompt:
+<span class="dim">"Good morning, how are you?"</span>
+
+Original: Good morning, how are you?
+Spanish:  Buenos días, ¿cómo estás?</pre>
+  </div>
+</section>
+
+<section>
+  <div class="label"><div class="num">2</div><h2>Why Pydantic AI exists</h2></div>
+  <div class="grid5">
+    <div class="card center"><div class="icon">🏗️</div><h3>Built by the Pydantic team</h3><p>The validation layer used by many AI libraries.</p></div>
+    <div class="card center"><div class="icon">🔀</div><h3>Many models</h3><p>Claude, GPT, Gemini, local models: same code.</p></div>
+    <div class="card center"><div class="icon">🛡️</div><h3>Type-safe</h3><p>Your editor knows the type of <code class="i">result.output</code>.</p></div>
+    <div class="card center"><div class="icon">🐍</div><h3>Just Python</h3><p>Agents and tools are normal functions and classes.</p></div>
+    <div class="card center"><div class="icon">🏭</div><h3>Production ready</h3><p>Testing, evals and monitoring in the same family.</p></div>
+  </div>
+</section>
+
+<section>
+  <div class="label"><div class="num">3</div><h2>The ecosystem</h2><span class="sub">· one install brings the whole family</span><span class="ptag">PROMPT #3</span></div>
+  <div class="flow">
+    <div class="fbox c-slate"><div class="k">Foundation</div><div class="v">pydantic</div><p>validates data</p></div><div class="sep">+</div>
+    <div class="fbox c-blue"><div class="k">This course</div><div class="v">pydantic-ai</div><p>builds agents</p></div><div class="sep">+</div>
+    <div class="fbox c-purple"><div class="k">Section 11</div><div class="v">pydantic-graph</div><p>complex flows</p></div><div class="sep">+</div>
+    <div class="fbox c-teal"><div class="k">Section 14</div><div class="v">pydantic-evals</div><p>measures quality</p></div><div class="sep">+</div>
+    <div class="fbox c-orange"><div class="k">Section 14</div><div class="v">logfire</div><p>shows what agents do</p></div>
+  </div>
+  <div class="callout tip"><div class="ct">No API key needed for Prompt #3</div><code class="i">importlib.metadata.version(name)</code> prints the installed version of each package. <code class="i">pip install pydantic-ai</code> installed them all.</div>
+</section>
+
+<section>
+  <div class="takeaways"><h3>Key takeaways</h3>
+    <div class="tk">An agent = <b>model</b> + <b>instructions</b> + <b>output type</b>.</div>
+    <div class="tk">Pydantic AI makes LLM answers typed, validated and easy to test.</div>
+    <div class="tk">Each part gets its own section: models and instructions in Section 3, output in Section 4.</div>
+    <div class="tk">It is part of a family: Pydantic, Graph, Evals and Logfire.</div>
+  </div>
+</section>
+
+<div class="run"><h3>Run it<small>VS Code terminal (PowerShell)</small></h3><ol>
+  <li><b>1 · Activate</b><code>.venv\Scripts\Activate.ps1</code></li>
+  <li><b>2 · API key (#2 only)</b><code>$env:ANTHROPIC_API_KEY =<br>"sk-ant-…your key…"</code></li>
+  <li><b>3 · Run</b><code>python course_code\s01_welcome\<br>p002_three_parts.py<br>p003_ecosystem.py</code></li></ol></div>
+
+<div class="foot"><span>Try it: translate into <b>French</b>. Do you need to change the <b>Translation</b> class?</span><span>Pydantic AI Masterclass · The 250-Prompt Method</span></div>
+</div></body></html>

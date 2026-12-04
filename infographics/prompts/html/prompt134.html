@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Prompt 134 Infographic</title>
+<link rel="stylesheet" href="../prompt.css">
+<script>
+// Scale the body so it fills the 16:9 canvas without overflowing (widening it as it shrinks).
+addEventListener('load', () => {
+  const main = document.querySelector('.main'), fit = document.querySelector('.fit');
+  const W = 1488, avail = main.clientHeight - 24;
+  let s = 1;
+  for (let i = 0; i < 8; i++) {
+    fit.style.width = (W / s) + 'px';
+    const next = Math.max(0.55, Math.min(1.18, avail / fit.offsetHeight));
+    if (Math.abs(next - s) < 0.003) break;
+    s = next;
+  }
+  fit.style.width = (W / s) + 'px';
+  while (fit.offsetHeight * s > avail && s > 0.55) { s -= 0.01; fit.style.width = (W / s) + 'px'; }
+  fit.style.transform = `scale(${s})`;
+  document.body.dataset.s = s.toFixed(3);
+  document.body.dataset.over = fit.offsetHeight * s > avail + 2 ? '1' : '0';
+});
+</script>
+</head><body><div class="page">
+<header class="hero">
+  <div>
+    <div class="kicker">Learn Pydantic AI in 250 Prompts · Module 6 · <b>Prompt 134</b></div>
+    <h1>Type-checking catches deps mistakes</h1>
+    <div class="hook"><code class="i">Agent</code> is <b>generic</b> over its deps type. A type checker (Pyright, mypy, VS Code) sees the mismatch <b>before</b> you run and before you pay for tokens.</div>
+    <div class="badges"><span class="badge kind">Concept</span><span class="badge">Module 6 · Dependencies and RunContext</span></div>
+  </div>
+  <div class="ask"><div class="k"><span class="who">💬</span>Prompt #134 · send this to Claude</div>
+    <p>Explain why type-checking matters for deps, and show the editor catching a wrong deps type.</p></div>
+</header>
+<div class="main"><div class="fit"><div class="cols two"><div class="col"><div class="blk"><div class="label"><div class="num">1</div><h2>Found early vs found late</h2></div><div class="compare"><div class="col left"><h3>No type hints</h3><ul><li>Wrong deps only fails inside a tool</li><li><code class="i">AttributeError</code> mid-run, after model calls</li><li>You paid for tokens to find a typo</li></ul></div><div class="col right"><h3><code class="i">deps_type</code> + <code class="i">RunContext[Deps]</code></h3><ul><li>Red squiggle as you type</li><li>Autocomplete on <code class="i">ctx.deps.</code></li><li>Wrong <code class="i">deps=</code> flagged at the call site</li></ul></div></div></div><div class="takeaways"><h3>Key takeaways</h3><div class="tk">Python doesn&#x27;t check deps types at runtime.</div><div class="tk">Your editor&#x27;s type checker does, for free.</div><div class="tk">Keep <code class="i">deps_type</code> and <code class="i">RunContext[...]</code> in sync.</div><div class="tk">Run <code class="i">pyright</code> or <code class="i">mypy</code> in CI to catch it.</div></div></div><div class="col"><div class="blk"><div class="label"><div class="num">2</div><h2>What your editor flags (Python itself won&#x27;t stop it)</h2></div><div class="col" style="gap:12px"><pre class="code"><span class="fn">@dataclass</span>
+<span class="kw">class</span> <span class="ty">Deps</span>:
+    user_id: <span class="ty">int</span>
+
+agent = <span class="ty">Agent</span>(<span class="st">&quot;anthropic:claude-sonnet-5-5&quot;</span>, deps_type=<span class="ty">Deps</span>)
+
+<span class="fn">@agent.tool</span>
+<span class="kw">def</span> orders(ctx: <span class="ty">RunContext</span>[<span class="ty">str</span>]) -&gt; <span class="ty">str</span>:   <span class="cm"># ❌ checker: tool expects str deps, agent has Deps</span>
+    <span class="kw">return</span> ctx.deps.upper()
+
+agent.run_sync(<span class="st">&quot;Hi&quot;</span>, deps=42)              <span class="cm"># ❌ checker: int is not Deps</span>
+agent.run_sync(<span class="st">&quot;Hi&quot;</span>, deps=<span class="ty">Deps</span>(user_id=42))  <span class="cm"># ✅</span></pre></div></div></div></div></div></div>
+<div class="foot"><span class="try"><b>Try it:</b> install Pyright (<code class="i">pip install pyright</code>), run it on this file and read both errors.</span><span class="brand">Pydantic AI · The 250-Prompt Method</span></div>
+</div></body></html>

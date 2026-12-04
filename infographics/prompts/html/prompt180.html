@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Prompt 180 Infographic</title>
+<link rel="stylesheet" href="../prompt.css">
+<script>
+// Scale the body so it fills the 16:9 canvas without overflowing (widening it as it shrinks).
+addEventListener('load', () => {
+  const main = document.querySelector('.main'), fit = document.querySelector('.fit');
+  const W = 1488, avail = main.clientHeight - 24;
+  let s = 1;
+  for (let i = 0; i < 8; i++) {
+    fit.style.width = (W / s) + 'px';
+    const next = Math.max(0.55, Math.min(1.18, avail / fit.offsetHeight));
+    if (Math.abs(next - s) < 0.003) break;
+    s = next;
+  }
+  fit.style.width = (W / s) + 'px';
+  while (fit.offsetHeight * s > avail && s > 0.55) { s -= 0.01; fit.style.width = (W / s) + 'px'; }
+  fit.style.transform = `scale(${s})`;
+  document.body.dataset.s = s.toFixed(3);
+  document.body.dataset.over = fit.offsetHeight * s > avail + 2 ? '1' : '0';
+});
+</script>
+</head><body><div class="page">
+<header class="hero">
+  <div>
+    <div class="kicker">Learn Pydantic AI in 250 Prompts · Module 8 · <b>Prompt 180</b></div>
+    <h1>Exercise: a streaming terminal chat</h1>
+    <div class="hook">Combine the chat loop from Module 7 with <code class="i">run_stream()</code> so every answer <b>types itself out</b> while history keeps growing.</div>
+    <div class="badges"><span class="badge kind">Exercise</span><span class="badge">Module 8 · Async, streaming, validation and retries</span></div>
+  </div>
+  <div class="ask"><div class="k"><span class="who">💬</span>Prompt #180 · send this to Claude</div>
+    <p>Exercise: build a terminal chat that streams every answer word by word.</p></div>
+</header>
+<div class="main"><div class="fit"><div class="cols two"><div class="col"><div class="blk"><div class="label"><div class="num">1</div><h2>Your plan</h2></div><div class="steps n4"><div class="step"><div class="sn">1</div><h3>Go async</h3><p>Wrap the loop in <code class="i">async def main()</code>.</p></div><div class="step"><div class="sn">2</div><h3>Stream deltas</h3><p><code class="i">print(piece, end=&quot;&quot;, flush=True)</code>.</p></div><div class="step"><div class="sn">3</div><h3>Then save</h3><p><code class="i">history = r.all_messages()</code> after the stream.</p></div><div class="step"><div class="sn">4</div><h3>New line</h3><p><code class="i">print()</code> when the answer is done.</p></div></div></div><div class="takeaways"><h3>Key takeaways</h3><div class="tk"><code class="i">flush=True</code> shows text immediately.</div><div class="tk">Save history <b>after</b> the stream ends.</div><div class="tk">Same history rules as before.</div><div class="tk"><code class="i">input()</code> blocks; fine in a terminal only.</div></div></div><div class="col"><div class="blk"><div class="label"><div class="num">2</div><h2>stream_chat.py</h2></div><div class="col" style="gap:12px"><pre class="code"><span class="kw">import</span> asyncio
+<span class="kw">from</span> pydantic_ai <span class="kw">import</span> <span class="ty">Agent</span>
+
+agent = <span class="ty">Agent</span>(<span class="st">&quot;anthropic:claude-haiku-5-5&quot;</span>)
+<span class="kw">async</span> <span class="kw">def</span> main():
+    history = []
+    <span class="kw">while</span> (q := input(<span class="st">&quot;you&gt; &quot;</span>)) != <span class="st">&quot;quit&quot;</span>:
+        print(<span class="st">&quot;bot&gt; &quot;</span>, end=<span class="st">&quot;&quot;</span>)
+        <span class="kw">async</span> <span class="kw">with</span> agent.run_stream(
+                q, message_history=history) <span class="kw">as</span> r:
+            <span class="kw">async</span> <span class="kw">for</span> piece <span class="kw">in</span> r.stream_text(delta=<span class="kw">True</span>):
+                print(piece, end=<span class="st">&quot;&quot;</span>, flush=<span class="kw">True</span>)
+        history = r.all_messages()
+        print()
+
+asyncio.run(main())</pre><pre class="out"><span class="p">&gt;</span> python stream_chat.py
+you&gt; Tell me a fun fact.
+bot&gt; Octopuses have three hearts and
+blue blood.
+you&gt; Why blue?
+bot&gt; Their blood uses copper, not iron…
+you&gt; quit</pre></div></div></div></div></div></div>
+<div class="foot"><span class="try"><b>Try it:</b> print <code class="i">r.usage.output_tokens</code> in grey after each answer.</span><span class="brand">Pydantic AI · The 250-Prompt Method</span></div>
+</div></body></html>

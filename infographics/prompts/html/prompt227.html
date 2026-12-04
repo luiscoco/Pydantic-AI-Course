@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Prompt 227 Infographic</title>
+<link rel="stylesheet" href="../prompt.css">
+<script>
+// Scale the body so it fills the 16:9 canvas without overflowing (widening it as it shrinks).
+addEventListener('load', () => {
+  const main = document.querySelector('.main'), fit = document.querySelector('.fit');
+  const W = 1488, avail = main.clientHeight - 24;
+  let s = 1;
+  for (let i = 0; i < 8; i++) {
+    fit.style.width = (W / s) + 'px';
+    const next = Math.max(0.55, Math.min(1.18, avail / fit.offsetHeight));
+    if (Math.abs(next - s) < 0.003) break;
+    s = next;
+  }
+  fit.style.width = (W / s) + 'px';
+  while (fit.offsetHeight * s > avail && s > 0.55) { s -= 0.01; fit.style.width = (W / s) + 'px'; }
+  fit.style.transform = `scale(${s})`;
+  document.body.dataset.s = s.toFixed(3);
+  document.body.dataset.over = fit.offsetHeight * s > avail + 2 ? '1' : '0';
+});
+</script>
+</head><body><div class="page">
+<header class="hero">
+  <div>
+    <div class="kicker">Learn Pydantic AI in 250 Prompts · Module 10 · <b>Prompt 227</b></div>
+    <h1>Agent delegation with usage=ctx.usage</h1>
+    <div class="hook">Agent A gets a <b>tool that runs agent B</b>. Passing <code class="i">usage=ctx.usage</code> adds B&#x27;s tokens and requests to A&#x27;s run, so totals and limits cover <b>both</b>.</div>
+    <div class="badges"><span class="badge kind">Concept</span><span class="badge">Module 10 · Multi-agent apps, MCP and capstone projects</span></div>
+  </div>
+  <div class="ask"><div class="k"><span class="who">💬</span>Prompt #227 · send this to Claude</div>
+    <p>Show me agent delegation: a tool on agent A that calls agent B, passing usage=ctx.usage.</p></div>
+</header>
+<div class="main"><div class="fit"><div class="cols two"><div class="col"><div class="blk"><div class="label"><div class="num">1</div><h2>One run, two agents</h2></div><div class="flow"><div class="fbox c-slate"><div class="k">You</div><div class="v">host.run_sync()</div><p>ask the host agent</p></div><div class="sep">→</div><div class="fbox c-blue"><div class="k">Host agent</div><div class="v">calls get_jokes</div><p>needs help</p></div><div class="sep">→</div><div class="fbox c-purple"><div class="k">Tool</div><div class="v">joke_writer.run()</div><p>with <code class="i">usage=ctx.usage</code></p></div><div class="sep">→</div><div class="fbox c-teal"><div class="k">Host agent</div><div class="v">picks the best</div><p>one combined usage</p></div></div></div><div class="takeaways"><h3>Key takeaways</h3><div class="tk">The delegate runs inside a tool of the parent.</div><div class="tk"><code class="i">usage=ctx.usage</code> merges the delegate&#x27;s usage.</div><div class="tk"><code class="i">UsageLimits</code> on the parent then limit both.</div><div class="tk">Delegating tools must be <code class="i">async</code> and <code class="i">await</code> the run.</div></div></div><div class="col"><div class="blk"><div class="label"><div class="num">2</div><h2>In code</h2></div><div class="col" style="gap:12px"><pre class="code"><span class="kw">from</span> pydantic_ai <span class="kw">import</span> <span class="ty">Agent</span>, <span class="ty">RunContext</span>
+
+joke_writer = <span class="ty">Agent</span>(<span class="st">&quot;anthropic:claude-haiku-5-5&quot;</span>,
+                    output_type=<span class="ty">list</span>[<span class="ty">str</span>])
+host = <span class="ty">Agent</span>(<span class="st">&quot;anthropic:claude-sonnet-5-5&quot;</span>,
+             instructions=<span class="st">&quot;Use get_jokes, pick the best.&quot;</span>)
+
+<span class="fn">@host.tool</span>
+<span class="kw">async</span> <span class="kw">def</span> get_jokes(ctx: <span class="ty">RunContext</span>, n: <span class="ty">int</span>) -&gt; <span class="ty">list</span>[<span class="ty">str</span>]:
+    r = <span class="kw">await</span> joke_writer.run(<span class="st">f&quot;Write {n} jokes.&quot;</span>,
+                              usage=ctx.usage)
+    <span class="kw">return</span> r.output
+
+result = host.run_sync(<span class="st">&quot;Tell me a joke about cats.&quot;</span>)
+print(result.output)
+print(<span class="st">&quot;requests:&quot;</span>, result.usage.requests)</pre><pre class="out"><span class="p">&gt;</span> python delegation.py
+Why did the cat sit on the laptop?
+To keep an eye on the mouse!
+requests: 3</pre></div></div></div></div></div></div>
+<div class="foot"><span class="try"><b>Try it:</b> pass <code class="i">usage_limits=UsageLimits(request_limit=2)</code> and see the run stop.</span><span class="brand">Pydantic AI · The 250-Prompt Method</span></div>
+</div></body></html>

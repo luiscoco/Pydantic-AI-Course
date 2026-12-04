@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Prompt 193 Infographic</title>
+<link rel="stylesheet" href="../prompt.css">
+<script>
+// Scale the body so it fills the 16:9 canvas without overflowing (widening it as it shrinks).
+addEventListener('load', () => {
+  const main = document.querySelector('.main'), fit = document.querySelector('.fit');
+  const W = 1488, avail = main.clientHeight - 24;
+  let s = 1;
+  for (let i = 0; i < 8; i++) {
+    fit.style.width = (W / s) + 'px';
+    const next = Math.max(0.55, Math.min(1.18, avail / fit.offsetHeight));
+    if (Math.abs(next - s) < 0.003) break;
+    s = next;
+  }
+  fit.style.width = (W / s) + 'px';
+  while (fit.offsetHeight * s > avail && s > 0.55) { s -= 0.01; fit.style.width = (W / s) + 'px'; }
+  fit.style.transform = `scale(${s})`;
+  document.body.dataset.s = s.toFixed(3);
+  document.body.dataset.over = fit.offsetHeight * s > avail + 2 ? '1' : '0';
+});
+</script>
+</head><body><div class="page">
+<header class="hero">
+  <div>
+    <div class="kicker">Learn Pydantic AI in 250 Prompts · Module 8 · <b>Prompt 193</b></div>
+    <h1>Validate tool args with Pydantic</h1>
+    <div class="hook">Use a <code class="i">BaseModel</code> as a tool parameter. The model must send JSON that <b>fits the model</b>; if not, the validation errors go back so it can fix them.</div>
+    <div class="badges"><span class="badge kind">Concept</span><span class="badge">Module 8 · Async, streaming, validation and retries</span></div>
+  </div>
+  <div class="ask"><div class="k"><span class="who">💬</span>Prompt #193 · send this to Claude</div>
+    <p>Teach me how to validate tool arguments with Pydantic models as parameters.</p></div>
+</header>
+<div class="main"><div class="fit"><div class="cols two"><div class="col"><div class="blk"><div class="label"><div class="num">1</div><h2>What happens to the arguments</h2></div><div class="flow"><div class="fbox c-slate"><div class="k">Model</div><div class="v">{&quot;qty&quot;: 50}</div><p>sends JSON args</p></div><div class="sep">→</div><div class="fbox c-blue"><div class="k">Pydantic</div><div class="v">validates</div><p>qty must be 1 to 10</p></div><div class="sep">→</div><div class="fbox c-purple"><div class="k">Invalid</div><div class="v">error → model</div><p>it retries with qty 10</p></div><div class="sep">→</div><div class="fbox c-teal"><div class="k">Valid</div><div class="v">Order(...)</div><p>your function runs</p></div></div></div><div class="takeaways"><h3>Key takeaways</h3><div class="tk">Your function only ever sees valid data.</div><div class="tk"><code class="i">Field(...)</code> limits become the JSON schema.</div><div class="tk">Descriptions help the model fill args right.</div><div class="tk">Invalid args use the tool&#x27;s retry budget.</div></div></div><div class="col"><div class="blk"><div class="label"><div class="num">2</div><h2>order_tool.py</h2></div><div class="col" style="gap:12px"><pre class="code"><span class="kw">from</span> pydantic <span class="kw">import</span> <span class="ty">BaseModel</span>, <span class="ty">Field</span>
+<span class="kw">from</span> pydantic_ai <span class="kw">import</span> <span class="ty">Agent</span>
+
+<span class="kw">class</span> <span class="ty">Order</span>(<span class="ty">BaseModel</span>):
+    item: <span class="ty">str</span> = <span class="ty">Field</span>(description=<span class="st">&quot;Product name&quot;</span>)
+    qty: <span class="ty">int</span> = <span class="ty">Field</span>(gt=0, le=10, description=<span class="st">&quot;1 to 10 units&quot;</span>)
+
+agent = <span class="ty">Agent</span>(<span class="st">&quot;anthropic:claude-haiku-5-5&quot;</span>)
+
+<span class="fn">@agent.tool_plain</span>
+<span class="kw">def</span> place_order(order: <span class="ty">Order</span>) -&gt; <span class="ty">str</span>:
+    <span class="st">&quot;&quot;&quot;Place an order for the customer.&quot;&quot;&quot;</span>
+    <span class="kw">return</span> <span class="st">f&quot;Ordered {order.qty} x {order.item}&quot;</span></pre><pre class="out"><span class="dim"># the model first sent qty=50; it got back:</span>
+loc: [&#x27;qty&#x27;]
+msg: Input should be less than or equal
+     to 10
+<span class="dim"># retry with qty=10 -&gt; &quot;Ordered 10 x pen&quot;</span></pre></div></div></div></div></div></div>
+<div class="foot"><span class="try"><b>Try it:</b> add <code class="i">email: EmailStr</code> to <code class="i">Order</code> and ask for an order with a typo&#x27;d email.</span><span class="brand">Pydantic AI · The 250-Prompt Method</span></div>
+</div></body></html>

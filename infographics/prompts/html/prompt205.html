@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Prompt 205 Infographic</title>
+<link rel="stylesheet" href="../prompt.css">
+<script>
+// Scale the body so it fills the 16:9 canvas without overflowing (widening it as it shrinks).
+addEventListener('load', () => {
+  const main = document.querySelector('.main'), fit = document.querySelector('.fit');
+  const W = 1488, avail = main.clientHeight - 24;
+  let s = 1;
+  for (let i = 0; i < 8; i++) {
+    fit.style.width = (W / s) + 'px';
+    const next = Math.max(0.55, Math.min(1.18, avail / fit.offsetHeight));
+    if (Math.abs(next - s) < 0.003) break;
+    s = next;
+  }
+  fit.style.width = (W / s) + 'px';
+  while (fit.offsetHeight * s > avail && s > 0.55) { s -= 0.01; fit.style.width = (W / s) + 'px'; }
+  fit.style.transform = `scale(${s})`;
+  document.body.dataset.s = s.toFixed(3);
+  document.body.dataset.over = fit.offsetHeight * s > avail + 2 ? '1' : '0';
+});
+</script>
+</head><body><div class="page">
+<header class="hero">
+  <div>
+    <div class="kicker">Learn Pydantic AI in 250 Prompts · Module 9 · <b>Prompt 205</b></div>
+    <h1>Exercise: 3 tests for the to-do agent</h1>
+    <div class="hook">Write <b>three small tests</b> for your to-do agent: one with TestModel, two with FunctionModel. No API key needed.</div>
+    <div class="badges"><span class="badge kind">Exercise</span><span class="badge">Module 9 · Testing, evals and observability</span><span class="badge free">No API key needed</span></div>
+  </div>
+  <div class="ask"><div class="k"><span class="who">💬</span>Prompt #205 · send this to Claude</div>
+    <p>Exercise: write three tests for my to-do agent from prompt 115 using TestModel and FunctionModel.</p></div>
+</header>
+<div class="main"><div class="fit"><div class="cols two"><div class="col"><div class="blk"><div class="label"><div class="num">1</div><h2>Your three tests</h2></div><div class="steps n3"><div class="step"><div class="sn">1</div><h3>It runs</h3><p><code class="i">TestModel()</code> → the run ends and every tool was callable.</p></div><div class="step"><div class="sn">2</div><h3>It adds</h3><p>FunctionModel calls <code class="i">add_todo(&#x27;milk&#x27;)</code> → the list now has milk.</p></div><div class="step"><div class="sn">3</div><h3>It refuses</h3><p>FunctionModel calls <code class="i">done_todo(99)</code> → your tool raises <code class="i">ModelRetry</code>.</p></div></div></div><div class="takeaways"><h3>Key takeaways</h3><div class="tk">One test = one behaviour.</div><div class="tk">Reset shared state (<code class="i">todos.clear()</code>) in each test.</div><div class="tk">Assert on <b>effects</b>, not on exact model wording.</div></div></div><div class="col"><div class="blk"><div class="label"><div class="num">2</div><h2>tests/test_todo.py (test 2 of 3)</h2></div><div class="col" style="gap:12px"><pre class="code"><span class="kw">from</span> pydantic_ai.models.function <span class="kw">import</span> <span class="ty">FunctionModel</span>
+<span class="kw">from</span> pydantic_ai <span class="kw">import</span> <span class="ty">ModelResponse</span>, <span class="ty">TextPart</span>, <span class="ty">ToolCallPart</span>
+<span class="kw">from</span> todo_app <span class="kw">import</span> agent, todos
+
+<span class="kw">def</span> adds_milk(messages, info):
+    <span class="kw">if</span> len(messages) == 1:
+        <span class="kw">return</span> <span class="ty">ModelResponse</span>(parts=[
+            <span class="ty">ToolCallPart</span>(<span class="st">&quot;add_todo&quot;</span>, {<span class="st">&quot;title&quot;</span>: <span class="st">&quot;milk&quot;</span>})])
+    <span class="kw">return</span> <span class="ty">ModelResponse</span>(parts=[<span class="ty">TextPart</span>(<span class="st">&quot;ok&quot;</span>)])
+
+<span class="kw">def</span> test_add_todo():
+    todos.clear()
+    <span class="kw">with</span> agent.override(model=<span class="ty">FunctionModel</span>(adds_milk)):
+        agent.run_sync(<span class="st">&quot;remember milk&quot;</span>)
+    <span class="kw">assert</span> todos == [<span class="st">&quot;milk&quot;</span>]</pre></div></div></div></div></div></div>
+<div class="foot"><span class="try"><b>Try it:</b> write test 3 and check that <code class="i">ModelRetry</code> sends a retry message back.</span><span class="brand">Pydantic AI · The 250-Prompt Method</span></div>
+</div></body></html>

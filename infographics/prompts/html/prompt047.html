@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Prompt 47 Infographic</title>
+<link rel="stylesheet" href="../prompt.css">
+<script>
+// Scale the body so it fills the 16:9 canvas without overflowing (widening it as it shrinks).
+addEventListener('load', () => {
+  const main = document.querySelector('.main'), fit = document.querySelector('.fit');
+  const W = 1488, avail = main.clientHeight - 24;
+  let s = 1;
+  for (let i = 0; i < 8; i++) {
+    fit.style.width = (W / s) + 'px';
+    const next = Math.max(0.55, Math.min(1.18, avail / fit.offsetHeight));
+    if (Math.abs(next - s) < 0.003) break;
+    s = next;
+  }
+  fit.style.width = (W / s) + 'px';
+  while (fit.offsetHeight * s > avail && s > 0.55) { s -= 0.01; fit.style.width = (W / s) + 'px'; }
+  fit.style.transform = `scale(${s})`;
+  document.body.dataset.s = s.toFixed(3);
+  document.body.dataset.over = fit.offsetHeight * s > avail + 2 ? '1' : '0';
+});
+</script>
+</head><body><div class="page">
+<header class="hero">
+  <div>
+    <div class="kicker">Learn Pydantic AI in 250 Prompts · Module 2 · <b>Prompt 47</b></div>
+    <h1>Create agents once, reuse them</h1>
+    <div class="hook">An agent is a <b>configuration</b>, like a FastAPI <code class="i">app</code>: define it once at module level and call it many times. It keeps <b>no conversation state</b> between runs.</div>
+    <div class="badges"><span class="badge kind">Concept</span><span class="badge">Module 2 · Setup and your first agent</span></div>
+  </div>
+  <div class="ask"><div class="k"><span class="who">💬</span>Prompt #47 · send this to Claude</div>
+    <p>Explain why agents are meant to be created once and reused, like a FastAPI app, rather than per request.</p></div>
+</header>
+<div class="main"><div class="fit"><div class="cols two"><div class="col"><div class="blk"><div class="label"><div class="num">1</div><h2>Per request vs once</h2></div><div class="compare"><div class="col left"><h3>New Agent per request</h3><ul><li>Rebuilds model, tools and schema every time</li><li>Config scattered inside functions</li><li>Harder to test and to override</li><li>No benefit: runs don&#x27;t share state anyway</li></ul></div><div class="col right"><h3>One module-level Agent</h3><ul><li>Built once at import</li><li>Tools registered with <code class="i">@agent.tool</code></li><li>Easy to <code class="i">override()</code> in tests</li><li>Safe to share across requests</li></ul></div></div></div><div class="takeaways"><h3>Key takeaways</h3><div class="tk">Agents are stateless: history is passed in.</div><div class="tk">Per-run data goes in <code class="i">deps</code> and arguments.</div><div class="tk">Use <code class="i">await agent.run()</code> in async web apps.</div><div class="tk">Same pattern as a FastAPI <code class="i">app</code> object.</div></div></div><div class="col"><div class="blk"><div class="label"><div class="num">2</div><h2>agents.py + api.py</h2></div><div class="col" style="gap:12px"><pre class="code"><span class="cm"># agents.py: created once, at import time</span>
+<span class="kw">from</span> pydantic_ai <span class="kw">import</span> <span class="ty">Agent</span>
+
+support_agent = <span class="ty">Agent</span>(
+    <span class="st">&quot;anthropic:claude-sonnet-5-5&quot;</span>,
+    instructions=<span class="st">&quot;You are a friendly support agent.&quot;</span>,
+)
+
+<span class="cm"># api.py: reused for every request</span>
+<span class="kw">from</span> fastapi <span class="kw">import</span> <span class="ty">FastAPI</span>
+<span class="kw">from</span> agents <span class="kw">import</span> support_agent
+
+app = <span class="ty">FastAPI</span>()
+<span class="fn">@app.get</span>(<span class="st">&quot;/ask&quot;</span>)
+<span class="kw">async</span> <span class="kw">def</span> ask(q: <span class="ty">str</span>):
+    <span class="kw">return</span> {<span class="st">&quot;answer&quot;</span>: (<span class="kw">await</span> support_agent.run(q)).output}</pre></div></div></div></div></div></div>
+<div class="foot"><span class="try"><b>Try it:</b> time 100 <code class="i">Agent(&quot;test&quot;)</code> creations vs 100 runs of one agent.</span><span class="brand">Pydantic AI · The 250-Prompt Method</span></div>
+</div></body></html>

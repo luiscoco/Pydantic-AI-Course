@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Prompt 174 Infographic</title>
+<link rel="stylesheet" href="../prompt.css">
+<script>
+// Scale the body so it fills the 16:9 canvas without overflowing (widening it as it shrinks).
+addEventListener('load', () => {
+  const main = document.querySelector('.main'), fit = document.querySelector('.fit');
+  const W = 1488, avail = main.clientHeight - 24;
+  let s = 1;
+  for (let i = 0; i < 8; i++) {
+    fit.style.width = (W / s) + 'px';
+    const next = Math.max(0.55, Math.min(1.18, avail / fit.offsetHeight));
+    if (Math.abs(next - s) < 0.003) break;
+    s = next;
+  }
+  fit.style.width = (W / s) + 'px';
+  while (fit.offsetHeight * s > avail && s > 0.55) { s -= 0.01; fit.style.width = (W / s) + 'px'; }
+  fit.style.transform = `scale(${s})`;
+  document.body.dataset.s = s.toFixed(3);
+  document.body.dataset.over = fit.offsetHeight * s > avail + 2 ? '1' : '0';
+});
+</script>
+</head><body><div class="page">
+<header class="hero">
+  <div>
+    <div class="kicker">Learn Pydantic AI in 250 Prompts · Module 7 · <b>Prompt 174</b></div>
+    <h1>Mini-project: a personal assistant</h1>
+    <div class="hook">Combine the module: <b>SQLite</b> history, <b>safe trimming</b> and <b>remember/recall</b> memory in one chat that survives restarts.</div>
+    <div class="badges"><span class="badge kind">Mini-project</span><span class="badge">Module 7 · Conversations and message history</span></div>
+  </div>
+  <div class="ask"><div class="k"><span class="who">💬</span>Prompt #174 · send this to Claude</div>
+    <p>Mini-project: a persistent personal-assistant chat with SQLite history, trimming, and a memory tool.</p></div>
+</header>
+<div class="main"><div class="fit"><div class="cols two"><div class="col"><div class="blk"><div class="label"><div class="num">1</div><h2>Build it in steps</h2></div><div class="steps n5"><div class="step"><div class="sn">1</div><h3>Store</h3><p>SQLite load/save (157).</p></div><div class="step"><div class="sn">2</div><h3>Memory</h3><p>remember + recall tools (167).</p></div><div class="step"><div class="sn">3</div><h3>Trim</h3><p><code class="i">ProcessHistory</code> on turns (163).</p></div><div class="step"><div class="sn">4</div><h3>Loop</h3><p>Load → run → save each turn.</p></div><div class="step"><div class="sn">5</div><h3>Test</h3><p>Override with <code class="i">TestModel</code>.</p></div></div></div><div class="takeaways"><h3>Key takeaways</h3><div class="tk">Three pieces: store, trim, memory.</div><div class="tk">Each piece is a small, testable module.</div><div class="tk">Memory keeps facts that trimming drops.</div><div class="tk">Test the whole loop offline with <code class="i">TestModel</code>.</div></div></div><div class="col"><div class="blk"><div class="label"><div class="num">2</div><h2>assistant.py</h2></div><div class="col" style="gap:12px"><pre class="code"><span class="kw">from</span> pydantic_ai <span class="kw">import</span> <span class="ty">Agent</span>
+<span class="kw">from</span> pydantic_ai.capabilities <span class="kw">import</span> <span class="ty">ProcessHistory</span>
+<span class="kw">from</span> store <span class="kw">import</span> load, save          <span class="cm"># prompt 157</span>
+<span class="kw">from</span> memory <span class="kw">import</span> remember, recall   <span class="cm"># prompt 167 (plain functions)</span>
+<span class="kw">from</span> trim <span class="kw">import</span> keep_recent_turns    <span class="cm"># prompt 163</span>
+
+agent = <span class="ty">Agent</span>(<span class="st">&quot;anthropic:claude-sonnet-5-5&quot;</span>,
+              instructions=<span class="st">&quot;You are Ana&#x27;s personal assistant.&quot;</span>,
+              tools=[remember, recall],
+              capabilities=[<span class="ty">ProcessHistory</span>(keep_recent_turns)])
+
+chat_id = <span class="st">&quot;ana&quot;</span>
+<span class="kw">while</span> (q := input(<span class="st">&quot;you&gt; &quot;</span>)) != <span class="st">&quot;quit&quot;</span>:
+    r = agent.run_sync(q, message_history=load(chat_id))
+    save(chat_id, r.all_messages())
+    print(<span class="st">&quot;bot&gt;&quot;</span>, r.output)</pre></div></div><div class="callout tip"><div class="ct">Trimmed history is what gets saved</div>With <code class="i">ProcessHistory</code>, <code class="i">all_messages()</code> is the trimmed list, so the DB keeps a rolling window. Facts that must last belong in memory.</div></div></div></div></div>
+<div class="foot"><span class="try"><b>Try it:</b> restart the assistant twice and check it still knows a fact you told it on day one.</span><span class="brand">Pydantic AI · The 250-Prompt Method</span></div>
+</div></body></html>

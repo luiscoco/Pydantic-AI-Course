@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Prompt 244 Infographic</title>
+<link rel="stylesheet" href="../prompt.css">
+<script>
+// Scale the body so it fills the 16:9 canvas without overflowing (widening it as it shrinks).
+addEventListener('load', () => {
+  const main = document.querySelector('.main'), fit = document.querySelector('.fit');
+  const W = 1488, avail = main.clientHeight - 24;
+  let s = 1;
+  for (let i = 0; i < 8; i++) {
+    fit.style.width = (W / s) + 'px';
+    const next = Math.max(0.55, Math.min(1.18, avail / fit.offsetHeight));
+    if (Math.abs(next - s) < 0.003) break;
+    s = next;
+  }
+  fit.style.width = (W / s) + 'px';
+  while (fit.offsetHeight * s > avail && s > 0.55) { s -= 0.01; fit.style.width = (W / s) + 'px'; }
+  fit.style.transform = `scale(${s})`;
+  document.body.dataset.s = s.toFixed(3);
+  document.body.dataset.over = fit.offsetHeight * s > avail + 2 ? '1' : '0';
+});
+</script>
+</head><body><div class="page">
+<header class="hero">
+  <div>
+    <div class="kicker">Learn Pydantic AI in 250 Prompts · Module 10 · <b>Prompt 244</b></div>
+    <h1>Production checklist</h1>
+    <div class="hook">Before real users arrive, check six areas. Paste your project and ask Claude to <b>mark each row</b> ✔ or ✗ and suggest fixes.</div>
+    <div class="badges"><span class="badge kind">Concept</span><span class="badge">Module 10 · Multi-agent apps, MCP and capstone projects</span></div>
+  </div>
+  <div class="ask"><div class="k"><span class="who">💬</span>Prompt #244 · send this to Claude</div>
+    <p>Production checklist: security, cost limits, timeouts, logging, tests and evals. Review my last project against it.</p></div>
+</header>
+<div class="main"><div class="fit"><div class="cols two"><div class="col"><div class="blk"><div class="label"><div class="num">1</div><h2>The checklist</h2></div><table class="t"><tr><th>Area</th><th>Check</th><th>Pydantic AI help</th></tr><tr><td>Security</td><td>users only reach their own data</td><td>ids from <code class="i">deps</code>; <code class="i">requires_approval=True</code></td></tr><tr><td>Cost</td><td>a hard budget per request</td><td><code class="i">UsageLimits(request_limit=…, total_tokens_limit=…)</code></td></tr><tr><td>Timeouts</td><td>no run hangs forever</td><td><code class="i">run(..., timeout=30)</code></td></tr><tr><td>Logging</td><td>traces on, secrets off</td><td><code class="i">instrument_pydantic_ai(include_content=False)</code></td></tr><tr><td>Tests</td><td>offline and free</td><td><code class="i">TestModel</code>, <code class="i">ALLOW_MODEL_REQUESTS = False</code></td></tr><tr><td>Evals</td><td>quality has a number</td><td><code class="i">Dataset</code> run before each release</td></tr></table></div><div class="takeaways"><h3>Key takeaways</h3><div class="tk">Budget, timeout and access control come first.</div><div class="tk">Turn on tracing before launch, not after a bug.</div><div class="tk">Every ✗ becomes a task with an owner.</div></div></div><div class="col"><div class="blk"><div class="label"><div class="num">2</div><h2>In code</h2></div><div class="col" style="gap:12px"><pre class="code">result = <span class="kw">await</span> agent.run(
+    question,
+    deps=deps,
+    usage_limits=<span class="ty">UsageLimits</span>(request_limit=10,
+                             total_tokens_limit=20_000),
+    timeout=30,                       <span class="cm"># seconds for the whole run</span>
+)</pre></div></div></div></div></div></div>
+<div class="foot"><span class="try"><b>Try it:</b> score your last project against all six rows and fix the worst one.</span><span class="brand">Pydantic AI · The 250-Prompt Method</span></div>
+</div></body></html>

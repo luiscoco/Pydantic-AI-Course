@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Prompt 237 Infographic</title>
+<link rel="stylesheet" href="../prompt.css">
+<script>
+// Scale the body so it fills the 16:9 canvas without overflowing (widening it as it shrinks).
+addEventListener('load', () => {
+  const main = document.querySelector('.main'), fit = document.querySelector('.fit');
+  const W = 1488, avail = main.clientHeight - 24;
+  let s = 1;
+  for (let i = 0; i < 8; i++) {
+    fit.style.width = (W / s) + 'px';
+    const next = Math.max(0.55, Math.min(1.18, avail / fit.offsetHeight));
+    if (Math.abs(next - s) < 0.003) break;
+    s = next;
+  }
+  fit.style.width = (W / s) + 'px';
+  while (fit.offsetHeight * s > avail && s > 0.55) { s -= 0.01; fit.style.width = (W / s) + 'px'; }
+  fit.style.transform = `scale(${s})`;
+  document.body.dataset.s = s.toFixed(3);
+  document.body.dataset.over = fit.offsetHeight * s > avail + 2 ? '1' : '0';
+});
+</script>
+</head><body><div class="page">
+<header class="hero">
+  <div>
+    <div class="kicker">Learn Pydantic AI in 250 Prompts · Module 10 · <b>Prompt 237</b></div>
+    <h1>Build your own MCP server</h1>
+    <div class="hook">A few lines turn plain Python functions into an <b>MCP server</b>. Any MCP client, including your Pydantic AI agent, can then call them.</div>
+    <div class="badges"><span class="badge kind">Concept</span><span class="badge">Module 10 · Multi-agent apps, MCP and capstone projects</span></div>
+  </div>
+  <div class="ask"><div class="k"><span class="who">💬</span>Prompt #237 · send this to Claude</div>
+    <p>Show me how to build my own small MCP server in Python and use it from a Pydantic AI agent.</p></div>
+</header>
+<div class="main"><div class="fit"><div class="cols two"><div class="col"><div class="blk"><div class="label"><div class="num">1</div><h2>Server and client</h2></div><div class="flow"><div class="fbox c-slate"><div class="k">Server file</div><div class="v">notes_server.py</div><p><code class="i">@server.tool()</code> functions</p></div><div class="sep">→</div><div class="fbox c-blue"><div class="k">Transport</div><div class="v">stdio</div><p><code class="i">server.run()</code></p></div><div class="sep">→</div><div class="fbox c-purple"><div class="k">Client</div><div class="v">MCPToolset</div><p>starts the server</p></div><div class="sep">→</div><div class="fbox c-teal"><div class="k">Agent</div><div class="v">calls word_count</div><p>like any tool</p></div></div></div><div class="takeaways"><h3>Key takeaways</h3><div class="tk">Type hints + docstring become the tool schema.</div><div class="tk">Pass a <code class="i">Path</code> to the script to run it over stdio.</div><div class="tk">One server can serve many agents and apps.</div></div></div><div class="col"><div class="blk"><div class="label"><div class="num">2</div><h2>In code</h2></div><div class="col" style="gap:12px"><pre class="code"><span class="cm"># notes_server.py  (MCP Python SDK, mcp 2.x)</span>
+<span class="kw">from</span> mcp.server <span class="kw">import</span> <span class="ty">MCPServer</span>
+
+server = <span class="ty">MCPServer</span>(<span class="st">&quot;notes&quot;</span>)
+
+<span class="fn">@server.tool</span>()
+<span class="kw">def</span> word_count(text: <span class="ty">str</span>) -&gt; <span class="ty">int</span>:
+    <span class="st">&quot;&quot;&quot;Count the words in a text.&quot;&quot;&quot;</span>
+    <span class="kw">return</span> len(text.split())
+
+<span class="kw">if</span> __name__ == <span class="st">&quot;__main__&quot;</span>:
+    server.run()                      <span class="cm"># stdio by default</span>
+
+<span class="cm"># app.py</span>
+toolset = <span class="ty">MCPToolset</span>(<span class="ty">Path</span>(<span class="st">&quot;notes_server.py&quot;</span>))
+agent = <span class="ty">Agent</span>(<span class="st">&quot;anthropic:claude-sonnet-5-5&quot;</span>, toolsets=[toolset])</pre></div></div><div class="callout warn"><div class="ct">Version note</div>In <code class="i">mcp</code> 2.x, <code class="i">FastMCP</code> was renamed <code class="i">MCPServer</code> (<code class="i">from mcp.server import MCPServer</code>). The separate <code class="i">fastmcp</code> package works too.</div></div></div></div></div>
+<div class="foot"><span class="try"><b>Try it:</b> add a <code class="i">search_notes(query)</code> tool to the server and ask the agent to use it.</span><span class="brand">Pydantic AI · The 250-Prompt Method</span></div>
+</div></body></html>

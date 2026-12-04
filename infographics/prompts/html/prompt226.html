@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Prompt 226 Infographic</title>
+<link rel="stylesheet" href="../prompt.css">
+<script>
+// Scale the body so it fills the 16:9 canvas without overflowing (widening it as it shrinks).
+addEventListener('load', () => {
+  const main = document.querySelector('.main'), fit = document.querySelector('.fit');
+  const W = 1488, avail = main.clientHeight - 24;
+  let s = 1;
+  for (let i = 0; i < 8; i++) {
+    fit.style.width = (W / s) + 'px';
+    const next = Math.max(0.55, Math.min(1.18, avail / fit.offsetHeight));
+    if (Math.abs(next - s) < 0.003) break;
+    s = next;
+  }
+  fit.style.width = (W / s) + 'px';
+  while (fit.offsetHeight * s > avail && s > 0.55) { s -= 0.01; fit.style.width = (W / s) + 'px'; }
+  fit.style.transform = `scale(${s})`;
+  document.body.dataset.s = s.toFixed(3);
+  document.body.dataset.over = fit.offsetHeight * s > avail + 2 ? '1' : '0';
+});
+</script>
+</head><body><div class="page">
+<header class="hero">
+  <div>
+    <div class="kicker">Learn Pydantic AI in 250 Prompts · Module 10 · <b>Prompt 226</b></div>
+    <h1>Multi-agent patterns in Pydantic AI</h1>
+    <div class="hook">Start with <b>one agent</b>. Add more only when a job splits into parts that need different instructions, models or tools. There are three main ways to combine them.</div>
+    <div class="badges"><span class="badge kind">Concept</span><span class="badge">Module 10 · Multi-agent apps, MCP and capstone projects</span></div>
+  </div>
+  <div class="ask"><div class="k"><span class="who">💬</span>Prompt #226 · send this to Claude</div>
+    <p>Explain the multi-agent patterns in Pydantic AI: agent delegation, programmatic hand-off, and graphs. When is one agent enough?</p></div>
+</header>
+<div class="main"><div class="fit"><div class="cols one"><div class="col"><div class="blk"><div class="label"><div class="num">1</div><h2>Three ways to combine agents</h2></div><table class="t"><tr><th>Pattern</th><th>Who decides what runs next?</th><th>Use it when…</th></tr><tr><td><b>Delegation</b></td><td>agent A, by calling a tool that runs agent B</td><td>A needs B&#x27;s help, then carries on</td></tr><tr><td><b>Programmatic hand-off</b></td><td>your Python code (<code class="i">if</code> / loops)</td><td>the order of steps is clear</td></tr><tr><td><b>Graph</b> (<code class="i">pydantic_graph</code>)</td><td>nodes and edges you define</td><td>long flows with loops, state, pauses</td></tr></table></div><div class="callout tip"><div class="ct">When one agent is enough</div>If a single set of instructions plus a few tools does the job, keep one agent. Each extra agent adds cost, latency and things to test.</div><div class="takeaways"><h3>Key takeaways</h3><div class="tk">One agent + good tools covers most apps.</div><div class="tk">Delegation: an agent calls an agent via a tool.</div><div class="tk">Hand-off: your code runs agents in sequence.</div><div class="tk">Graphs: explicit state machines for complex flows.</div></div></div></div></div></div>
+<div class="foot"><span class="try"><b>Try it:</b> list the steps of your app and mark which ones really need a separate agent.</span><span class="brand">Pydantic AI · The 250-Prompt Method</span></div>
+</div></body></html>

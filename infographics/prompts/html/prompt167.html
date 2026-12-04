@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Prompt 167 Infographic</title>
+<link rel="stylesheet" href="../prompt.css">
+<script>
+// Scale the body so it fills the 16:9 canvas without overflowing (widening it as it shrinks).
+addEventListener('load', () => {
+  const main = document.querySelector('.main'), fit = document.querySelector('.fit');
+  const W = 1488, avail = main.clientHeight - 24;
+  let s = 1;
+  for (let i = 0; i < 8; i++) {
+    fit.style.width = (W / s) + 'px';
+    const next = Math.max(0.55, Math.min(1.18, avail / fit.offsetHeight));
+    if (Math.abs(next - s) < 0.003) break;
+    s = next;
+  }
+  fit.style.width = (W / s) + 'px';
+  while (fit.offsetHeight * s > avail && s > 0.55) { s -= 0.01; fit.style.width = (W / s) + 'px'; }
+  fit.style.transform = `scale(${s})`;
+  document.body.dataset.s = s.toFixed(3);
+  document.body.dataset.over = fit.offsetHeight * s > avail + 2 ? '1' : '0';
+});
+</script>
+</head><body><div class="page">
+<header class="hero">
+  <div>
+    <div class="kicker">Learn Pydantic AI in 250 Prompts · Module 7 · <b>Prompt 167</b></div>
+    <h1>Long-term memory with two tools</h1>
+    <div class="hook">Give the agent a <code class="i">remember</code> tool to <b>save facts</b> and a <code class="i">recall</code> tool to <b>read them back</b>. Facts live in a file, so they survive new chats.</div>
+    <div class="badges"><span class="badge kind">Concept</span><span class="badge">Module 7 · Conversations and message history</span></div>
+  </div>
+  <div class="ask"><div class="k"><span class="who">💬</span>Prompt #167 · send this to Claude</div>
+    <p>Teach me how to give an agent long-term memory with a &quot;remember&quot; tool and a &quot;recall&quot; tool.</p></div>
+</header>
+<div class="main"><div class="fit"><div class="cols two"><div class="col"><div class="blk"><div class="label"><div class="num">1</div><h2>Memory across conversations</h2></div><div class="flow"><div class="fbox c-slate"><div class="k">Chat 1</div><div class="v">&quot;I&#x27;m vegetarian&quot;</div><p>model calls remember()</p></div><div class="sep">→</div><div class="fbox c-blue"><div class="k">Store</div><div class="v">memory.json</div><p>[&quot;is vegetarian&quot;]</p></div><div class="sep">→</div><div class="fbox c-purple"><div class="k">Chat 2</div><div class="v">fresh history</div><p>&quot;Suggest a dinner&quot;</p></div><div class="sep">→</div><div class="fbox c-teal"><div class="k">Recall</div><div class="v">recall()</div><p>→ a veggie dinner idea</p></div></div></div><div class="takeaways"><h3>Key takeaways</h3><div class="tk">The model decides when to remember.</div><div class="tk">Docstrings tell it what each tool does.</div><div class="tk">Memory survives a brand-new history.</div><div class="tk">Keep one memory file (or row) per user.</div></div></div><div class="col"><div class="blk"><div class="label"><div class="num">2</div><h2>memory.py</h2></div><div class="col" style="gap:12px"><pre class="code"><span class="kw">import</span> json, pathlib
+<span class="kw">from</span> pydantic_ai <span class="kw">import</span> <span class="ty">Agent</span>
+MEM = pathlib.<span class="ty">Path</span>(<span class="st">&quot;memory.json&quot;</span>)
+load = <span class="kw">lambda</span>: json.loads(MEM.read_text()) <span class="kw">if</span> MEM.exists() <span class="kw">else</span> []
+agent = <span class="ty">Agent</span>(<span class="st">&quot;anthropic:claude-sonnet-5-5&quot;</span>,
+    instructions=<span class="st">&quot;Save user facts with remember(); use recall().&quot;</span>)
+
+<span class="fn">@agent.tool_plain</span>
+<span class="kw">def</span> remember(fact: <span class="ty">str</span>) -&gt; <span class="ty">str</span>:
+    <span class="st">&quot;&quot;&quot;Save one fact about the user for future chats.&quot;&quot;&quot;</span>
+    MEM.write_text(json.dumps(load() + [fact]))
+    <span class="kw">return</span> <span class="st">&quot;saved&quot;</span>
+<span class="fn">@agent.tool_plain</span>
+<span class="kw">def</span> recall() -&gt; <span class="ty">list</span>[<span class="ty">str</span>]:
+    <span class="st">&quot;&quot;&quot;Return every fact saved about the user.&quot;&quot;&quot;</span>
+    <span class="kw">return</span> load()</pre></div></div></div></div></div></div>
+<div class="foot"><span class="try"><b>Try it:</b> tell it a fact, start a new chat with empty history, and ask about that fact.</span><span class="brand">Pydantic AI · The 250-Prompt Method</span></div>
+</div></body></html>

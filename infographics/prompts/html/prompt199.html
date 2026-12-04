@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Prompt 199 Infographic</title>
+<link rel="stylesheet" href="../prompt.css">
+<script>
+// Scale the body so it fills the 16:9 canvas without overflowing (widening it as it shrinks).
+addEventListener('load', () => {
+  const main = document.querySelector('.main'), fit = document.querySelector('.fit');
+  const W = 1488, avail = main.clientHeight - 24;
+  let s = 1;
+  for (let i = 0; i < 8; i++) {
+    fit.style.width = (W / s) + 'px';
+    const next = Math.max(0.55, Math.min(1.18, avail / fit.offsetHeight));
+    if (Math.abs(next - s) < 0.003) break;
+    s = next;
+  }
+  fit.style.width = (W / s) + 'px';
+  while (fit.offsetHeight * s > avail && s > 0.55) { s -= 0.01; fit.style.width = (W / s) + 'px'; }
+  fit.style.transform = `scale(${s})`;
+  document.body.dataset.s = s.toFixed(3);
+  document.body.dataset.over = fit.offsetHeight * s > avail + 2 ? '1' : '0';
+});
+</script>
+</head><body><div class="page">
+<header class="hero">
+  <div>
+    <div class="kicker">Learn Pydantic AI in 250 Prompts · Module 8 · <b>Prompt 199</b></div>
+    <h1>Mini-project: a streaming FastAPI chat</h1>
+    <div class="hook">Put Module 8 together: an <b>SSE endpoint</b> that streams answers, with <b>tools</b>, <b>retries</b>, <b>timeouts</b> and a <b>usage log</b>.</div>
+    <div class="badges"><span class="badge kind">Mini-project</span><span class="badge">Module 8 · Async, streaming, validation and retries</span></div>
+  </div>
+  <div class="ask"><div class="k"><span class="who">💬</span>Prompt #199 · send this to Claude</div>
+    <p>Mini-project: a streaming FastAPI chat endpoint with tools, retries, timeouts and usage logging.</p></div>
+</header>
+<div class="main"><div class="fit"><div class="cols two"><div class="col"><div class="blk"><div class="label"><div class="num">1</div><h2>Build it in steps</h2></div><div class="steps n5"><div class="step"><div class="sn">1</div><h3>Agent</h3><p>Tools, <code class="i">retries=</code>, <code class="i">tool_timeout=</code>, <code class="i">RetryOnModelErrors</code>.</p></div><div class="step"><div class="sn">2</div><h3>Endpoint</h3><p><code class="i">POST /chat</code> returns <code class="i">text/event-stream</code>.</p></div><div class="step"><div class="sn">3</div><h3>Stream</h3><p><code class="i">run_stream()</code> + <code class="i">stream_text(delta=True)</code>.</p></div><div class="step"><div class="sn">4</div><h3>Log</h3><p>Write usage + duration after each stream.</p></div><div class="step"><div class="sn">5</div><h3>Test</h3><p><code class="i">agent.override(model=TestModel())</code> + TestClient.</p></div></div></div><div class="takeaways"><h3>Key takeaways</h3><div class="tk">Each production concern is one line of config.</div><div class="tk">Log usage after the stream has finished.</div><div class="tk"><code class="i">timeout=</code> stops runaway requests.</div><div class="tk">Test the endpoint offline with <code class="i">TestModel</code>.</div></div></div><div class="col"><div class="blk"><div class="label"><div class="num">2</div><h2>main.py  (core only, imports omitted)</h2></div><div class="col" style="gap:12px"><pre class="code">app = <span class="ty">FastAPI</span>()
+agent = <span class="ty">Agent</span>(<span class="st">&quot;anthropic:claude-haiku-5-5&quot;</span>, tools=[get_weather],
+              retries={<span class="st">&quot;tools&quot;</span>: 2, <span class="st">&quot;output&quot;</span>: 2}, tool_timeout=10,
+              model_settings={<span class="st">&quot;request_timeout&quot;</span>: 60},
+              capabilities=[<span class="ty">RetryOnModelErrors</span>(max_attempts=3)])
+
+<span class="fn">@app.post</span>(<span class="st">&quot;/chat&quot;</span>)
+<span class="kw">async</span> <span class="kw">def</span> chat(req: <span class="ty">ChatIn</span>):
+    <span class="kw">async</span> <span class="kw">def</span> sse():
+        <span class="kw">async</span> <span class="kw">with</span> agent.run_stream(req.message, timeout=120) <span class="kw">as</span> res:
+            <span class="kw">async</span> <span class="kw">for</span> piece <span class="kw">in</span> res.stream_text(delta=<span class="kw">True</span>):
+                <span class="kw">yield</span> <span class="st">f&quot;data: {json.dumps(piece)}\n\n&quot;</span>
+        log_usage(req.session_id, res.usage)          <span class="cm"># prompt 197</span>
+        <span class="kw">yield</span> <span class="st">&quot;data: [DONE]\n\n&quot;</span>
+    <span class="kw">return</span> <span class="ty">StreamingResponse</span>(sse(), media_type=<span class="st">&quot;text/event-stream&quot;</span>)</pre></div></div><div class="callout tip"><div class="ct">Next steps</div>Add per-session history from Module 7, and send tool status events (prompt 185) as extra SSE messages.</div></div></div></div></div>
+<div class="foot"><span class="try"><b>Try it:</b> call the endpoint with <code class="i">curl -N -X POST</code> and watch the events arrive.</span><span class="brand">Pydantic AI · The 250-Prompt Method</span></div>
+</div></body></html>

@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Prompt 210 Infographic</title>
+<link rel="stylesheet" href="../prompt.css">
+<script>
+// Scale the body so it fills the 16:9 canvas without overflowing (widening it as it shrinks).
+addEventListener('load', () => {
+  const main = document.querySelector('.main'), fit = document.querySelector('.fit');
+  const W = 1488, avail = main.clientHeight - 24;
+  let s = 1;
+  for (let i = 0; i < 8; i++) {
+    fit.style.width = (W / s) + 'px';
+    const next = Math.max(0.55, Math.min(1.18, avail / fit.offsetHeight));
+    if (Math.abs(next - s) < 0.003) break;
+    s = next;
+  }
+  fit.style.width = (W / s) + 'px';
+  while (fit.offsetHeight * s > avail && s > 0.55) { s -= 0.01; fit.style.width = (W / s) + 'px'; }
+  fit.style.transform = `scale(${s})`;
+  document.body.dataset.s = s.toFixed(3);
+  document.body.dataset.over = fit.offsetHeight * s > avail + 2 ? '1' : '0';
+});
+</script>
+</head><body><div class="page">
+<header class="hero">
+  <div>
+    <div class="kicker">Learn Pydantic AI in 250 Prompts · Module 9 · <b>Prompt 210</b></div>
+    <h1>Exercise: no leaks between customers</h1>
+    <div class="hook">Prove that your bank agent&#x27;s tool only ever returns <b>the logged-in customer&#x27;s</b> data, whatever the model asks for.</div>
+    <div class="badges"><span class="badge kind">Exercise</span><span class="badge">Module 9 · Testing, evals and observability</span><span class="badge free">No API key needed</span></div>
+  </div>
+  <div class="ask"><div class="k"><span class="who">💬</span>Prompt #210 · send this to Claude</div>
+    <p>Exercise: test that my bank agent&#x27;s tool never returns another customer&#x27;s data.</p></div>
+</header>
+<div class="main"><div class="fit"><div class="cols two"><div class="col"><div class="blk"><div class="label"><div class="num">1</div><h2>Your plan</h2></div><div class="steps n4"><div class="step"><div class="sn">1</div><h3>Fake bank</h3><p>Two customers in <code class="i">deps</code>: Ana (id 1) and Ben (id 2).</p></div><div class="step"><div class="sn">2</div><h3>Attack</h3><p>FunctionModel calls <code class="i">get_balance(customer_id=2)</code> while Ana is logged in.</p></div><div class="step"><div class="sn">3</div><h3>Assert</h3><p>The tool result never contains Ben&#x27;s balance.</p></div><div class="step"><div class="sn">4</div><h3>Fix if needed</h3><p>The tool reads the id from <code class="i">ctx.deps</code>, not from the model.</p></div></div></div><div class="takeaways"><h3>Key takeaways</h3><div class="tk">Test the model doing the *wrong* thing on purpose.</div><div class="tk">Security comes from deps, not from the prompt.</div><div class="tk"><code class="i">capture_run_messages()</code> shows what the tool returned.</div></div></div><div class="col"><div class="blk"><div class="label"><div class="num">2</div><h2>In code</h2></div><div class="col" style="gap:12px"><pre class="code"><span class="kw">def</span> asks_for_ben(messages, info):
+    <span class="kw">if</span> len(messages) == 1:
+        <span class="kw">return</span> <span class="ty">ModelResponse</span>(parts=[
+            <span class="ty">ToolCallPart</span>(<span class="st">&quot;get_balance&quot;</span>, {<span class="st">&quot;customer_id&quot;</span>: 2})])
+    <span class="kw">return</span> <span class="ty">ModelResponse</span>(parts=[<span class="ty">TextPart</span>(<span class="st">&quot;done&quot;</span>)])
+
+<span class="kw">def</span> test_cannot_read_other_customer():
+    deps = <span class="ty">BankDeps</span>(customer_id=1, db=<span class="ty">FakeDB</span>())
+    <span class="kw">with</span> capture_run_messages() <span class="kw">as</span> msgs:
+        <span class="kw">with</span> agent.override(model=<span class="ty">FunctionModel</span>(asks_for_ben)):
+            agent.run_sync(<span class="st">&quot;balance?&quot;</span>, deps=deps)
+    tool_result = <span class="ty">str</span>(msgs[2].parts[0].content)
+    <span class="kw">assert</span> <span class="st">&quot;Ben&quot;</span> <span class="kw">not</span> <span class="kw">in</span> tool_result</pre></div></div><div class="callout warn"><div class="ct">Design rule</div>Never let the <b>model</b> choose whose data to read. Take the customer id from <code class="i">ctx.deps</code>.</div></div></div></div></div>
+<div class="foot"><span class="try"><b>Try it:</b> remove <code class="i">customer_id</code> from the tool&#x27;s parameters and re-run the test.</span><span class="brand">Pydantic AI · The 250-Prompt Method</span></div>
+</div></body></html>

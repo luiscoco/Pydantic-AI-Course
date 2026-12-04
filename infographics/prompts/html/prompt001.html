@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Prompt 1 Infographic</title>
+<link rel="stylesheet" href="../prompt.css">
+<script>
+// Scale the body so it fills the 16:9 canvas without overflowing (widening it as it shrinks).
+addEventListener('load', () => {
+  const main = document.querySelector('.main'), fit = document.querySelector('.fit');
+  const W = 1488, avail = main.clientHeight - 24;
+  let s = 1;
+  for (let i = 0; i < 8; i++) {
+    fit.style.width = (W / s) + 'px';
+    const next = Math.max(0.55, Math.min(1.18, avail / fit.offsetHeight));
+    if (Math.abs(next - s) < 0.003) break;
+    s = next;
+  }
+  fit.style.width = (W / s) + 'px';
+  while (fit.offsetHeight * s > avail && s > 0.55) { s -= 0.01; fit.style.width = (W / s) + 'px'; }
+  fit.style.transform = `scale(${s})`;
+  document.body.dataset.s = s.toFixed(3);
+  document.body.dataset.over = fit.offsetHeight * s > avail + 2 ? '1' : '0';
+});
+</script>
+</head><body><div class="page">
+<header class="hero">
+  <div>
+    <div class="kicker">Learn Pydantic AI in 250 Prompts · Module 1 · <b>Prompt 1</b></div>
+    <h1>Pydantic AI in one picture</h1>
+    <div class="hook">Pydantic AI is a Python framework that turns an LLM call into a <b>typed, validated function call</b>. You describe what you want in Python types; it handles the talking.</div>
+    <div class="badges"><span class="badge kind">Concept</span><span class="badge">Module 1 · Python and Pydantic foundations</span></div>
+  </div>
+  <div class="ask"><div class="k"><span class="who">💬</span>Prompt #1 · send this to Claude</div>
+    <p>What is Pydantic AI, what problem does it solve, and how does it differ from calling an LLM API directly? Keep it short and give me a mental model.</p></div>
+</header>
+<div class="main"><div class="fit"><div class="cols one"><div class="col"><div class="blk"><div class="label"><div class="num">1</div><h2>Raw API call vs Pydantic AI</h2></div><div class="compare"><div class="col left"><h3>Calling the LLM API directly</h3><ul><li>You build JSON requests by hand</li><li>Each provider has its own SDK and format</li><li>The answer is free text you must parse</li><li>You write the tool-calling loop yourself</li><li>Retries, limits and tests are up to you</li></ul></div><div class="col right"><h3>With Pydantic AI</h3><ul><li>One <code class="i">Agent</code> object, any provider</li><li>Switch models by changing one string</li><li>Ask for a <code class="i">BaseModel</code>, get a validated object</li><li>Tools are plain Python functions</li><li>Usage limits, retries and <code class="i">TestModel</code> built in</li></ul></div></div></div><div class="callout idea"><div class="ct">Mental model</div>Think of an agent as <b>a function whose body is an LLM</b>: inputs go in (prompt + dependencies), a <b>typed</b> value comes out (<code class="i">result.output</code>). Pydantic is the contract that checks the value.</div><div class="takeaways"><h3>Key takeaways</h3><div class="tk">Pydantic AI = agents + types + validation.</div><div class="tk">It is made by the team behind Pydantic.</div><div class="tk">Provider-agnostic: Claude, GPT, Gemini, local…</div><div class="tk">You still write normal Python around it.</div></div></div></div></div></div>
+<div class="foot"><span class="try"><b>Try it:</b> ask Claude to show the same question done with the raw SDK and with an Agent, side by side.</span><span class="brand">Pydantic AI · The 250-Prompt Method</span></div>
+</div></body></html>

@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Prompt 158 Infographic</title>
+<link rel="stylesheet" href="../prompt.css">
+<script>
+// Scale the body so it fills the 16:9 canvas without overflowing (widening it as it shrinks).
+addEventListener('load', () => {
+  const main = document.querySelector('.main'), fit = document.querySelector('.fit');
+  const W = 1488, avail = main.clientHeight - 24;
+  let s = 1;
+  for (let i = 0; i < 8; i++) {
+    fit.style.width = (W / s) + 'px';
+    const next = Math.max(0.55, Math.min(1.18, avail / fit.offsetHeight));
+    if (Math.abs(next - s) < 0.003) break;
+    s = next;
+  }
+  fit.style.width = (W / s) + 'px';
+  while (fit.offsetHeight * s > avail && s > 0.55) { s -= 0.01; fit.style.width = (W / s) + 'px'; }
+  fit.style.transform = `scale(${s})`;
+  document.body.dataset.s = s.toFixed(3);
+  document.body.dataset.over = fit.offsetHeight * s > avail + 2 ? '1' : '0';
+});
+</script>
+</head><body><div class="page">
+<header class="hero">
+  <div>
+    <div class="kicker">Learn Pydantic AI in 250 Prompts · Module 7 · <b>Prompt 158</b></div>
+    <h1>One history per user</h1>
+    <div class="hook">Use <b>one agent</b> for everyone, but keep a <b>separate history</b> for each user or session, keyed by an id.</div>
+    <div class="badges"><span class="badge kind">Concept</span><span class="badge">Module 7 · Conversations and message history</span></div>
+  </div>
+  <div class="ask"><div class="k"><span class="who">💬</span>Prompt #158 · send this to Claude</div>
+    <p>Show me how to keep separate histories for several users or sessions.</p></div>
+</header>
+<div class="main"><div class="fit"><div class="cols two"><div class="col"><div class="blk"><div class="label"><div class="num">1</div><h2>Shared agent, private histories</h2></div><div class="grid3"><div class="card"><div class="icon">🤖</div><h3>One agent</h3><p>Created once at start-up. It holds no conversation state.</p></div><div class="card"><div class="icon">🗂️</div><h3>A dict of histories</h3><p><code class="i">histories[session_id]</code> → that user&#x27;s messages.</p></div><div class="card"><div class="icon">🔒</div><h3>Never mix them</h3><p>Ana&#x27;s run must never receive Bob&#x27;s messages.</p></div></div></div><div class="takeaways"><h3>Key takeaways</h3><div class="tk">The agent is stateless; histories are your data.</div><div class="tk">Key histories by user id or chat id.</div><div class="tk">In a web app, keep them in a DB, not a dict.</div><div class="tk">Check the user owns the chat id they send.</div></div></div><div class="col"><div class="blk"><div class="label"><div class="num">2</div><h2>sessions.py</h2></div><div class="col" style="gap:12px"><pre class="code"><span class="kw">from</span> pydantic_ai <span class="kw">import</span> <span class="ty">Agent</span>
+
+agent = <span class="ty">Agent</span>(<span class="st">&quot;anthropic:claude-haiku-5-5&quot;</span>)
+histories: <span class="ty">dict</span>[<span class="ty">str</span>, <span class="ty">list</span>] = {}     <span class="cm"># session_id -&gt; messages</span>
+
+<span class="kw">def</span> chat(session_id: <span class="ty">str</span>, text: <span class="ty">str</span>) -&gt; <span class="ty">str</span>:
+    history = histories.get(session_id, [])
+    result = agent.run_sync(text, message_history=history)
+    histories[session_id] = result.all_messages()
+    <span class="kw">return</span> result.output
+
+chat(<span class="st">&quot;ana&quot;</span>, <span class="st">&quot;My name is Ana.&quot;</span>)
+chat(<span class="st">&quot;bob&quot;</span>, <span class="st">&quot;My name is Bob.&quot;</span>)
+print(chat(<span class="st">&quot;ana&quot;</span>, <span class="st">&quot;What is my name?&quot;</span>))</pre><pre class="out"><span class="p">&gt;</span> python sessions.py
+Your name is Ana.</pre></div></div></div></div></div></div>
+<div class="foot"><span class="try"><b>Try it:</b> add a third user and ask each one &quot;what is my name?&quot;.</span><span class="brand">Pydantic AI · The 250-Prompt Method</span></div>
+</div></body></html>

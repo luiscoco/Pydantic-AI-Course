@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Prompt 127 Infographic</title>
+<link rel="stylesheet" href="../prompt.css">
+<script>
+// Scale the body so it fills the 16:9 canvas without overflowing (widening it as it shrinks).
+addEventListener('load', () => {
+  const main = document.querySelector('.main'), fit = document.querySelector('.fit');
+  const W = 1488, avail = main.clientHeight - 24;
+  let s = 1;
+  for (let i = 0; i < 8; i++) {
+    fit.style.width = (W / s) + 'px';
+    const next = Math.max(0.55, Math.min(1.18, avail / fit.offsetHeight));
+    if (Math.abs(next - s) < 0.003) break;
+    s = next;
+  }
+  fit.style.width = (W / s) + 'px';
+  while (fit.offsetHeight * s > avail && s > 0.55) { s -= 0.01; fit.style.width = (W / s) + 'px'; }
+  fit.style.transform = `scale(${s})`;
+  document.body.dataset.s = s.toFixed(3);
+  document.body.dataset.over = fit.offsetHeight * s > avail + 2 ? '1' : '0';
+});
+</script>
+</head><body><div class="page">
+<header class="hero">
+  <div>
+    <div class="kicker">Learn Pydantic AI in 250 Prompts · Module 6 · <b>Prompt 127</b></div>
+    <h1>deps_type and deps= in 5 lines</h1>
+    <div class="hook">Tell the agent the <b>type</b> of your dependency with <code class="i">deps_type=</code>, pass the <b>value</b> on each run with <code class="i">deps=</code>, and read it as <code class="i">ctx.deps</code>.</div>
+    <div class="badges"><span class="badge kind">Concept</span><span class="badge">Module 6 · Dependencies and RunContext</span></div>
+  </div>
+  <div class="ask"><div class="k"><span class="who">💬</span>Prompt #127 · send this to Claude</div>
+    <p>Show me deps_type and deps= with the simplest possible example: passing a user&#x27;s name as a string.</p></div>
+</header>
+<div class="main"><div class="fit"><div class="cols two"><div class="col"><div class="blk"><div class="label"><div class="num">1</div><h2>Where the name travels</h2></div><div class="flow"><div class="fbox c-slate"><div class="k">Agent</div><div class="v">deps_type=str</div><p>declares the type once</p></div><div class="sep">→</div><div class="fbox c-blue"><div class="k">Run</div><div class="v">deps=&quot;Lucía&quot;</div><p>a value for this run</p></div><div class="sep">→</div><div class="fbox c-purple"><div class="k">RunContext</div><div class="v">ctx.deps</div><p>available to instructions and tools</p></div><div class="sep">→</div><div class="fbox c-teal"><div class="k">Answer</div><div class="v">&quot;Hi Lucía!&quot;</div><p>personalised output</p></div></div></div><div class="takeaways"><h3>Key takeaways</h3><div class="tk"><code class="i">deps_type=</code> is the type, <code class="i">deps=</code> is the value.</div><div class="tk">Read it anywhere as <code class="i">ctx.deps</code>.</div><div class="tk"><code class="i">RunContext[str]</code> matches <code class="i">deps_type=str</code>.</div><div class="tk">Each run can pass different deps.</div></div></div><div class="col"><div class="blk"><div class="label"><div class="num">2</div><h2>hello_deps.py</h2></div><div class="col" style="gap:12px"><pre class="code"><span class="kw">from</span> pydantic_ai <span class="kw">import</span> <span class="ty">Agent</span>, <span class="ty">RunContext</span>
+
+agent = <span class="ty">Agent</span>(<span class="st">&quot;anthropic:claude-sonnet-5-5&quot;</span>, deps_type=<span class="ty">str</span>)
+
+<span class="fn">@agent.instructions</span>
+<span class="kw">def</span> use_name(ctx: <span class="ty">RunContext</span>[<span class="ty">str</span>]) -&gt; <span class="ty">str</span>:
+    <span class="kw">return</span> <span class="st">f&quot;The user&#x27;s name is {ctx.deps}. Use it.&quot;</span>
+
+result = agent.run_sync(<span class="st">&quot;Say hi to me!&quot;</span>, deps=<span class="st">&quot;Lucía&quot;</span>)
+print(result.output)</pre><pre class="out"><span class="p">&gt;</span> python hello_deps.py
+Hi Lucía! Great to see you. 👋</pre></div></div></div></div></div></div>
+<div class="foot"><span class="try"><b>Try it:</b> run it twice with different names using the same agent object.</span><span class="brand">Pydantic AI · The 250-Prompt Method</span></div>
+</div></body></html>

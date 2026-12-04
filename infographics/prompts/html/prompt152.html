@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Prompt 152 Infographic</title>
+<link rel="stylesheet" href="../prompt.css">
+<script>
+// Scale the body so it fills the 16:9 canvas without overflowing (widening it as it shrinks).
+addEventListener('load', () => {
+  const main = document.querySelector('.main'), fit = document.querySelector('.fit');
+  const W = 1488, avail = main.clientHeight - 24;
+  let s = 1;
+  for (let i = 0; i < 8; i++) {
+    fit.style.width = (W / s) + 'px';
+    const next = Math.max(0.55, Math.min(1.18, avail / fit.offsetHeight));
+    if (Math.abs(next - s) < 0.003) break;
+    s = next;
+  }
+  fit.style.width = (W / s) + 'px';
+  while (fit.offsetHeight * s > avail && s > 0.55) { s -= 0.01; fit.style.width = (W / s) + 'px'; }
+  fit.style.transform = `scale(${s})`;
+  document.body.dataset.s = s.toFixed(3);
+  document.body.dataset.over = fit.offsetHeight * s > avail + 2 ? '1' : '0';
+});
+</script>
+</head><body><div class="page">
+<header class="hero">
+  <div>
+    <div class="kicker">Learn Pydantic AI in 250 Prompts · Module 7 · <b>Prompt 152</b></div>
+    <h1>Continue a chat with message_history</h1>
+    <div class="hook">Pass the messages of run 1 into run 2 with <code class="i">message_history=</code> and the model <b>sees the earlier turn</b>.</div>
+    <div class="badges"><span class="badge kind">Concept</span><span class="badge">Module 7 · Conversations and message history</span></div>
+  </div>
+  <div class="ask"><div class="k"><span class="who">💬</span>Prompt #152 · send this to Claude</div>
+    <p>Show me message_history=result.new_messages() to continue a conversation for a second turn.</p></div>
+</header>
+<div class="main"><div class="fit"><div class="cols two"><div class="col"><div class="blk"><div class="label"><div class="num">1</div><h2>Two turns, one conversation</h2></div><div class="flow"><div class="fbox c-slate"><div class="k">Turn 1</div><div class="v">run_sync(&quot;Hi, I&#x27;m Ana&quot;)</div><p>returns r1</p></div><div class="sep">→</div><div class="fbox c-blue"><div class="k">Grab</div><div class="v">r1.new_messages()</div><p>request + response of turn 1</p></div><div class="sep">→</div><div class="fbox c-purple"><div class="k">Turn 2</div><div class="v">message_history=…</div><p>old messages + new question</p></div><div class="sep">→</div><div class="fbox c-teal"><div class="k">Model</div><div class="v">sees both turns</div><p>&quot;Your name is Ana.&quot;</p></div></div></div><div class="takeaways"><h3>Key takeaways</h3><div class="tk"><code class="i">message_history=</code> takes a list of past messages.</div><div class="tk">Turn 2 can use <code class="i">r1.new_messages()</code>.</div><div class="tk">From turn 3 on, pass <code class="i">all_messages()</code>.</div><div class="tk"><code class="i">conversation=result.conversation</code> also works.</div></div></div><div class="col"><div class="blk"><div class="label"><div class="num">2</div><h2>remember.py</h2></div><div class="col" style="gap:12px"><pre class="code"><span class="kw">from</span> pydantic_ai <span class="kw">import</span> <span class="ty">Agent</span>
+
+agent = <span class="ty">Agent</span>(<span class="st">&quot;anthropic:claude-haiku-5-5&quot;</span>)
+
+r1 = agent.run_sync(<span class="st">&quot;Hi! My name is Ana.&quot;</span>)
+r2 = agent.run_sync(
+    <span class="st">&quot;What is my name?&quot;</span>,
+    message_history=r1.new_messages(),
+)
+print(r2.output)</pre><pre class="out"><span class="p">&gt;</span> python remember.py
+Your name is Ana!</pre></div></div><div class="callout tip"><div class="ct">Going past turn 2</div><code class="i">r2.new_messages()</code> holds only turn 2. For turn 3 pass <code class="i">r2.all_messages()</code>, or use the 2.x shortcut <code class="i">conversation=r2.conversation</code>.</div></div></div></div></div>
+<div class="foot"><span class="try"><b>Try it:</b> add a third turn (&quot;And how old am I?&quot;) and pass <code class="i">r2.all_messages()</code>.</span><span class="brand">Pydantic AI · The 250-Prompt Method</span></div>
+</div></body></html>

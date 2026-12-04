@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Prompt 175 Infographic</title>
+<link rel="stylesheet" href="../prompt.css">
+<script>
+// Scale the body so it fills the 16:9 canvas without overflowing (widening it as it shrinks).
+addEventListener('load', () => {
+  const main = document.querySelector('.main'), fit = document.querySelector('.fit');
+  const W = 1488, avail = main.clientHeight - 24;
+  let s = 1;
+  for (let i = 0; i < 8; i++) {
+    fit.style.width = (W / s) + 'px';
+    const next = Math.max(0.55, Math.min(1.18, avail / fit.offsetHeight));
+    if (Math.abs(next - s) < 0.003) break;
+    s = next;
+  }
+  fit.style.width = (W / s) + 'px';
+  while (fit.offsetHeight * s > avail && s > 0.55) { s -= 0.01; fit.style.width = (W / s) + 'px'; }
+  fit.style.transform = `scale(${s})`;
+  document.body.dataset.s = s.toFixed(3);
+  document.body.dataset.over = fit.offsetHeight * s > avail + 2 ? '1' : '0';
+});
+</script>
+</head><body><div class="page">
+<header class="hero">
+  <div>
+    <div class="kicker">Learn Pydantic AI in 250 Prompts · Module 7 · <b>Prompt 175</b></div>
+    <h1>Module 7 review: conversations quiz</h1>
+    <div class="hook">Ten questions on <b>history, storage, trimming and memory</b>. Answer from memory first, then check with a tiny script.</div>
+    <div class="badges"><span class="badge kind">Review</span><span class="badge">Module 7 · Conversations and message history</span></div>
+  </div>
+  <div class="ask"><div class="k"><span class="who">💬</span>Prompt #175 · send this to Claude</div>
+    <p>Module 7 review: quiz me with 10 questions on conversations and history.</p></div>
+</header>
+<div class="main"><div class="fit"><div class="cols two"><div class="col"><div class="blk"><div class="label"><div class="num">1</div><h2>What the quiz covers</h2></div><table class="t"><tr><th>Topic</th><th>Sample question</th></tr><tr><td>Statelessness</td><td>Why does run 2 forget run 1?</td></tr><tr><td>all vs new</td><td>Which method do you pass to turn 3?</td></tr><tr><td>Message parts</td><td>Where does a <code class="i">ToolCallPart</code> live?</td></tr><tr><td>Storage</td><td>What turns messages into JSON bytes?</td></tr><tr><td>Trimming</td><td>Why must a cut start at a user turn?</td></tr><tr><td>Memory</td><td>History vs memory: which outlives the chat?</td></tr></table></div><div class="takeaways"><h3>Key takeaways</h3><div class="tk">Models are stateless; history is your job.</div><div class="tk"><code class="i">all_messages()</code> continues, <code class="i">new_messages()</code> appends.</div><div class="tk">Store with <code class="i">ModelMessagesTypeAdapter</code>.</div><div class="tk">Trim on turn boundaries; keep facts in memory.</div></div></div><div class="col"><div class="blk"><div class="label"><div class="num">2</div><h2>Sample question</h2></div><div class="col" style="gap:12px"><pre class="out">Q7. Agent A chats, then you pass its
+    messages to agent B. Whose
+    instructions does the model see?
+  A) A&#x27;s   B) B&#x27;s   C) both   D) none
+
+Answer: B. Only the current agent&#x27;s
+instructions are sent; A&#x27;s system_prompt
+parts would still be in the history.</pre></div></div></div></div></div></div>
+<div class="foot"><span class="try"><b>Try it:</b> ask Claude for the 10 questions, answer them all, then ask it to grade you.</span><span class="brand">Pydantic AI · The 250-Prompt Method</span></div>
+</div></body></html>

@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Prompt 248 Infographic</title>
+<link rel="stylesheet" href="../prompt.css">
+<script>
+// Scale the body so it fills the 16:9 canvas without overflowing (widening it as it shrinks).
+addEventListener('load', () => {
+  const main = document.querySelector('.main'), fit = document.querySelector('.fit');
+  const W = 1488, avail = main.clientHeight - 24;
+  let s = 1;
+  for (let i = 0; i < 8; i++) {
+    fit.style.width = (W / s) + 'px';
+    const next = Math.max(0.55, Math.min(1.18, avail / fit.offsetHeight));
+    if (Math.abs(next - s) < 0.003) break;
+    s = next;
+  }
+  fit.style.width = (W / s) + 'px';
+  while (fit.offsetHeight * s > avail && s > 0.55) { s -= 0.01; fit.style.width = (W / s) + 'px'; }
+  fit.style.transform = `scale(${s})`;
+  document.body.dataset.s = s.toFixed(3);
+  document.body.dataset.over = fit.offsetHeight * s > avail + 2 ? '1' : '0';
+});
+</script>
+</head><body><div class="page">
+<header class="hero">
+  <div>
+    <div class="kicker">Learn Pydantic AI in 250 Prompts · Module 10 · <b>Prompt 248</b></div>
+    <h1>Review my capstone like a senior</h1>
+    <div class="hook">Paste your capstone and ask for a review on <b>four axes</b>. A good review names the problem, why it matters, and a concrete fix.</div>
+    <div class="badges"><span class="badge kind">Concept</span><span class="badge">Module 10 · Multi-agent apps, MCP and capstone projects</span></div>
+  </div>
+  <div class="ask"><div class="k"><span class="who">💬</span>Prompt #248 · send this to Claude</div>
+    <p>Review my capstone code like a senior engineer: structure, typing, error handling, and what to improve.</p></div>
+</header>
+<div class="main"><div class="fit"><div class="cols one"><div class="col"><div class="blk"><div class="label"><div class="num">1</div><h2>What a senior engineer looks at</h2></div><table class="t"><tr><th>Axis</th><th>Good sign</th><th>Red flag</th></tr><tr><td>Structure</td><td>agents, tools, models in clear modules</td><td>one 600-line <code class="i">main.py</code></td></tr><tr><td>Typing</td><td><code class="i">deps_type</code>, <code class="i">output_type</code>, typed tools</td><td><code class="i">dict</code> and <code class="i">Any</code> everywhere</td></tr><tr><td>Errors</td><td><code class="i">ModelRetry</code>, limits, timeouts</td><td>bare <code class="i">except:</code> or no handling</td></tr><tr><td>Tests &amp; evals</td><td>offline tests + a dataset</td><td>&quot;I tried it once and it worked&quot;</td></tr></table></div><div class="callout tip"><div class="ct">Ask for priorities</div>End your prompt with: “List the top 3 changes by impact, with a code example for each.” Then fix them one at a time, re-running your tests after each.</div><div class="takeaways"><h3>Key takeaways</h3><div class="tk">Ask for specific, ranked feedback.</div><div class="tk">Fix one thing at a time, then re-test.</div><div class="tk">Types and tests are the cheapest quality wins.</div></div></div></div></div></div>
+<div class="foot"><span class="try"><b>Try it:</b> ask for the review, apply the #1 fix, and run your tests and evals again.</span><span class="brand">Pydantic AI · The 250-Prompt Method</span></div>
+</div></body></html>

@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Prompt 83 Infographic</title>
+<link rel="stylesheet" href="../prompt.css">
+<script>
+// Scale the body so it fills the 16:9 canvas without overflowing (widening it as it shrinks).
+addEventListener('load', () => {
+  const main = document.querySelector('.main'), fit = document.querySelector('.fit');
+  const W = 1488, avail = main.clientHeight - 24;
+  let s = 1;
+  for (let i = 0; i < 8; i++) {
+    fit.style.width = (W / s) + 'px';
+    const next = Math.max(0.55, Math.min(1.18, avail / fit.offsetHeight));
+    if (Math.abs(next - s) < 0.003) break;
+    s = next;
+  }
+  fit.style.width = (W / s) + 'px';
+  while (fit.offsetHeight * s > avail && s > 0.55) { s -= 0.01; fit.style.width = (W / s) + 'px'; }
+  fit.style.transform = `scale(${s})`;
+  document.body.dataset.s = s.toFixed(3);
+  document.body.dataset.over = fit.offsetHeight * s > avail + 2 ? '1' : '0';
+});
+</script>
+</head><body><div class="page">
+<header class="hero">
+  <div>
+    <div class="kicker">Learn Pydantic AI in 250 Prompts · Module 4 · <b>Prompt 83</b></div>
+    <h1>Data or a question: Box | str</h1>
+    <div class="hook">With <code class="i">output_type=Box | str</code> the model can <b>return a Box</b> when it has enough facts, or <b>reply with text</b> to ask for what&#x27;s missing.</div>
+    <div class="badges"><span class="badge kind">Concept</span><span class="badge">Module 4 · Structured output</span></div>
+  </div>
+  <div class="ask"><div class="k"><span class="who">💬</span>Prompt #83 · send this to Claude</div>
+    <p>Show me union output types, e.g. Box | str, so the agent can return data or ask a clarifying question.</p></div>
+</header>
+<div class="main"><div class="fit"><div class="cols two"><div class="col"><div class="blk"><div class="label"><div class="num">1</div><h2>Two possible results</h2></div><div class="compare neutral"><div class="col left"><h3>Enough information</h3><ul><li>Model calls the <code class="i">final_result</code> tool</li><li><code class="i">result.output</code> is a <code class="i">Box</code></li><li>Use <code class="i">out.width</code>, <code class="i">out.depth</code>…</li></ul></div><div class="col right"><h3>Something missing</h3><ul><li>Model answers with plain text</li><li><code class="i">result.output</code> is a <code class="i">str</code></li><li>Show it to the user as a question</li></ul></div></div></div><div class="takeaways"><h3>Key takeaways</h3><div class="tk">Adding <code class="i">str</code> to the union allows a text reply.</div><div class="tk">Check the result with <code class="i">isinstance()</code>.</div><div class="tk">Tell the model when to ask instead of guess.</div><div class="tk">Great for chatbots that collect details.</div></div></div><div class="col"><div class="blk"><div class="label"><div class="num">2</div><h2>box_or_ask.py</h2></div><div class="col" style="gap:12px"><pre class="code"><span class="kw">from</span> pydantic <span class="kw">import</span> <span class="ty">BaseModel</span>
+<span class="kw">from</span> pydantic_ai <span class="kw">import</span> <span class="ty">Agent</span>
+
+<span class="kw">class</span> <span class="ty">Box</span>(<span class="ty">BaseModel</span>):
+    width: <span class="ty">int</span>
+    height: <span class="ty">int</span>
+    depth: <span class="ty">int</span>
+    units: <span class="ty">str</span>
+
+agent = <span class="ty">Agent</span>(<span class="st">&quot;anthropic:claude-sonnet-5-5&quot;</span>,
+              output_type=<span class="ty">Box</span> | <span class="ty">str</span>,
+              instructions=<span class="st">&quot;Extract a box size. If anything &quot;</span>
+                           <span class="st">&quot;is missing, ask the user for it.&quot;</span>)
+<span class="kw">for</span> q <span class="kw">in</span> [<span class="st">&quot;Box 10x20x30 cm&quot;</span>, <span class="st">&quot;A box 10 wide&quot;</span>]:
+    out = agent.run_sync(q).output
+    print(<span class="st">&quot;BOX:&quot;</span> <span class="kw">if</span> isinstance(out, <span class="ty">Box</span>) <span class="kw">else</span> <span class="st">&quot;ASK:&quot;</span>, out)</pre><pre class="out"><span class="p">&gt;</span> python box_or_ask.py
+BOX: width=10 height=20 depth=30 units=&#x27;cm&#x27;
+ASK: What are the height and depth, and
+which units should I use?</pre></div></div></div></div></div></div>
+<div class="foot"><span class="try"><b>Try it:</b> answer the clarifying question by passing <code class="i">message_history</code> and get the Box on run 2.</span><span class="brand">Pydantic AI · The 250-Prompt Method</span></div>
+</div></body></html>

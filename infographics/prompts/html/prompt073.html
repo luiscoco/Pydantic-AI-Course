@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Prompt 73 Infographic</title>
+<link rel="stylesheet" href="../prompt.css">
+<script>
+// Scale the body so it fills the 16:9 canvas without overflowing (widening it as it shrinks).
+addEventListener('load', () => {
+  const main = document.querySelector('.main'), fit = document.querySelector('.fit');
+  const W = 1488, avail = main.clientHeight - 24;
+  let s = 1;
+  for (let i = 0; i < 8; i++) {
+    fit.style.width = (W / s) + 'px';
+    const next = Math.max(0.55, Math.min(1.18, avail / fit.offsetHeight));
+    if (Math.abs(next - s) < 0.003) break;
+    s = next;
+  }
+  fit.style.width = (W / s) + 'px';
+  while (fit.offsetHeight * s > avail && s > 0.55) { s -= 0.01; fit.style.width = (W / s) + 'px'; }
+  fit.style.transform = `scale(${s})`;
+  document.body.dataset.s = s.toFixed(3);
+  document.body.dataset.over = fit.offsetHeight * s > avail + 2 ? '1' : '0';
+});
+</script>
+</head><body><div class="page">
+<header class="hero">
+  <div>
+    <div class="kicker">Learn Pydantic AI in 250 Prompts · Module 3 · <b>Prompt 73</b></div>
+    <h1>Instructions, tools and output: no repeats</h1>
+    <div class="hook">Each piece of information has <b>one home</b>. The model already receives tool docstrings and the output schema, so don&#x27;t copy them into the instructions.</div>
+    <div class="badges"><span class="badge kind">Concept</span><span class="badge">Module 3 · Instructions and system prompts</span></div>
+  </div>
+  <div class="ask"><div class="k"><span class="who">💬</span>Prompt #73 · send this to Claude</div>
+    <p>Explain how instructions interact with output_type and tools, so I don&#x27;t repeat myself.</p></div>
+</header>
+<div class="main"><div class="fit"><div class="cols two"><div class="col"><div class="blk"><div class="label"><div class="num">1</div><h2>Put each thing in its place</h2></div><table class="t"><tr><th>Information</th><th>Write it in</th><th>The model receives it as</th></tr><tr><td>Role, goal, rules, tone</td><td><code class="i">instructions</code></td><td>instructions text</td></tr><tr><td>What a tool does</td><td>tool docstring + parameter types</td><td>a tool definition</td></tr><tr><td>Shape of the answer</td><td><code class="i">output_type</code> model</td><td>a JSON schema</td></tr><tr><td>Meaning of each field</td><td><code class="i">Field(description=...)</code></td><td>descriptions in the schema</td></tr></table></div><div class="takeaways"><h3>Key takeaways</h3><div class="tk">Docstrings and fields are sent automatically.</div><div class="tk">Instructions say <b>when</b> and <b>why</b>, not the schema.</div><div class="tk">One source of truth: change it in one place.</div><div class="tk">Duplicated rules drift apart and confuse the model.</div></div></div><div class="col"><div class="blk"><div class="label"><div class="num">2</div><h2>Each fact in one place</h2></div><div class="col" style="gap:12px"><pre class="code"><span class="kw">from</span> pydantic <span class="kw">import</span> <span class="ty">BaseModel</span>, <span class="ty">Field</span>
+<span class="kw">from</span> pydantic_ai <span class="kw">import</span> <span class="ty">Agent</span>
+
+<span class="kw">class</span> <span class="ty">Weather</span>(<span class="ty">BaseModel</span>):
+    city: <span class="ty">str</span> = <span class="ty">Field</span>(description=<span class="st">&quot;City name in English&quot;</span>)
+    temp_c: <span class="ty">float</span> = <span class="ty">Field</span>(description=<span class="st">&quot;Temperature in Celsius&quot;</span>)
+
+agent = <span class="ty">Agent</span>(<span class="st">&quot;anthropic:claude-sonnet-5-5&quot;</span>, output_type=<span class="ty">Weather</span>,
+              instructions=<span class="st">&quot;You are a weather assistant. &quot;</span>
+                           <span class="st">&quot;Always use get_temp; never guess.&quot;</span>)
+
+<span class="fn">@agent.tool_plain</span>
+<span class="kw">def</span> get_temp(city: <span class="ty">str</span>) -&gt; <span class="ty">float</span>:
+    <span class="st">&quot;&quot;&quot;Return the current temperature in Celsius for a city.&quot;&quot;&quot;</span>
+    <span class="kw">return</span> 21.5</pre></div></div></div></div></div></div>
+<div class="foot"><span class="try"><b>Try it:</b> delete any field list from your instructions and check the output is still correct.</span><span class="brand">Pydantic AI · The 250-Prompt Method</span></div>
+</div></body></html>

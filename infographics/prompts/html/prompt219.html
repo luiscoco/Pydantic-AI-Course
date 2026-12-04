@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Prompt 219 Infographic</title>
+<link rel="stylesheet" href="../prompt.css">
+<script>
+// Scale the body so it fills the 16:9 canvas without overflowing (widening it as it shrinks).
+addEventListener('load', () => {
+  const main = document.querySelector('.main'), fit = document.querySelector('.fit');
+  const W = 1488, avail = main.clientHeight - 24;
+  let s = 1;
+  for (let i = 0; i < 8; i++) {
+    fit.style.width = (W / s) + 'px';
+    const next = Math.max(0.55, Math.min(1.18, avail / fit.offsetHeight));
+    if (Math.abs(next - s) < 0.003) break;
+    s = next;
+  }
+  fit.style.width = (W / s) + 'px';
+  while (fit.offsetHeight * s > avail && s > 0.55) { s -= 0.01; fit.style.width = (W / s) + 'px'; }
+  fit.style.transform = `scale(${s})`;
+  document.body.dataset.s = s.toFixed(3);
+  document.body.dataset.over = fit.offsetHeight * s > avail + 2 ? '1' : '0';
+});
+</script>
+</head><body><div class="page">
+<header class="hero">
+  <div>
+    <div class="kicker">Learn Pydantic AI in 250 Prompts · Module 9 · <b>Prompt 219</b></div>
+    <h1>Instrument an agent with Logfire</h1>
+    <div class="hook">Three lines turn on tracing for <b>every</b> agent: each run, model call and tool call shows up live in the <b>Pydantic Logfire</b> dashboard.</div>
+    <div class="badges"><span class="badge kind">Concept</span><span class="badge">Module 9 · Testing, evals and observability</span></div>
+  </div>
+  <div class="ask"><div class="k"><span class="who">💬</span>Prompt #219 · send this to Claude</div>
+    <p>Show me how to instrument an agent with Pydantic Logfire in a few lines and what I see in the dashboard.</p></div>
+</header>
+<div class="main"><div class="fit"><div class="cols two"><div class="col"><div class="blk"><div class="label"><div class="num">1</div><h2>Set up once</h2></div><div class="steps n4"><div class="step"><div class="sn">1</div><h3>Install</h3><p><code class="i">pip install logfire</code> (already there with <code class="i">pydantic-ai</code>).</p></div><div class="step"><div class="sn">2</div><h3>Connect</h3><p>Run <code class="i">logfire auth</code> and create a project; it writes <code class="i">.logfire/</code>.</p></div><div class="step"><div class="sn">3</div><h3>Instrument</h3><p><code class="i">logfire.configure()</code> then <code class="i">logfire.instrument_pydantic_ai()</code>.</p></div><div class="step"><div class="sn">4</div><h3>Look</h3><p>Open the dashboard: a tree of spans per run, with tokens and cost.</p></div></div></div><div class="takeaways"><h3>Key takeaways</h3><div class="tk"><code class="i">configure()</code> once, at app start-up.</div><div class="tk"><code class="i">instrument_pydantic_ai()</code> covers every agent.</div><div class="tk">Give agents a <code class="i">name=</code> to tell traces apart.</div><div class="tk">Keep <code class="i">.logfire/</code> and tokens out of git.</div></div></div><div class="col"><div class="blk"><div class="label"><div class="num">2</div><h2>In code</h2></div><div class="col" style="gap:12px"><pre class="code"><span class="kw">import</span> logfire
+<span class="kw">from</span> pydantic_ai <span class="kw">import</span> <span class="ty">Agent</span>
+
+logfire.configure()                  <span class="cm"># reads .logfire/ or LOGFIRE_TOKEN</span>
+logfire.instrument_pydantic_ai()     <span class="cm"># trace all agents</span>
+
+agent = <span class="ty">Agent</span>(<span class="st">&quot;anthropic:claude-sonnet-5-5&quot;</span>, name=<span class="st">&quot;support_agent&quot;</span>)
+agent.run_sync(<span class="st">&quot;Where is my order 42?&quot;</span>)</pre></div></div><div class="callout tip"><div class="ct">In the dashboard you see</div>The prompt and answer, every tool call with its arguments, tokens per request, durations, and any exception, all as one trace.</div></div></div></div></div>
+<div class="foot"><span class="try"><b>Try it:</b> instrument your trip-planner, run it twice, and compare the two traces.</span><span class="brand">Pydantic AI · The 250-Prompt Method</span></div>
+</div></body></html>

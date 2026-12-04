@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Prompt 159 Infographic</title>
+<link rel="stylesheet" href="../prompt.css">
+<script>
+// Scale the body so it fills the 16:9 canvas without overflowing (widening it as it shrinks).
+addEventListener('load', () => {
+  const main = document.querySelector('.main'), fit = document.querySelector('.fit');
+  const W = 1488, avail = main.clientHeight - 24;
+  let s = 1;
+  for (let i = 0; i < 8; i++) {
+    fit.style.width = (W / s) + 'px';
+    const next = Math.max(0.55, Math.min(1.18, avail / fit.offsetHeight));
+    if (Math.abs(next - s) < 0.003) break;
+    s = next;
+  }
+  fit.style.width = (W / s) + 'px';
+  while (fit.offsetHeight * s > avail && s > 0.55) { s -= 0.01; fit.style.width = (W / s) + 'px'; }
+  fit.style.transform = `scale(${s})`;
+  document.body.dataset.s = s.toFixed(3);
+  document.body.dataset.over = fit.offsetHeight * s > avail + 2 ? '1' : '0';
+});
+</script>
+</head><body><div class="page">
+<header class="hero">
+  <div>
+    <div class="kicker">Learn Pydantic AI in 250 Prompts · Module 7 · <b>Prompt 159</b></div>
+    <h1>Context windows: why long chats cost more</h1>
+    <div class="hook">Every turn re-sends the <b>whole history</b>. Input tokens grow each turn until you hit the model&#x27;s <b>context window</b> (its max input size).</div>
+    <div class="badges"><span class="badge kind">Concept</span><span class="badge">Module 7 · Conversations and message history</span></div>
+  </div>
+  <div class="ask"><div class="k"><span class="who">💬</span>Prompt #159 · send this to Claude</div>
+    <p>Explain context windows and why long histories become slow and expensive.</p></div>
+</header>
+<div class="main"><div class="fit"><div class="cols two"><div class="col"><div class="blk"><div class="label"><div class="num">1</div><h2>What a long history costs you</h2></div><div class="grid4"><div class="card"><div class="icon">💸</div><h3>Money</h3><p>You pay for every input token, on every turn, again.</p></div><div class="card"><div class="icon">🐢</div><h3>Speed</h3><p>More tokens to read = slower answers.</p></div><div class="card"><div class="icon">🧱</div><h3>Hard limit</h3><p>Past the window the request fails.</p></div><div class="card"><div class="icon">🌫️</div><h3>Focus</h3><p>Details buried mid-history get missed.</p></div></div></div><div class="takeaways"><h3>Key takeaways</h3><div class="tk">Input tokens = whole history, every turn.</div><div class="tk">Cost and latency grow with the chat.</div><div class="tk">The context window is a hard ceiling.</div><div class="tk">Fix: trim or summarise (next prompts).</div></div></div><div class="col"><div class="blk"><div class="label"><div class="num">2</div><h2>grow.py</h2></div><div class="col" style="gap:12px"><pre class="code">history = []
+<span class="kw">for</span> q <span class="kw">in</span> [<span class="st">&quot;Hi&quot;</span>, <span class="st">&quot;Tell me a story&quot;</span>, <span class="st">&quot;Make it longer&quot;</span>, <span class="st">&quot;Again&quot;</span>]:
+    r = agent.run_sync(q, message_history=history)
+    history = r.all_messages()
+    print(len(history), <span class="st">&quot;msgs -&gt;&quot;</span>, r.usage.input_tokens, <span class="st">&quot;in&quot;</span>)</pre><pre class="out"><span class="p">&gt;</span> python grow.py
+2 msgs -&gt; 12 in
+4 msgs -&gt; 61 in
+6 msgs -&gt; 598 in
+8 msgs -&gt; 1187 in</pre></div></div></div></div></div></div>
+<div class="foot"><span class="try"><b>Try it:</b> run 10 turns and plot <code class="i">input_tokens</code> per turn; is it linear or faster?</span><span class="brand">Pydantic AI · The 250-Prompt Method</span></div>
+</div></body></html>

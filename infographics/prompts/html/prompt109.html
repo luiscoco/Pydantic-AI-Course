@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Prompt 109 Infographic</title>
+<link rel="stylesheet" href="../prompt.css">
+<script>
+// Scale the body so it fills the 16:9 canvas without overflowing (widening it as it shrinks).
+addEventListener('load', () => {
+  const main = document.querySelector('.main'), fit = document.querySelector('.fit');
+  const W = 1488, avail = main.clientHeight - 24;
+  let s = 1;
+  for (let i = 0; i < 8; i++) {
+    fit.style.width = (W / s) + 'px';
+    const next = Math.max(0.55, Math.min(1.18, avail / fit.offsetHeight));
+    if (Math.abs(next - s) < 0.003) break;
+    s = next;
+  }
+  fit.style.width = (W / s) + 'px';
+  while (fit.offsetHeight * s > avail && s > 0.55) { s -= 0.01; fit.style.width = (W / s) + 'px'; }
+  fit.style.transform = `scale(${s})`;
+  document.body.dataset.s = s.toFixed(3);
+  document.body.dataset.over = fit.offsetHeight * s > avail + 2 ? '1' : '0';
+});
+</script>
+</head><body><div class="page">
+<header class="hero">
+  <div>
+    <div class="kicker">Learn Pydantic AI in 250 Prompts · Module 5 · <b>Prompt 109</b></div>
+    <h1>A tool that calls a real web API</h1>
+    <div class="hook">Tools can fetch live data. Use <b>httpx</b> inside an <code class="i">async</code> tool to call a free API, then return just the part the model needs.</div>
+    <div class="badges"><span class="badge kind">Concept</span><span class="badge">Module 5 · Tools</span></div>
+  </div>
+  <div class="ask"><div class="k"><span class="who">💬</span>Prompt #109 · send this to Claude</div>
+    <p>Show me a tool that calls a real web API with httpx, such as a free weather or currency API.</p></div>
+</header>
+<div class="main"><div class="fit"><div class="cols two"><div class="col"><div class="blk"><div class="label"><div class="num">1</div><h2>Live data in four hops</h2></div><div class="flow"><div class="fbox c-slate"><div class="k">Model</div><div class="v">weather(40.4, -3.7)</div><p>fills in lat/lon for Madrid</p></div><div class="sep">→</div><div class="fbox c-blue"><div class="k">Your tool</div><div class="v">httpx GET</div><p>calls api.open-meteo.com (free, no key)</p></div><div class="sep">→</div><div class="fbox c-purple"><div class="k">API</div><div class="v">JSON</div><p>you return only <code class="i">current</code></p></div><div class="sep">→</div><div class="fbox c-teal"><div class="k">Model</div><div class="v">answer</div><p>turns numbers into a sentence</p></div></div></div><div class="takeaways"><h3>Key takeaways</h3><div class="tk">Network tools should be <code class="i">async</code> and use a timeout.</div><div class="tk">Return a small dict, not the whole response.</div><div class="tk"><code class="i">raise_for_status()</code> turns HTTP errors into exceptions.</div><div class="tk">The model can work out coordinates for you.</div></div></div><div class="col"><div class="blk"><div class="label"><div class="num">2</div><h2>weather_tool.py</h2></div><div class="col" style="gap:12px"><pre class="code"><span class="kw">import</span> httpx
+<span class="kw">from</span> pydantic_ai <span class="kw">import</span> <span class="ty">Agent</span>
+agent = <span class="ty">Agent</span>(<span class="st">&quot;anthropic:claude-sonnet-5-5&quot;</span>)
+URL = <span class="st">&quot;https://api.open-meteo.com/v1/forecast&quot;</span>
+
+<span class="fn">@agent.tool_plain</span>
+<span class="kw">async</span> <span class="kw">def</span> weather(lat: <span class="ty">float</span>, lon: <span class="ty">float</span>) -&gt; <span class="ty">dict</span>:
+    <span class="st">&quot;&quot;&quot;Current temperature (°C) and wind at a place.&quot;&quot;&quot;</span>
+    params = {<span class="st">&quot;latitude&quot;</span>: lat, <span class="st">&quot;longitude&quot;</span>: lon,
+              <span class="st">&quot;current&quot;</span>: <span class="st">&quot;temperature_2m,wind_speed_10m&quot;</span>}
+    <span class="kw">async</span> <span class="kw">with</span> httpx.<span class="ty">AsyncClient</span>(timeout=10) <span class="kw">as</span> client:
+        r = <span class="kw">await</span> client.get(URL, params=params)
+        r.raise_for_status()
+        <span class="kw">return</span> r.json()[<span class="st">&quot;current&quot;</span>]
+
+print(agent.run_sync(<span class="st">&quot;Weather in Madrid now?&quot;</span>).output)</pre><pre class="out"><span class="p">&gt;</span> python weather_tool.py
+It&#x27;s 18.4 °C in Madrid with a light
+wind of 7 km/h.</pre></div></div></div></div></div></div>
+<div class="foot"><span class="try"><b>Try it:</b> add a <code class="i">currency(base, target)</code> tool using api.frankfurter.app.</span><span class="brand">Pydantic AI · The 250-Prompt Method</span></div>
+</div></body></html>

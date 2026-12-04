@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Prompt 206 Infographic</title>
+<link rel="stylesheet" href="../prompt.css">
+<script>
+// Scale the body so it fills the 16:9 canvas without overflowing (widening it as it shrinks).
+addEventListener('load', () => {
+  const main = document.querySelector('.main'), fit = document.querySelector('.fit');
+  const W = 1488, avail = main.clientHeight - 24;
+  let s = 1;
+  for (let i = 0; i < 8; i++) {
+    fit.style.width = (W / s) + 'px';
+    const next = Math.max(0.55, Math.min(1.18, avail / fit.offsetHeight));
+    if (Math.abs(next - s) < 0.003) break;
+    s = next;
+  }
+  fit.style.width = (W / s) + 'px';
+  while (fit.offsetHeight * s > avail && s > 0.55) { s -= 0.01; fit.style.width = (W / s) + 'px'; }
+  fit.style.transform = `scale(${s})`;
+  document.body.dataset.s = s.toFixed(3);
+  document.body.dataset.over = fit.offsetHeight * s > avail + 2 ? '1' : '0';
+});
+</script>
+</head><body><div class="page">
+<header class="hero">
+  <div>
+    <div class="kicker">Learn Pydantic AI in 250 Prompts · Module 9 · <b>Prompt 206</b></div>
+    <h1>override() in a pytest fixture</h1>
+    <div class="hook">Your app creates its agent with a real model. In tests, a <b>fixture</b> swaps it for TestModel with <code class="i">agent.override()</code>, so <b>app code never changes</b>.</div>
+    <div class="badges"><span class="badge kind">Concept</span><span class="badge">Module 9 · Testing, evals and observability</span><span class="badge free">No API key needed</span></div>
+  </div>
+  <div class="ask"><div class="k"><span class="who">💬</span>Prompt #206 · send this to Claude</div>
+    <p>Show me agent.override(model=TestModel()) inside a pytest fixture so app code stays unchanged.</p></div>
+</header>
+<div class="main"><div class="fit"><div class="cols two"><div class="col"><div class="blk"><div class="label"><div class="num">1</div><h2>Two ways to get a fake model</h2></div><div class="compare"><div class="col left"><h3>Edit the app for tests</h3><ul><li><code class="i">if TESTING: model = &#x27;test&#x27;</code> in app code</li><li>test-only branches leak into production</li><li>easy to forget to switch back</li></ul></div><div class="col right"><h3>Override in a fixture</h3><ul><li>app code stays exactly the same</li><li>the fake model lives only in <code class="i">tests/</code></li><li>undone automatically when the test ends</li></ul></div></div></div><div class="takeaways"><h3>Key takeaways</h3><div class="tk"><code class="i">override()</code> is a context manager: it undoes itself.</div><div class="tk">Put shared fixtures in <code class="i">tests/conftest.py</code>.</div><div class="tk">A test asks for a fixture by naming it as a parameter.</div><div class="tk">It also works for code that calls the agent deep inside.</div></div></div><div class="col"><div class="blk"><div class="label"><div class="num">2</div><h2>In code</h2></div><div class="col" style="gap:12px"><pre class="code"><span class="cm"># tests/conftest.py</span>
+<span class="kw">import</span> pytest
+<span class="kw">from</span> pydantic_ai.models.test <span class="kw">import</span> <span class="ty">TestModel</span>
+<span class="kw">from</span> my_app <span class="kw">import</span> agent
+
+<span class="fn">@pytest.fixture</span>
+<span class="kw">def</span> fake_agent():
+    <span class="kw">with</span> agent.override(model=<span class="ty">TestModel</span>()):
+        <span class="kw">yield</span> agent          <span class="cm"># the test runs here</span>
+
+<span class="cm"># tests/test_app.py</span>
+<span class="kw">def</span> test_reply(fake_agent):
+    result = fake_agent.run_sync(<span class="st">&quot;hi&quot;</span>)
+    <span class="kw">assert</span> result.output</pre></div></div></div></div></div></div>
+<div class="foot"><span class="try"><b>Try it:</b> also override <code class="i">deps=</code> in the fixture to inject a fake database.</span><span class="brand">Pydantic AI · The 250-Prompt Method</span></div>
+</div></body></html>

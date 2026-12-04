@@ -1,0 +1,634 @@
+[
+ {
+  "n": 101,
+  "title": "What is a tool?",
+  "hook": "A **tool** is a normal Python function the model is allowed to ask for. The model never runs code: it **asks**, your program **runs** the function and sends back the result.",
+  "kind": "concept",
+  "visual": {
+   "title": "One question, one tool call",
+   "type": "flow",
+   "steps": [
+    {"k": "You", "v": "\"Time in Tokyo?\"", "p": "prompt + list of tools"},
+    {"k": "Model", "v": "decides", "p": "\"I need a tool\" → asks to call `get_time`"},
+    {"k": "Your code", "v": "get_time(\"Tokyo\")", "p": "Pydantic AI runs the function"},
+    {"k": "Model", "v": "reads result", "p": "gets `\"22:15\"` back"},
+    {"k": "Answer", "v": "result.output", "p": "\"It's 22:15 in Tokyo.\""}
+   ]
+  },
+  "code": "from pydantic_ai import Agent\n\nagent = Agent(\"anthropic:claude-sonnet-5-5\")\n\n@agent.tool_plain                     # register a tool\ndef get_time(city: str) -> str:\n    \"\"\"Current local time in a city.\"\"\"   # the model reads this\n    return \"22:15\"                      # fake value for now\n\nprint(agent.run_sync(\"What time is it in Tokyo?\").output)",
+  "codeLabel": "The smallest tool",
+  "callout": {"type": "idea", "title": "How does the model decide?", "text": "It sees each tool's **name, description and parameters**. If the question needs data it doesn't have, it asks for the tool that fits best. If not, it just answers."},
+  "takeaways": [
+   "A tool = a Python function the model can request.",
+   "The model asks; **your** code runs the function.",
+   "Name + docstring + type hints tell the model when to use it.",
+   "One run can contain several model ↔ tool round trips."
+  ],
+  "tryit": "ask the agent \"What is 2 + 2?\" and check that it answers without calling the tool."
+ },
+ {
+  "n": 102,
+  "title": "Your first tool: what time is it?",
+  "hook": "Models don't know the current time. Add a tool with `@agent.tool_plain` and the agent can look it up **when it needs it**.",
+  "kind": "concept",
+  "visual": {
+   "title": "Without vs with the tool",
+   "type": "compare",
+   "mode": "good-bad",
+   "left": {"h": "No tool", "items": ["\"I can't access the current time.\"", "Or worse: it **guesses** a time", "The answer is frozen at training time"]},
+   "right": {"h": "With `current_time` tool", "items": ["Model calls `current_time()`", "Your function returns the real clock", "\"It's 14:32 right now.\""]}
+  },
+  "code": "from datetime import datetime\nfrom pydantic_ai import Agent\n\nagent = Agent(\"anthropic:claude-sonnet-5-5\")\n\n@agent.tool_plain\ndef current_time() -> str:\n    \"\"\"Return the current local time as HH:MM.\"\"\"\n    return datetime.now().strftime(\"%H:%M\")\n\nresult = agent.run_sync(\"What time is it now?\")\nprint(result.output)",
+  "codeLabel": "time_tool.py",
+  "output": "> python time_tool.py\nIt's 14:32 right now.",
+  "takeaways": [
+   "`@agent.tool_plain` turns a function into a tool.",
+   "`tool_plain` = the tool needs no run context.",
+   "The docstring becomes the tool description.",
+   "Return a simple value: str, number, dict or list."
+  ],
+  "tryit": "ask \"How many minutes until midnight?\" and see the model use the tool, then do the math."
+ },
+ {
+  "n": 103,
+  "title": "How the tool schema is built",
+  "hook": "The model never sees your Python code. Pydantic AI turns the **signature** and **docstring** into a **JSON schema**, and that is all the model gets.",
+  "kind": "concept",
+  "visual": {
+   "title": "From function to schema",
+   "type": "flow",
+   "steps": [
+    {"k": "Name", "v": "to_miles", "p": "becomes the tool name"},
+    {"k": "Docstring", "v": "first line", "p": "becomes the **description**"},
+    {"k": "Args: section", "v": "km: …", "p": "each line → a parameter description"},
+    {"k": "Type hints", "v": "float, int", "p": "→ `number`, `integer`; defaults → optional"}
+   ]
+  },
+  "code": "from pydantic_ai import Agent\nfrom pydantic_ai.models.test import TestModel\n\nagent = Agent(\"test\")\n\n@agent.tool_plain\ndef to_miles(km: float, digits: int = 1) -> float:\n    \"\"\"Convert kilometres to miles.\n\n    Args:\n        km: Distance in kilometres.\n    \"\"\"\n    return round(km * 0.621, digits)\n\ntm = TestModel(); agent.run_sync(\"hi\", model=tm)\nprint(tm.last_model_request_parameters.function_tools[0])",
+  "codeLabel": "show_schema.py (no API key)",
+  "output": "> python show_schema.py\n# name='to_miles', schema (re-wrapped):\n{\"type\": \"object\",\n \"properties\": {\n  \"km\": {\"type\": \"number\", \"description\":\n         \"Distance in kilometres.\"},\n  \"digits\": {\"type\": \"integer\",\n             \"default\": 1}},\n \"required\": [\"km\"]}",
+  "takeaways": [
+   "Type hints decide the JSON types the model must send.",
+   "Parameters with defaults are optional (not required).",
+   "Google, NumPy or Sphinx docstring `Args` all work.",
+   "Clear names + docs = better tool calls."
+  ],
+  "tryit": "add a description for `digits` in the docstring and print the schema again."
+ },
+ {
+  "n": 104,
+  "title": "A tool with several typed parameters",
+  "hook": "Give each parameter a precise type. A `Literal` restricts the model to a fixed list of choices, and Pydantic **validates** every call before your code runs.",
+  "kind": "concept",
+  "visual": {
+   "title": "Python type → what the model must send",
+   "type": "table",
+   "head": ["Parameter", "Type hint", "In the schema"],
+   "rows": [
+    ["`a`", "`float`", "`number` (required)"],
+    ["`b`", "`float`", "`number` (required)"],
+    ["`op`", "`Literal[\"+\", \"-\", \"*\", \"/\"]`", "`enum`: only these 4 values"],
+    ["`decimals`", "`int = 2`", "`integer` (optional, default 2)"]
+   ]
+  },
+  "code": "from typing import Literal\nfrom pydantic_ai import Agent\n\nagent = Agent(\"anthropic:claude-sonnet-5-5\")\n\n@agent.tool_plain\ndef calculate(a: float, b: float,\n              op: Literal[\"+\", \"-\", \"*\", \"/\"],\n              decimals: int = 2) -> float:\n    \"\"\"Apply op to a and b, e.g. a / b.\"\"\"\n    res = {\"+\": a + b, \"-\": a - b, \"*\": a * b}\n    value = a / b if op == \"/\" else res[op]\n    return round(value, decimals)\n\nprint(agent.run_sync(\"What is 12.5 times 8?\").output)",
+  "codeLabel": "calculator.py",
+  "output": "> python calculator.py\n12.5 times 8 is 100.",
+  "takeaways": [
+   "Each parameter gets its own type in the schema.",
+   "`Literal[...]` gives the model a fixed menu.",
+   "Bad arguments are rejected and sent back to retry.",
+   "Defaults make a parameter optional."
+  ],
+  "tryit": "ask \"divide 10 by 0\" and decide how your tool should answer."
+ },
+ {
+  "n": 105,
+  "title": "Exercise: dice or coin?",
+  "hook": "Give the agent **two tools** and watch which one it picks for each prompt. The choice comes from the tool names and descriptions.",
+  "kind": "exercise",
+  "visual": {
+   "title": "Your plan",
+   "type": "steps",
+   "items": [
+    {"h": "Write two tools", "p": "`roll_die(sides)` and `flip_coin()` with clear docstrings."},
+    {"h": "Ask 3 questions", "p": "One for dice, one for coin, one that is neither."},
+    {"h": "Check the choice", "p": "Look for `ToolCallPart` in `result.new_messages()`."},
+    {"h": "Break it", "p": "Rename a tool to `f1` with no docstring. Does it still choose well?"}
+   ]
+  },
+  "code": "import random\nfrom pydantic_ai import Agent\nagent = Agent(\"anthropic:claude-haiku-5-5\")\n\n@agent.tool_plain\ndef roll_die(sides: int = 6) -> int:\n    \"\"\"Roll one die with the given number of sides.\"\"\"\n    return random.randint(1, sides)\n\n@agent.tool_plain\ndef flip_coin() -> str:\n    \"\"\"Flip a coin. Returns heads or tails.\"\"\"\n    return random.choice([\"heads\", \"tails\"])\n\nfor q in [\"Roll a d20\", \"Heads or tails?\", \"Peru capital?\"]:\n    print(q, \"→\", agent.run_sync(q).output)",
+  "output": "> python dice_coin.py\nRoll a d20 → You rolled a 17!\nHeads or tails? → It's tails.\nPeru capital? → Lima.",
+  "takeaways": [
+   "The model picks a tool by matching the question.",
+   "No tool fits? It simply answers on its own.",
+   "Good names and docstrings = right choices.",
+   "`sides` is filled in by the model (20 for a d20)."
+  ],
+  "tryit": "ask \"roll two dice and flip a coin\" and count how many tool calls happen."
+ },
+ {
+  "n": 106,
+  "title": "@agent.tool vs @agent.tool_plain",
+  "hook": "Both register a tool. The only difference: `@agent.tool` gets a **RunContext** as its first argument, `@agent.tool_plain` does not.",
+  "kind": "concept",
+  "visual": {
+   "title": "Pick the decorator",
+   "type": "compare",
+   "mode": "neutral",
+   "left": {"h": "`@agent.tool_plain`", "items": ["Function gets only the model's arguments", "For pure helpers: math, time, dice", "Simplest choice: no context needed"]},
+   "right": {"h": "`@agent.tool`", "items": ["First parameter: `ctx: RunContext[Deps]`", "Reads `ctx.deps` (user, DB, HTTP client…)", "Also `ctx.usage`, `ctx.retry`, `ctx.messages`"]}
+  },
+  "code": "from pydantic_ai import Agent, RunContext\n\nagent = Agent(\"anthropic:claude-sonnet-5-5\", deps_type=str)\n\n@agent.tool_plain\ndef add(a: int, b: int) -> int:\n    \"\"\"Add two numbers.\"\"\"\n    return a + b\n\n@agent.tool\ndef my_name(ctx: RunContext[str]) -> str:\n    \"\"\"The name of the user you are talking to.\"\"\"\n    return ctx.deps          # \"Ana\", passed at run time\n\nagent.run_sync(\"Greet me and add 2+3\", deps=\"Ana\")",
+  "codeLabel": "Same agent, both kinds",
+  "takeaways": [
+   "`tool_plain`: no context, just the arguments.",
+   "`tool`: first argument is `ctx: RunContext`.",
+   "`ctx` is **not** in the schema; the model never sees it.",
+   "Use `tool` whenever you need deps or run info."
+  ],
+  "tryit": "change `my_name` to `tool_plain` and read the error you get."
+ },
+ {
+  "n": 107,
+  "title": "Trace which tools were called",
+  "hook": "Every tool call is saved in the run's **messages**. Loop over them and look for `ToolCallPart` (the request) and `ToolReturnPart` (the result).",
+  "kind": "concept",
+  "visual": {
+   "title": "What result.all_messages() contains",
+   "type": "flow",
+   "steps": [
+    {"k": "ModelRequest", "v": "UserPromptPart", "p": "your question"},
+    {"k": "ModelResponse", "v": "ToolCallPart", "p": "tool name + args"},
+    {"k": "ModelRequest", "v": "ToolReturnPart", "p": "what your function returned"},
+    {"k": "ModelResponse", "v": "TextPart", "p": "the final answer"}
+   ]
+  },
+  "code": "from pydantic_ai.messages import ToolCallPart, ToolReturnPart\n\nresult = agent.run_sync(\"Roll a d20 and flip a coin\")\nfor msg in result.all_messages():\n    for part in msg.parts:\n        if isinstance(part, ToolCallPart):\n            print(\"CALL  \", part.tool_name,\n                  part.args_as_dict())\n        elif isinstance(part, ToolReturnPart):\n            print(\"RETURN\", part.tool_name,\n                  part.content)",
+  "codeLabel": "trace_tools.py (agent from #105)",
+  "output": "> python trace_tools.py\nCALL   roll_die {'sides': 20}\nCALL   flip_coin {}\nRETURN roll_die 17\nRETURN flip_coin heads",
+  "takeaways": [
+   "`all_messages()` and `new_messages()` are methods.",
+   "`ToolCallPart`: `tool_name`, `args`, `tool_call_id`.",
+   "`ToolReturnPart`: the value your tool returned.",
+   "`args_as_dict()` always gives you a dict."
+  ],
+  "tryit": "also print `result.usage.tool_calls` and compare it with your count."
+ },
+ {
+  "n": 108,
+  "title": "Register tools with tools=[...]",
+  "hook": "Decorators are not the only way. Pass plain functions in `tools=[...]`, or wrap them in a `Tool(...)` to set a **name**, **retries** and more.",
+  "kind": "concept",
+  "visual": {
+   "title": "Useful Tool(...) options",
+   "type": "table",
+   "head": ["Option", "What it does"],
+   "rows": [
+    ["`name=`", "Name the model sees (default: function name)"],
+    ["`description=`", "Override the docstring text"],
+    ["`max_retries=`", "How many `ModelRetry` attempts are allowed"],
+    ["`takes_ctx=`", "Force with/without `RunContext` (auto-detected)"],
+    ["`requires_approval=`", "Pause for a human before running"],
+    ["`prepare=`", "Hide or edit the tool per run"]
+   ]
+  },
+  "code": "from pydantic_ai import Agent, RunContext, Tool\n\ndef roll_die(sides: int) -> int:\n    \"\"\"Roll a die.\"\"\"\n    return 4\n\ndef whoami(ctx: RunContext[str]) -> str:\n    \"\"\"Name of the current user.\"\"\"\n    return ctx.deps\n\nagent = Agent(\n    \"anthropic:claude-sonnet-5-5\",\n    deps_type=str,\n    tools=[whoami,                                   # plain function\n           Tool(roll_die, name=\"dice\", max_retries=2)],  # configured\n)",
+  "codeLabel": "Functions defined anywhere, attached once",
+  "takeaways": [
+   "`tools=[...]` keeps tool code in separate modules.",
+   "Plain functions work; ctx is detected automatically.",
+   "`Tool(...)` adds options without changing the function.",
+   "Same function can be reused by several agents."
+  ],
+  "tryit": "move your two tools from #105 into `tools.py` and import them into `tools=[...]`."
+ },
+ {
+  "n": 109,
+  "title": "A tool that calls a real web API",
+  "hook": "Tools can fetch live data. Use **httpx** inside an `async` tool to call a free API, then return just the part the model needs.",
+  "kind": "concept",
+  "visual": {
+   "title": "Live data in four hops",
+   "type": "flow",
+   "steps": [
+    {"k": "Model", "v": "weather(40.4, -3.7)", "p": "fills in lat/lon for Madrid"},
+    {"k": "Your tool", "v": "httpx GET", "p": "calls api.open-meteo.com (free, no key)"},
+    {"k": "API", "v": "JSON", "p": "you return only `current`"},
+    {"k": "Model", "v": "answer", "p": "turns numbers into a sentence"}
+   ]
+  },
+  "code": "import httpx\nfrom pydantic_ai import Agent\nagent = Agent(\"anthropic:claude-sonnet-5-5\")\nURL = \"https://api.open-meteo.com/v1/forecast\"\n\n@agent.tool_plain\nasync def weather(lat: float, lon: float) -> dict:\n    \"\"\"Current temperature (°C) and wind at a place.\"\"\"\n    params = {\"latitude\": lat, \"longitude\": lon,\n              \"current\": \"temperature_2m,wind_speed_10m\"}\n    async with httpx.AsyncClient(timeout=10) as client:\n        r = await client.get(URL, params=params)\n        r.raise_for_status()\n        return r.json()[\"current\"]\n\nprint(agent.run_sync(\"Weather in Madrid now?\").output)",
+  "codeLabel": "weather_tool.py",
+  "output": "> python weather_tool.py\nIt's 18.4 °C in Madrid with a light\nwind of 7 km/h.",
+  "takeaways": [
+   "Network tools should be `async` and use a timeout.",
+   "Return a small dict, not the whole response.",
+   "`raise_for_status()` turns HTTP errors into exceptions.",
+   "The model can work out coordinates for you."
+  ],
+  "tryit": "add a `currency(base, target)` tool using api.frankfurter.app."
+ },
+ {
+  "n": 110,
+  "title": "Exercise: a unit-converter agent",
+  "hook": "Build an agent with **three tools**: length, weight and temperature. The model picks the right one; your code does the exact math.",
+  "kind": "exercise",
+  "visual": {
+   "title": "Your plan",
+   "type": "steps",
+   "items": [
+    {"h": "Three tools", "p": "`length`, `weight`, `temperature`, each with a `Literal` unit."},
+    {"h": "Tell it to use them", "p": "Instructions: \"Always convert with a tool.\""},
+    {"h": "Test 5 questions", "p": "\"5 km in miles\", \"98.6 F in C\", \"2 lb in kg\"…"},
+    {"h": "Check the trace", "p": "Right tool, right unit for every question?"}
+   ]
+  },
+  "code": "from typing import Literal\nfrom pydantic_ai import Agent\n\nagent = Agent(\"anthropic:claude-haiku-5-5\",\n              instructions=\"Always convert with a tool.\")\n\n@agent.tool_plain\ndef length(value: float, from_unit: Literal[\"km\", \"mi\"]) -> float:\n    \"\"\"Convert km → miles or miles → km.\"\"\"\n    return value * 0.621371 if from_unit == \"km\" else value / 0.621371\n\n@agent.tool_plain\ndef temperature(value: float, from_unit: Literal[\"C\", \"F\"]) -> float:\n    \"\"\"Convert Celsius ↔ Fahrenheit.\"\"\"\n    return value * 9 / 5 + 32 if from_unit == \"C\" else (value - 32) * 5 / 9\n# weight(): same pattern with \"kg\" / \"lb\" and 2.20462",
+  "codeLabel": "Starter code (finish weight yourself)",
+  "takeaways": [
+   "Let the LLM choose; let Python calculate.",
+   "`Literal` units stop typos like \"kms\".",
+   "Instructions can push the model to use tools.",
+   "Check the trace, not only the final answer."
+  ],
+  "tryit": "ask \"How many pounds is 3 kg plus 4 lb?\" and see two tool calls in one run."
+ },
+ {
+  "n": 111,
+  "title": "ModelRetry: \"try again, differently\"",
+  "hook": "When the model sends arguments you can't use, raise **ModelRetry** with a helpful message. The model reads it and calls the tool again with better arguments.",
+  "kind": "concept",
+  "visual": {
+   "title": "A retry round trip",
+   "type": "flow",
+   "steps": [
+    {"k": "Model", "v": "temp(\"Pariss\")", "p": "typo in the city"},
+    {"k": "Tool", "v": "raise ModelRetry", "p": "\"Unknown city. Use one of …\""},
+    {"k": "Model", "v": "temp(\"Paris\")", "p": "reads the hint, fixes the call"},
+    {"k": "Tool", "v": "returns 18", "p": "run continues normally"}
+   ]
+  },
+  "code": "from pydantic_ai import Agent, ModelRetry\n\nagent = Agent(\"anthropic:claude-sonnet-5-5\")\nCITIES = {\"paris\": 18, \"madrid\": 24, \"lima\": 16}\n\n@agent.tool_plain(retries=2)          # allow 2 retries\ndef temperature(city: str) -> int:\n    \"\"\"Current temperature in °C for a city.\"\"\"\n    key = city.strip().lower()\n    if key not in CITIES:\n        raise ModelRetry(\n            f\"Unknown city {city!r}. Use one of {list(CITIES)}.\")\n    return CITIES[key]",
+  "codeLabel": "retry_tool.py",
+  "callout": {"type": "warn", "title": "Retries are limited", "text": "Default is **1** retry per tool. When they run out the run stops with `UnexpectedModelBehavior: Tool 'temperature' exceeded max retries count of 2.`"},
+  "takeaways": [
+   "`ModelRetry(msg)` sends `msg` back to the model.",
+   "Write the message as advice: what to change.",
+   "Set the limit with `retries=` on the decorator.",
+   "Type errors in arguments trigger retries too."
+  ],
+  "tryit": "ask for \"Pariss\" and look for the retried `ToolReturnPart` in the messages."
+ },
+ {
+  "n": 112,
+  "title": "Handle tool errors without crashing",
+  "hook": "A normal exception inside a tool **stops the whole run**. Decide on purpose: retry, return a friendly error, or let it crash.",
+  "kind": "concept",
+  "visual": {
+   "title": "What to do with each kind of problem",
+   "type": "table",
+   "head": ["Situation", "Do this", "Result"],
+   "rows": [
+    ["Model sent bad arguments", "`raise ModelRetry(\"…\")`", "Model tries again"],
+    ["Expected \"not found\"", "`return {\"error\": \"…\"}`", "Model explains it to the user"],
+    ["API slow or down", "catch it, return an error", "Run keeps going"],
+    ["Bug in your code", "let it raise", "Run stops: you fix the bug"]
+   ]
+  },
+  "code": "@agent.tool_plain\nasync def weather(city: str) -> dict:\n    \"\"\"Current weather for a city.\"\"\"\n    try:\n        return await fetch_weather(city)     # your API call\n    except CityNotFound:\n        return {\"error\": f\"City {city!r} not found.\"}\n    except httpx.TimeoutException:\n        return {\"error\": \"Service is slow. Try later.\"}",
+  "codeLabel": "Expected failures become data",
+  "output": "> python weather.py\nI couldn't find \"Atlantis\". Did you mean\nAthens? I can check that for you.",
+  "takeaways": [
+   "Uncaught exceptions end the run with that error.",
+   "Expected failures: return a clear error message.",
+   "Fixable by the model: use `ModelRetry`.",
+   "Never hide real bugs; let them raise."
+  ],
+  "tryit": "make `fetch_weather` raise `ValueError` and watch the run crash, then handle it."
+ },
+ {
+  "n": 113,
+  "title": "Docstrings steer the model",
+  "hook": "The model chooses tools only from their **name, description and parameter docs**. Vague docs give wrong or missing calls; precise docs give the right ones.",
+  "kind": "concept",
+  "visual": {
+   "title": "Same function, different docs",
+   "type": "compare",
+   "mode": "good-bad",
+   "left": {"h": "`def search(q, n):`", "items": ["No docstring: the model must guess", "Is `q` a name, an ID, a sentence?", "Called at the wrong time, or never"]},
+   "right": {"h": "Documented tool", "items": ["Says **when** to use it", "Each argument explained, with an example", "Says what it **returns**"]}
+  },
+  "code": "@agent.tool_plain(require_parameter_descriptions=True)\ndef search_products(query: str, max_results: int = 5) -> list[str]:\n    \"\"\"Search the shop catalog. Use for any product question.\n\n    Args:\n        query: Short keywords, e.g. \"red running shoes\".\n        max_results: How many product names to return (1-20).\n\n    Returns:\n        Matching product names, best match first.\n    \"\"\"\n    ...",
+  "codeLabel": "A tool the model understands",
+  "takeaways": [
+   "The first docstring line is the tool description.",
+   "The `Args:` section documents each parameter.",
+   "`require_parameter_descriptions=True` enforces docs.",
+   "Tell the model **when** to use the tool."
+  ],
+  "tryit": "remove the docstring, ask a product question and compare the tool calls."
+ },
+ {
+  "n": 114,
+  "title": "Async tools: when and why",
+  "hook": "Make a tool `async def` when it **waits** on something: HTTP, databases, files. Sync tools are fine for quick CPU work; Pydantic AI runs them in a thread.",
+  "kind": "concept",
+  "visual": {
+   "title": "Which one should I write?",
+   "type": "compare",
+   "mode": "neutral",
+   "left": {"h": "`def` (sync)", "items": ["Math, string work, small lookups", "Runs in a worker thread for you", "Fine with sync libraries (e.g. `requests`)"]},
+   "right": {"h": "`async def`", "items": ["HTTP calls, async DB drivers, sleeps", "Use `await` (e.g. `httpx.AsyncClient`)", "Many calls can wait **at the same time**"]}
+  },
+  "code": "import asyncio\nimport httpx\nfrom pydantic_ai import Agent\n\nagent = Agent(\"anthropic:claude-sonnet-5-5\")\n\n@agent.tool_plain\ndef word_count(text: str) -> int:              # sync: pure CPU\n    \"\"\"Count the words in a text.\"\"\"\n    return len(text.split())\n\n@agent.tool_plain\nasync def fetch_page(url: str) -> str:         # async: waits on I/O\n    \"\"\"Download a web page and return its first 2000 chars.\"\"\"\n    async with httpx.AsyncClient(timeout=10) as client:\n        return (await client.get(url)).text[:2000]",
+  "codeLabel": "Both kinds side by side",
+  "takeaways": [
+   "Waiting on I/O? Write `async def` and `await`.",
+   "Never call blocking code inside an `async` tool.",
+   "Sync tools are run in a thread automatically.",
+   "Both work with `run_sync()` and `await run()`."
+  ],
+  "tryit": "replace `httpx.AsyncClient` with `time.sleep(3)` inside the async tool; why is that bad?"
+ },
+ {
+  "n": 115,
+  "title": "Exercise: a to-do agent",
+  "hook": "Build an agent that manages a to-do list through **three tools**. The list lives in Python; the model only talks to it through your functions.",
+  "kind": "exercise",
+  "visual": {
+   "title": "Your plan",
+   "type": "steps",
+   "items": [
+    {"h": "A Python list", "p": "`todos = []` holds `{\"text\", \"done\"}` dicts."},
+    {"h": "Three tools", "p": "`add_todo`, `list_todos`, `complete_todo(n)`."},
+    {"h": "Chat in a loop", "p": "Pass `message_history` so it remembers."},
+    {"h": "Try edge cases", "p": "Complete #9 when there are 2 items. Use `ModelRetry`."}
+   ]
+  },
+  "code": "from pydantic_ai import Agent, ModelRetry\n\ntodos: list[dict] = []\nagent = Agent(\"anthropic:claude-haiku-5-5\")\n\n@agent.tool_plain\ndef add_todo(text: str) -> str:\n    \"\"\"Add a to-do item.\"\"\"\n    todos.append({\"text\": text, \"done\": False})\n    return f\"Added #{len(todos)}\"\n\n@agent.tool_plain\ndef complete_todo(n: int) -> str:\n    \"\"\"Mark to-do number n (1-based) as done.\"\"\"\n    if not 1 <= n <= len(todos):\n        raise ModelRetry(f\"No #{n}; only {len(todos)} items.\")",
+  "codeLabel": "todo_agent.py (finish it: list_todos + the loop)",
+  "output": "> python todo_agent.py\nyou> add buy milk and call mum\nAdded: 1. buy milk  2. call mum\nyou> done with the milk\n✓ buy milk. Left: call mum",
+  "takeaways": [
+   "Tools are how the model changes **your** data.",
+   "The model maps \"the milk\" to item #1.",
+   "Validate numbers; send `ModelRetry` hints.",
+   "A global list is OK here; deps come in Module 6."
+  ],
+  "tryit": "add a `delete_todo(n)` tool and ask \"remove everything that's done\"."
+ },
+ {
+  "n": 116,
+  "title": "Prepare functions: show or hide a tool",
+  "hook": "A **prepare** function runs before each model request. Return the tool definition to show it, a changed copy to edit it, or `None` to **hide** it for that run.",
+  "kind": "concept",
+  "visual": {
+   "title": "prepare(ctx, tool_def) decides",
+   "type": "cards",
+   "items": [
+    {"icon": "👁", "h": "return tool_def", "p": "Tool shown as normal."},
+    {"icon": "✏️", "h": "return a changed copy", "p": "e.g. new `description` for this user."},
+    {"icon": "🙈", "h": "return None", "p": "Model doesn't even know the tool exists."}
+   ]
+  },
+  "code": "from pydantic_ai import Agent, RunContext, ToolDefinition\nfrom pydantic_ai.models.test import TestModel\nagent = Agent(\"test\", deps_type=str)\nasync def admins_only(ctx: RunContext[str],\n                      tool_def: ToolDefinition):\n    return tool_def if ctx.deps == \"admin\" else None\n\n@agent.tool(prepare=admins_only)\ndef delete_user(ctx: RunContext[str], user_id: int) -> str:\n    return f\"deleted {user_id}\"\n\nfor role in [\"guest\", \"admin\"]:\n    tm = TestModel()\n    agent.run_sync(\"Hi\", deps=role, model=tm)\n    tools = tm.last_model_request_parameters.function_tools\n    print(role, [t.name for t in tools])",
+  "codeLabel": "prepare_demo.py (no API key)",
+  "output": "> python prepare_demo.py\nguest []\nadmin ['delete_user']",
+  "takeaways": [
+   "`prepare=` is set per tool on the decorator.",
+   "It receives `ctx`, so it can read deps.",
+   "Return `None` to hide the tool this step.",
+   "Hidden tools can't be called at all."
+  ],
+  "tryit": "return `replace(tool_def, description=...)` to change the text for guests."
+ },
+ {
+  "n": 117,
+  "title": "Toolsets: tools you can reuse",
+  "hook": "A **FunctionToolset** is a box of tools. Fill it once, then plug it into any agent with `toolsets=[...]`.",
+  "kind": "concept",
+  "visual": {
+   "title": "What you can do with toolsets",
+   "type": "cards",
+   "items": [
+    {"icon": "📦", "h": "Group", "p": "`FunctionToolset()` + `@ts.tool_plain` / `@ts.tool`."},
+    {"icon": "🔁", "h": "Reuse", "p": "Same toolset in many agents: `toolsets=[ts]`."},
+    {"icon": "🏷", "h": "Rename", "p": "`ts.prefixed(\"math\")` → `math_add`, `math_mul`."},
+    {"icon": "🧹", "h": "Filter", "p": "`ts.filtered(func)` keeps only some tools per run."}
+   ]
+  },
+  "code": "from pydantic_ai import Agent, FunctionToolset\n\nmath_tools = FunctionToolset()\n\n@math_tools.tool_plain\ndef add(a: float, b: float) -> float:\n    \"\"\"Add two numbers.\"\"\"\n    return a + b\n\n@math_tools.tool_plain\ndef mul(a: float, b: float) -> float:\n    \"\"\"Multiply two numbers.\"\"\"\n    return a * b\n\ntutor  = Agent(\"anthropic:claude-sonnet-5-5\", toolsets=[math_tools])\ngrader = Agent(\"anthropic:claude-haiku-5-5\",  toolsets=[math_tools])",
+  "codeLabel": "One toolset, two agents",
+  "takeaways": [
+   "`FunctionToolset` groups related tools.",
+   "Attach with `toolsets=[...]` on the Agent.",
+   "Or pass functions: `FunctionToolset([add, mul])`.",
+   "MCP servers are toolsets too (later module)."
+  ],
+  "tryit": "add `math_tools.prefixed(\"math\")` to an agent and list the tool names it sees."
+ },
+ {
+  "n": 118,
+  "title": "Built-in and common tools",
+  "hook": "Some tools come ready-made. **Native** tools (like web search) run on the provider's side; **common tools** are Python tools shipped with Pydantic AI.",
+  "kind": "concept",
+  "visual": {
+   "title": "Ready-made tools in pydantic-ai 2.78",
+   "type": "table",
+   "head": ["Add this", "What it does", "Runs where"],
+   "rows": [
+    ["`WebSearch()`", "Search the web, cite sources", "Provider (native)"],
+    ["`WebFetch()`", "Read a web page by URL", "Provider (native)"],
+    ["`NativeTool(CodeExecutionTool())`", "Run code in a sandbox", "Provider (native)"],
+    ["`duckduckgo_search_tool()`", "Web search, no API key", "Your machine"],
+    ["`tavily_search_tool(key)`", "Search via Tavily API", "Your machine"]
+   ]
+  },
+  "code": "from pydantic_ai import Agent\nfrom pydantic_ai.capabilities import WebSearch\n\nagent = Agent(\n    \"anthropic:claude-sonnet-5-5\",\n    capabilities=[WebSearch(max_uses=3)],   # native web search\n)\nresult = agent.run_sync(\"What's new in Python 3.14? Cite sources.\")\nprint(result.output)\n\n# local alternative (pip install \"pydantic-ai-slim[duckduckgo]\")\nfrom pydantic_ai.common_tools.duckduckgo import duckduckgo_search_tool\nlocal = Agent(\"anthropic:claude-haiku-5-5\",\n              tools=[duckduckgo_search_tool(max_results=5)])",
+  "codeLabel": "Turn on web search",
+  "takeaways": [
+   "Native tools go in `capabilities=[...]`.",
+   "Native = the provider runs it; not every model has it.",
+   "Common tools are normal tools: `tools=[...]`.",
+   "`WebSearch(local=True)` falls back to DuckDuckGo."
+  ],
+  "tryit": "ask a question about today's news with and without `WebSearch()`."
+ },
+ {
+  "n": 119,
+  "title": "Human-in-the-loop: approve before running",
+  "hook": "Mark risky tools with `requires_approval=True`. The run **pauses** and returns `DeferredToolRequests`; a person decides, then you resume the run.",
+  "kind": "concept",
+  "visual": {
+   "title": "Pause, ask, resume",
+   "type": "flow",
+   "steps": [
+    {"k": "Model", "v": "delete_file(…)", "p": "asks for a risky tool"},
+    {"k": "Run pauses", "v": "DeferredToolRequests", "p": "tool is **not** run yet"},
+    {"k": "Human", "v": "yes / no", "p": "you show the call and ask"},
+    {"k": "Resume", "v": "DeferredToolResults", "p": "approved → runs; denied → model is told"}
+   ]
+  },
+  "code": "from pydantic_ai import Agent, DeferredToolRequests, DeferredToolResults\n\nagent = Agent(\"anthropic:claude-sonnet-5-5\",\n              output_type=[str, DeferredToolRequests])\n\n@agent.tool_plain(requires_approval=True)\ndef delete_file(path: str) -> str:\n    \"\"\"Delete a file.\"\"\"\n    return f\"deleted {path}\"\n\nresult = agent.run_sync(\"Delete notes.txt\")\nif isinstance(result.output, DeferredToolRequests):\n    ok = {c.tool_call_id: input(f\"Run {c.tool_name} {c.args}? \") == \"y\"\n          for c in result.output.approvals}\n    result = agent.run_sync(message_history=result.all_messages(),\n        deferred_tool_results=DeferredToolResults(approvals=ok))",
+  "codeLabel": "approval.py",
+  "takeaways": [
+   "`requires_approval=True` pauses before the tool runs.",
+   "Add `DeferredToolRequests` to `output_type`.",
+   "Resume with `message_history` + `deferred_tool_results`.",
+   "Approve only sometimes: raise `ApprovalRequired` in the tool."
+  ],
+  "tryit": "answer \"n\" and read what the model tells the user."
+ },
+ {
+  "n": 120,
+  "title": "Exercise: an email tool that needs approval",
+  "hook": "Build a `send_email` tool that **never** sends without a yes. Simulate the human with `True` or `ToolDenied(...)`, offline with the test model.",
+  "kind": "exercise",
+  "visual": {
+   "title": "Your plan",
+   "type": "steps",
+   "items": [
+    {"h": "Approval tool", "p": "`@agent.tool_plain(requires_approval=True)`."},
+    {"h": "First run", "p": "Output is `DeferredToolRequests`; read `.approvals`."},
+    {"h": "Decide", "p": "`True` to send, or `ToolDenied(\"reason\")`."},
+    {"h": "Resume", "p": "Same agent, `message_history` + `DeferredToolResults`."}
+   ]
+  },
+  "code": "from pydantic_ai import (Agent, DeferredToolRequests,\n                         DeferredToolResults, ToolDenied)\nagent = Agent(\"test\", output_type=[str, DeferredToolRequests])\n\n@agent.tool_plain(requires_approval=True)\ndef send_email(to: str, body: str) -> str:\n    \"\"\"Send an email.\"\"\"\n    return f\"Email sent to {to}\"\nr = agent.run_sync(\"Email Bob the weekly report\")\ncall = r.output.approvals[0]        # paused: nothing sent\nprint(\"Approve?\", call.tool_name, call.args)\ndecision = ToolDenied(\"Manager said no.\")   # or True\nr = agent.run_sync(message_history=r.all_messages(),\n    deferred_tool_results=DeferredToolResults(\n        approvals={call.tool_call_id: decision}))\nprint(r.output)",
+  "codeLabel": "email_approval.py (no API key)",
+  "output": "> python email_approval.py\nApprove? send_email {'to': 'a', 'body': 'a'}\n{\"send_email\":\"Manager said no.\"}",
+  "takeaways": [
+   "The test model fills string args with `'a'`.",
+   "Denied: your function never runs.",
+   "The denial message goes back to the model.",
+   "Change `decision` to `True` to see it \"send\"."
+  ],
+  "tryit": "add a `to` allow-list: approve automatically for @mycompany.com, ask otherwise."
+ },
+ {
+  "n": 121,
+  "title": "Tools + structured output together",
+  "hook": "Tools **gather** the data, `output_type` **shapes** the final answer. The model calls tools as needed, then must return a valid Pydantic object.",
+  "kind": "concept",
+  "visual": {
+   "title": "Inside one run",
+   "type": "flow",
+   "steps": [
+    {"k": "Prompt", "v": "\"Pack for Lisbon\"", "p": "a question"},
+    {"k": "Tool calls", "v": "weather(\"Lisbon\")", "p": "fetch real data"},
+    {"k": "Output tool", "v": "final_result", "p": "model fills your model's fields"},
+    {"k": "Validated", "v": "PackingList", "p": "typed object in `result.output`"}
+   ]
+  },
+  "code": "from pydantic import BaseModel\nfrom pydantic_ai import Agent\nclass PackingList(BaseModel):\n    city: str\n    temp_c: float\n    items: list[str]\n\nagent = Agent(\"anthropic:claude-sonnet-5-5\",\n              output_type=PackingList)\n\n@agent.tool_plain\ndef weather(city: str) -> dict:\n    \"\"\"Forecast for a city.\"\"\"\n    return {\"temp_c\": 21.0, \"rain\": True}\n\nprint(agent.run_sync(\"Pack for Lisbon\").output)",
+  "codeLabel": "packing.py",
+  "output": "> python packing.py\ncity='Lisbon' temp_c=21.0\nitems=['umbrella', 'light jacket',\n'sunglasses', 'walking shoes']",
+  "takeaways": [
+   "Tools and `output_type` work in the same run.",
+   "The final answer is validated like any output.",
+   "Tool data flows into the typed fields.",
+   "`result.output` is a `PackingList`, not text."
+  ],
+  "tryit": "add `bring_umbrella: bool` to the model and check it matches `rain`."
+ },
+ {
+  "n": 122,
+  "title": "Parallel tool calls",
+  "hook": "A model can ask for **several tools in one response**. Pydantic AI runs them **concurrently**, so three 1-second calls take about 1 second, not 3.",
+  "kind": "concept",
+  "visual": {
+   "title": "Same two calls, two modes",
+   "type": "compare",
+   "mode": "neutral",
+   "left": {"h": "Parallel (default)", "items": ["weather ▮▮▮▮", "exchange_rate ▮▮▮▮", "Total ≈ the slowest call"]},
+   "right": {"h": "Sequential", "items": ["weather ▮▮▮▮", "exchange_rate ……▮▮▮▮", "Total = sum of all calls"]}
+  },
+  "code": "import asyncio, time\nfrom pydantic_ai import Agent\nagent = Agent(\"test\")   # TestModel calls all tools at once\n\n@agent.tool_plain\nasync def weather(city: str) -> str:\n    await asyncio.sleep(1)           # pretend: slow API\n    return \"sunny\"\n\n@agent.tool_plain\nasync def exchange_rate(currency: str) -> float:\n    await asyncio.sleep(1)\n    return 1.08\n\nt0 = time.perf_counter(); agent.run_sync(\"Weather + rate?\")\nprint(f\"parallel: {time.perf_counter() - t0:.1f}s\")",
+  "codeLabel": "parallel.py (no API key)",
+  "output": "> python parallel.py\nparallel: 1.1s\n# same run in sequential mode: 2.0s",
+  "takeaways": [
+   "One model response can hold many `ToolCallPart`s.",
+   "They run concurrently; async tools benefit most.",
+   "One tool must run alone? `sequential=True` on it.",
+   "Tools sharing data must be safe to run together."
+  ],
+  "tryit": "add a third 1-second tool; the parallel time should stay about 1 s."
+ },
+ {
+  "n": 123,
+  "title": "Tool safety: limit the damage",
+  "hook": "A tool does **whatever the model asks** within its arguments, and the model can be tricked by text it reads. Design every tool as if the caller can't be trusted.",
+  "kind": "concept",
+  "visual": {
+   "title": "Rules of thumb",
+   "type": "compare",
+   "mode": "good-bad",
+   "left": {"h": "Never make these a tool", "items": ["`run_shell(cmd)` / `eval(code)`", "Raw SQL: `run_query(sql)`", "Anything that returns secrets or keys", "\"Read any file\" with a free path"]},
+   "right": {"h": "Do this instead", "items": ["Small, specific tools: `get_order(id)`", "`Literal` / validated args only", "`requires_approval=True` for writes, money, email", "User identity from **deps**, not from args"]}
+  },
+  "code": "from pydantic_ai import UsageLimits\n\nresult = agent.run_sync(\n    user_question,\n    usage_limits=UsageLimits(request_limit=10,      # max model calls\n                             tool_calls_limit=20),  # max tool runs\n)",
+  "codeLabel": "Cap runaway loops",
+  "takeaways": [
+   "Least privilege: each tool does one narrow thing.",
+   "Ask a human before anything you can't undo.",
+   "Read-only by default; writes are the exception.",
+   "`UsageLimits` stops endless tool loops."
+  ],
+  "tryit": "list your tools from this module and mark each one read-only, write, or dangerous."
+ },
+ {
+  "n": 124,
+  "title": "Mini-project: a trip planner",
+  "hook": "Combine everything: **three tools** gather facts, and a Pydantic **output model** turns them into a clean trip plan.",
+  "kind": "project",
+  "visual": {
+   "title": "Build it in four steps",
+   "type": "steps",
+   "items": [
+    {"h": "Output model", "p": "`TripPlan`: city, weather, rate, local time, tips."},
+    {"h": "Three tools", "p": "`weather`, `exchange_rate`, `local_time` (fake data first)."},
+    {"h": "Make them real", "p": "Open-Meteo + Frankfurter APIs via `httpx`, async."},
+    {"h": "Test offline", "p": "`agent.override(model=TestModel())` before paying."}
+   ]
+  },
+  "code": "from pydantic import BaseModel\nfrom pydantic_ai import Agent\nclass TripPlan(BaseModel):\n    city: str\n    weather: str\n    eur_to_local: float\n    local_time: str\n    tips: list[str]\n\nagent = Agent(\"anthropic:claude-sonnet-5-5\",\n              output_type=TripPlan,\n              instructions=\"Use the tools for every fact.\")\n\n@agent.tool_plain\nasync def weather(city: str) -> str: ...\n# + exchange_rate(currency) and local_time(timezone)",
+  "codeLabel": "trip_planner.py (skeleton)",
+  "output": "> python trip_planner.py \"Tokyo in May\"\ncity='Tokyo' weather='22 °C, sunny'\neur_to_local=162.4 local_time='21:40'\ntips=['Get a Suica card', 'Carry cash']",
+  "takeaways": [
+   "Tools for facts, output model for shape.",
+   "Start with fake tool data, then go live.",
+   "Parallel tool calls make it fast.",
+   "Trace the messages to debug wrong facts."
+  ],
+  "tryit": "add a `dates` field and a tool that warns about public holidays."
+ },
+ {
+  "n": 125,
+  "title": "Module 5 review: tools quiz",
+  "hook": "Ten questions on **tools**. Answer each one out loud or in a file, then ask Claude to check you and explain any you missed.",
+  "kind": "review",
+  "visual": {
+   "title": "What the quiz covers",
+   "type": "table",
+   "head": ["Topic", "Sample question"],
+   "rows": [
+    ["Basics", "Who runs a tool: the model or your code?"],
+    ["Schemas", "Where does a tool's description come from?"],
+    ["`tool` vs `tool_plain`", "When do you need `RunContext`?"],
+    ["Errors", "`ModelRetry` vs returning an error: when?"],
+    ["Advanced", "What does a `prepare` function returning `None` do?"],
+    ["Safety", "How do you pause a tool for a human?"]
+   ]
+  },
+  "code": "@agent.tool_plain\ndef get_user(ctx: RunContext[str]) -> str:\n    return ctx.deps",
+  "codeLabel": "Sample question: what's wrong here?",
+  "output": "> answer\n`tool_plain` gets no ctx. The tool takes\n`ctx: RunContext`, so it must be\n@agent.tool instead.",
+  "takeaways": [
+   "Explain the full tool loop in your own words.",
+   "Know the 3 ways to handle a tool error.",
+   "Know when to use approval and prepare.",
+   "Missed one? Re-read that prompt's page."
+  ],
+  "tryit": "send the prompt, answer all 10, then ask: \"Which 2 topics should I review?\""
+ }
+]

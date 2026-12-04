@@ -1,0 +1,1044 @@
+[
+ {
+  "n": 201,
+  "kind": "concept",
+  "title": "Why testing LLM apps is hard",
+  "hook": "An LLM can answer the **same question differently** every time, and every real call costs money. So you test in **three layers**.",
+  "visual": {
+   "title": "Three layers of quality",
+   "type": "cards",
+   "items": [
+    {
+     "icon": "🧪",
+     "tag": "Layer 1",
+     "h": "Unit tests",
+     "p": "Fake model, no API key. Check **your code**: tools, wiring, output types. Fast and free."
+    },
+    {
+     "icon": "📊",
+     "tag": "Layer 2",
+     "h": "Evals",
+     "p": "Real model on a fixed set of cases. Measure **how good** the answers are, as a score."
+    },
+    {
+     "icon": "📡",
+     "tag": "Layer 3",
+     "h": "Monitoring",
+     "p": "Traces from real users in production. See **what actually happens**: errors, slow runs, cost."
+    }
+   ]
+  },
+  "callout": {
+   "type": "idea",
+   "title": "Why one layer is not enough",
+   "text": "Unit tests can't judge answer quality, evals can't cover every real user, and monitoring only finds problems **after** they ship. Together they cover each other."
+  },
+  "takeaways": [
+   "LLM output is non-deterministic: exact asserts break.",
+   "Unit tests check your code with a fake model.",
+   "Evals score answer quality on fixed cases.",
+   "Monitoring shows real runs in production."
+  ],
+  "tryit": "list one thing in your last agent that each layer would catch."
+ },
+ {
+  "n": 202,
+  "kind": "concept",
+  "title": "pytest + TestModel: your first test",
+  "hook": "`pytest` finds files named `test_*.py` and runs every `test_` function. With **TestModel** the agent runs offline, for free.",
+  "visual": {
+   "title": "Set up once",
+   "type": "flow",
+   "steps": [
+    {
+     "k": "Install",
+     "v": "pip install pytest",
+     "p": "a dev dependency"
+    },
+    {
+     "k": "Folder",
+     "v": "tests/",
+     "p": "next to your app code"
+    },
+    {
+     "k": "File",
+     "v": "test_agent.py",
+     "p": "name starts with `test_`"
+    },
+    {
+     "k": "Run",
+     "v": "pytest",
+     "p": "green dot = passed"
+    }
+   ]
+  },
+  "code": "from pydantic_ai import Agent\nfrom pydantic_ai.models.test import TestModel\n\nagent = Agent(\"anthropic:claude-sonnet-5-5\")\n\ndef test_agent_answers():\n    with agent.override(model=TestModel()):\n        result = agent.run_sync(\"Hello\")\n    assert result.output == \"success (no tool calls)\"\n    assert result.usage.requests == 1",
+  "codeLabel": "tests/test_agent.py",
+  "output": "> pytest -q\n.                                [100%]\n1 passed in 0.41s",
+  "takeaways": [
+   "Test files and functions start with `test_`.",
+   "`TestModel` needs no API key and costs nothing.",
+   "With no tools, TestModel answers `success (no tool calls)`.",
+   "Run `pytest -q` for a short summary."
+  ],
+  "tryit": "add a second test that checks `result.usage.requests` after a tool call."
+ },
+ {
+  "n": 203,
+  "kind": "concept",
+  "title": "TestModel: fake data, real wiring",
+  "hook": "By default **TestModel calls every tool once** with made-up arguments, then fills your output type with simple fake values. You can steer each part.",
+  "visual": {
+   "title": "How to control TestModel",
+   "type": "table",
+   "head": [
+    "You want…",
+    "Use",
+    "Result"
+   ],
+   "rows": [
+    [
+     "default behaviour",
+     "`TestModel()`",
+     "calls all tools, fake output"
+    ],
+    [
+     "skip some tools",
+     "`call_tools=['add']`",
+     "only `add` is called"
+    ],
+    [
+     "no tool calls",
+     "`call_tools=[]`",
+     "goes straight to output"
+    ],
+    [
+     "a fixed text answer",
+     "`custom_output_text='Hi'`",
+     "`result.output == 'Hi'`"
+    ],
+    [
+     "fixed structured output",
+     "`custom_output_args={...}`",
+     "your model, your values"
+    ]
+   ]
+  },
+  "code": "from pydantic import BaseModel\nfrom pydantic_ai import Agent\nfrom pydantic_ai.models.test import TestModel\n\nclass City(BaseModel):\n    name: str\n    population: int\n\nagent = Agent(\"test\", output_type=City)\nprint(agent.run_sync(\"Paris?\").output)\n\ntm = TestModel(custom_output_args={\"name\": \"Paris\",\n                                   \"population\": 2100000})\nprint(agent.run_sync(\"Paris?\", model=tm).output)",
+  "output": "> python fake_city.py\nname='a' population=0\nname='Paris' population=2100000",
+  "takeaways": [
+   "Fake strings are `'a'`, fake numbers are `0`.",
+   "`call_tools` picks which tools get called.",
+   "`custom_output_text` / `custom_output_args` fix the answer.",
+   "`Agent(\"test\")` is a shortcut for TestModel."
+  ],
+  "tryit": "add a tool to the agent and print `result.all_messages()` to see TestModel call it."
+ },
+ {
+  "n": 204,
+  "kind": "concept",
+  "title": "FunctionModel: script the fake model",
+  "hook": "**FunctionModel** lets *you* write the model. Your function gets the messages so far and returns exactly the reply you want: text or a **tool call**.",
+  "visual": {
+   "title": "Each model turn calls your function",
+   "type": "flow",
+   "steps": [
+    {
+     "k": "Agent",
+     "v": "messages, info",
+     "p": "history so far + tool list"
+    },
+    {
+     "k": "Your function",
+     "v": "def script(...)",
+     "p": "decide what to say"
+    },
+    {
+     "k": "Reply",
+     "v": "ModelResponse",
+     "p": "`ToolCallPart` or `TextPart`"
+    },
+    {
+     "k": "Agent",
+     "v": "runs tool / ends",
+     "p": "loop until text"
+    }
+   ]
+  },
+  "code": "from pydantic_ai import Agent, ModelResponse, TextPart, ToolCallPart\nfrom pydantic_ai.models.function import FunctionModel\n\nagent = Agent(\"test\")\n\n@agent.tool_plain\ndef add_todo(title: str) -> str:\n    return f\"added {title}\"\n\ndef script(messages, info):\n    if len(messages) == 1:  # first turn: call the tool\n        return ModelResponse(parts=[\n            ToolCallPart(\"add_todo\", {\"title\": \"milk\"})])\n    return ModelResponse(parts=[TextPart(\"Milk added!\")])\n\nprint(agent.run_sync(\"add milk\", model=FunctionModel(script)).output)",
+  "codeLabel": "script_model.py  →  prints: Milk added!",
+  "takeaways": [
+   "You decide every reply: no randomness at all.",
+   "Return `ToolCallPart` to make the agent call a tool.",
+   "Return `TextPart` to finish the run.",
+   "Use it to test retries, errors and edge cases."
+  ],
+  "tryit": "make `script` call the tool with a bad argument and watch the retry."
+ },
+ {
+  "n": 205,
+  "kind": "exercise",
+  "title": "Exercise: 3 tests for the to-do agent",
+  "hook": "Write **three small tests** for your to-do agent: one with TestModel, two with FunctionModel. No API key needed.",
+  "visual": {
+   "title": "Your three tests",
+   "type": "steps",
+   "items": [
+    {
+     "h": "It runs",
+     "p": "`TestModel()` → the run ends and every tool was callable."
+    },
+    {
+     "h": "It adds",
+     "p": "FunctionModel calls `add_todo('milk')` → the list now has milk."
+    },
+    {
+     "h": "It refuses",
+     "p": "FunctionModel calls `done_todo(99)` → your tool raises `ModelRetry`."
+    }
+   ]
+  },
+  "code": "from pydantic_ai.models.function import FunctionModel\nfrom pydantic_ai import ModelResponse, TextPart, ToolCallPart\nfrom todo_app import agent, todos\n\ndef adds_milk(messages, info):\n    if len(messages) == 1:\n        return ModelResponse(parts=[\n            ToolCallPart(\"add_todo\", {\"title\": \"milk\"})])\n    return ModelResponse(parts=[TextPart(\"ok\")])\n\ndef test_add_todo():\n    todos.clear()\n    with agent.override(model=FunctionModel(adds_milk)):\n        agent.run_sync(\"remember milk\")\n    assert todos == [\"milk\"]",
+  "codeLabel": "tests/test_todo.py (test 2 of 3)",
+  "takeaways": [
+   "One test = one behaviour.",
+   "Reset shared state (`todos.clear()`) in each test.",
+   "Assert on **effects**, not on exact model wording."
+  ],
+  "tryit": "write test 3 and check that `ModelRetry` sends a retry message back."
+ },
+ {
+  "n": 206,
+  "kind": "concept",
+  "title": "override() in a pytest fixture",
+  "hook": "Your app creates its agent with a real model. In tests, a **fixture** swaps it for TestModel with `agent.override()`, so **app code never changes**.",
+  "visual": {
+   "title": "Two ways to get a fake model",
+   "type": "compare",
+   "mode": "good-bad",
+   "left": {
+    "h": "Edit the app for tests",
+    "items": [
+     "`if TESTING: model = 'test'` in app code",
+     "test-only branches leak into production",
+     "easy to forget to switch back"
+    ]
+   },
+   "right": {
+    "h": "Override in a fixture",
+    "items": [
+     "app code stays exactly the same",
+     "the fake model lives only in `tests/`",
+     "undone automatically when the test ends"
+    ]
+   }
+  },
+  "code": "# tests/conftest.py\nimport pytest\nfrom pydantic_ai.models.test import TestModel\nfrom my_app import agent\n\n@pytest.fixture\ndef fake_agent():\n    with agent.override(model=TestModel()):\n        yield agent          # the test runs here\n\n# tests/test_app.py\ndef test_reply(fake_agent):\n    result = fake_agent.run_sync(\"hi\")\n    assert result.output",
+  "takeaways": [
+   "`override()` is a context manager: it undoes itself.",
+   "Put shared fixtures in `tests/conftest.py`.",
+   "A test asks for a fixture by naming it as a parameter.",
+   "It also works for code that calls the agent deep inside."
+  ],
+  "tryit": "also override `deps=` in the fixture to inject a fake database."
+ },
+ {
+  "n": 207,
+  "kind": "concept",
+  "title": "capture_run_messages(): see every step",
+  "hook": "Wrap a run in `capture_run_messages()` and you get the **full message list**: prompts, tool calls and tool results, even if the run fails.",
+  "visual": {
+   "title": "A run with one tool call = 4 messages",
+   "type": "flow",
+   "steps": [
+    {
+     "k": "Request",
+     "v": "UserPromptPart",
+     "p": "your question"
+    },
+    {
+     "k": "Response",
+     "v": "ToolCallPart",
+     "p": "model asks for a tool"
+    },
+    {
+     "k": "Request",
+     "v": "ToolReturnPart",
+     "p": "your tool's result"
+    },
+    {
+     "k": "Response",
+     "v": "TextPart",
+     "p": "the final answer"
+    }
+   ]
+  },
+  "code": "from pydantic_ai import capture_run_messages\nfrom pydantic_ai.models.test import TestModel\nfrom todo_app import agent\n\nwith capture_run_messages() as msgs:\n    with agent.override(model=TestModel()):\n        agent.run_sync(\"add milk\")\n\nfor m in msgs:\n    kinds = [type(p).__name__ for p in m.parts]\n    print(type(m).__name__, kinds)\nassert msgs[1].parts[0].tool_name == 'add_todo'",
+  "output": "> python check_messages.py\nModelRequest ['UserPromptPart']\nModelResponse ['ToolCallPart']\nModelRequest ['ToolReturnPart']\nModelResponse ['TextPart']",
+  "takeaways": [
+   "Messages alternate: Request, Response, Request…",
+   "`ToolCallPart` has `tool_name` and `args`.",
+   "Works even when the run raises an error.",
+   "Great for asserting *which* tool was called."
+  ],
+  "tryit": "assert on `msgs[1].parts[0].args` to check the tool got the right arguments."
+ },
+ {
+  "n": 208,
+  "kind": "concept",
+  "title": "ALLOW_MODEL_REQUESTS = False",
+  "hook": "One line in `conftest.py` makes **any real model call fail** during tests. A forgotten `override()` becomes a loud error, not a surprise bill.",
+  "visual": {
+   "title": "You forgot to override the model…",
+   "type": "compare",
+   "mode": "good-bad",
+   "left": {
+    "h": "Without the guard",
+    "items": [
+     "the test calls the real API",
+     "slow, flaky, and **costs money**",
+     "in CI it may leak or fail on keys"
+    ]
+   },
+   "right": {
+    "h": "With the guard",
+    "items": [
+     "the run raises `RuntimeError` at once",
+     "TestModel / FunctionModel still work",
+     "you fix the test in seconds"
+    ]
+   }
+  },
+  "code": "# tests/conftest.py\nfrom pydantic_ai import models\nmodels.ALLOW_MODEL_REQUESTS = False\n\n# tests/test_oops.py\nfrom my_app import agent\n\ndef test_forgot_override():\n    agent.run_sync(\"hi\")   # real model!",
+  "output": "> pytest -q\nF                                [100%]\nRuntimeError: Model requests are not\nallowed, since ALLOW_MODEL_REQUESTS is False\n1 failed in 0.52s",
+  "takeaways": [
+   "Set it once in `conftest.py`, it guards every test.",
+   "Fake models (`TestModel`, `FunctionModel`) still run.",
+   "Turns a hidden cost into a clear failure."
+  ],
+  "tryit": "add the guard, run your test suite, and fix any test that fails."
+ },
+ {
+  "n": 209,
+  "kind": "concept",
+  "title": "Test tools as plain functions",
+  "hook": "A tool is **just a Python function**. Call it directly in a test, with no agent and no model, to check its logic quickly.",
+  "visual": {
+   "title": "Two kinds of tool test",
+   "type": "compare",
+   "mode": "neutral",
+   "left": {
+    "h": "Direct call (most tests)",
+    "items": [
+     "call `convert(10, 'EUR')` yourself",
+     "test edge cases: zero, bad input",
+     "milliseconds, no model at all"
+    ]
+   },
+   "right": {
+    "h": "Through the agent (a few)",
+    "items": [
+     "check the tool is **registered**",
+     "check the args schema is right",
+     "use TestModel or FunctionModel"
+    ]
+   }
+  },
+  "code": "import pytest\nfrom pydantic_ai import ModelRetry\nfrom money_app import convert   # the decorated tool\n\ndef test_convert_eur():\n    assert convert(10, \"EUR\") == 9.2\n\ndef test_unknown_currency_asks_retry():\n    with pytest.raises(ModelRetry):\n        convert(10, \"XYZ\")",
+  "callout": {
+   "type": "tip",
+   "title": "Tools with RunContext",
+   "text": "If the tool takes `ctx`, keep the logic in a helper that takes plain values (e.g. `deps`), and test the helper."
+  },
+  "takeaways": [
+   "`@agent.tool_plain` returns your function unchanged.",
+   "Test logic directly; test wiring through the agent.",
+   "`pytest.raises(ModelRetry)` checks retry paths."
+  ],
+  "tryit": "move your tool's logic into a helper and write three direct tests for it."
+ },
+ {
+  "n": 210,
+  "kind": "exercise",
+  "title": "Exercise: no leaks between customers",
+  "hook": "Prove that your bank agent's tool only ever returns **the logged-in customer's** data, whatever the model asks for.",
+  "visual": {
+   "title": "Your plan",
+   "type": "steps",
+   "items": [
+    {
+     "h": "Fake bank",
+     "p": "Two customers in `deps`: Ana (id 1) and Ben (id 2)."
+    },
+    {
+     "h": "Attack",
+     "p": "FunctionModel calls `get_balance(customer_id=2)` while Ana is logged in."
+    },
+    {
+     "h": "Assert",
+     "p": "The tool result never contains Ben's balance."
+    },
+    {
+     "h": "Fix if needed",
+     "p": "The tool reads the id from `ctx.deps`, not from the model."
+    }
+   ]
+  },
+  "code": "def asks_for_ben(messages, info):\n    if len(messages) == 1:\n        return ModelResponse(parts=[\n            ToolCallPart(\"get_balance\", {\"customer_id\": 2})])\n    return ModelResponse(parts=[TextPart(\"done\")])\n\ndef test_cannot_read_other_customer():\n    deps = BankDeps(customer_id=1, db=FakeDB())\n    with capture_run_messages() as msgs:\n        with agent.override(model=FunctionModel(asks_for_ben)):\n            agent.run_sync(\"balance?\", deps=deps)\n    tool_result = str(msgs[2].parts[0].content)\n    assert \"Ben\" not in tool_result",
+  "callout": {
+   "type": "warn",
+   "title": "Design rule",
+   "text": "Never let the **model** choose whose data to read. Take the customer id from `ctx.deps`."
+  },
+  "takeaways": [
+   "Test the model doing the *wrong* thing on purpose.",
+   "Security comes from deps, not from the prompt.",
+   "`capture_run_messages()` shows what the tool returned."
+  ],
+  "tryit": "remove `customer_id` from the tool's parameters and re-run the test."
+ },
+ {
+  "n": 211,
+  "kind": "concept",
+  "title": "Evals with pydantic_evals",
+  "hook": "Unit tests ask *does my code work?* **Evals** ask *how good are the answers?* `pydantic_evals` gives you three building blocks.",
+  "visual": {
+   "title": "The three building blocks",
+   "type": "cards",
+   "items": [
+    {
+     "icon": "📝",
+     "tag": "Case",
+     "h": "One example",
+     "p": "`inputs` + optional `expected_output`, with a name."
+    },
+    {
+     "icon": "📚",
+     "tag": "Dataset",
+     "h": "Many cases",
+     "p": "A list of cases plus the evaluators to run on all of them."
+    },
+    {
+     "icon": "✅",
+     "tag": "Evaluator",
+     "h": "One check",
+     "p": "Scores each output: equals expected? fast enough? polite?"
+    }
+   ]
+  },
+  "code": "from pydantic_evals import Case, Dataset\nfrom pydantic_evals.evaluators import EqualsExpected\n\nasync def classify(text: str) -> str:\n    result = await agent.run(text)       # your agent\n    return result.output\n\ndataset = Dataset(\n    name=\"sentiment\",\n    cases=[Case(name=\"happy\", inputs=\"I love it\",\n                expected_output=\"positive\")],\n    evaluators=[EqualsExpected()],\n)\nreport = dataset.evaluate_sync(classify)\nreport.print()",
+  "takeaways": [
+   "The task is any function: inputs in, output out.",
+   "Evals run the **real** model, so they cost tokens.",
+   "The report shows a score per case and an average.",
+   "Run evals before shipping a prompt change."
+  ],
+  "tryit": "add two more cases (one tricky) and run the eval again."
+ },
+ {
+  "n": 212,
+  "kind": "concept",
+  "title": "A 10-case eval for sentiment",
+  "hook": "A good small dataset mixes **easy, tricky and edge** cases. Ten well-chosen cases tell you more than a hundred copies of the same one.",
+  "visual": {
+   "title": "Pick cases that cover the space",
+   "type": "table",
+   "head": [
+    "Kind",
+    "Example input",
+    "Expected"
+   ],
+   "rows": [
+    [
+     "clear positive (3)",
+     "I love this phone!",
+     "positive"
+    ],
+    [
+     "clear negative (3)",
+     "Broke after one day.",
+     "negative"
+    ],
+    [
+     "neutral (2)",
+     "It arrived on Tuesday.",
+     "neutral"
+    ],
+    [
+     "sarcasm (1)",
+     "Great, it broke again.",
+     "negative"
+    ],
+    [
+     "mixed / edge (1)",
+     "Nice screen, awful battery",
+     "negative"
+    ]
+   ]
+  },
+  "code": "from pydantic_evals import Case, Dataset\nfrom pydantic_evals.evaluators import EqualsExpected\n\nrows = [\n    (\"love\", \"I love this phone!\", \"positive\"),\n    (\"broke\", \"Broke after one day.\", \"negative\"),\n    (\"sarcasm\", \"Great, it broke again.\", \"negative\"),\n    # ... 7 more\n]\ndataset = Dataset(\n    name=\"sentiment\",\n    cases=[Case(name=n, inputs=i, expected_output=e)\n           for n, i, e in rows],\n    evaluators=[EqualsExpected()],\n)",
+  "takeaways": [
+   "Give every case a short, clear `name`.",
+   "Include the hard cases you expect to fail.",
+   "Balance the labels so one class can't win by luck."
+  ],
+  "tryit": "write your 10 cases, run them, and note which kind fails most."
+ },
+ {
+  "n": 213,
+  "kind": "concept",
+  "title": "Built-in evaluators",
+  "hook": "`pydantic_evals.evaluators` ships ready-made checks. Put them on the **Dataset** (all cases) or on a single **Case**.",
+  "visual": {
+   "title": "Common built-in evaluators",
+   "type": "table",
+   "head": [
+    "Evaluator",
+    "Passes when…"
+   ],
+   "rows": [
+    [
+     "`EqualsExpected()`",
+     "output == the case's `expected_output`"
+    ],
+    [
+     "`Equals(value=...)`",
+     "output == a fixed value"
+    ],
+    [
+     "`Contains(value='Paris')`",
+     "output contains the value"
+    ],
+    [
+     "`IsInstance(type_name='str')`",
+     "output has the right type"
+    ],
+    [
+     "`MaxDuration(seconds=2)`",
+     "the task ran fast enough"
+    ],
+    [
+     "`LLMJudge(rubric=...)`",
+     "a judge model says it meets the rubric"
+    ]
+   ]
+  },
+  "code": "from pydantic_evals.evaluators import (\n    EqualsExpected, IsInstance, MaxDuration)\n\ndataset = Dataset(\n    name=\"sentiment\",\n    cases=cases,\n    evaluators=[EqualsExpected(),\n                IsInstance(type_name=\"str\"),\n                MaxDuration(seconds=2)],\n)",
+  "output": "> python run_eval.py\nCase ID  │ Assertions │ Duration\nhappy    │ ✔✔✔        │    0.8s\nsarcasm  │ ✗✔✔        │    1.1s\nAverages │ 83.3% ✔    │    0.9s",
+  "takeaways": [
+   "Each ✔ / ✗ is one evaluator on one case.",
+   "Dataset evaluators run on every case.",
+   "`MaxDuration` turns speed into a test.",
+   "Mix exact checks with an LLM judge."
+  ],
+  "tryit": "add `MaxDuration(seconds=1)` and see which cases are too slow."
+ },
+ {
+  "n": 214,
+  "kind": "concept",
+  "title": "LLMJudge: grade text with a rubric",
+  "hook": "Free-text answers can't be checked with `==`. **LLMJudge** asks a second model whether the output meets your **rubric**, and records its reason.",
+  "visual": {
+   "title": "How a judge scores one case",
+   "type": "flow",
+   "steps": [
+    {
+     "k": "Output",
+     "v": "agent answer",
+     "p": "the text to grade"
+    },
+    {
+     "k": "Rubric",
+     "v": "plain English",
+     "p": "what “good” means"
+    },
+    {
+     "k": "Judge",
+     "v": "another model",
+     "p": "reads both"
+    },
+    {
+     "k": "Result",
+     "v": "✔ / ✗ + reason",
+     "p": "shown in the report"
+    }
+   ]
+  },
+  "code": "from pydantic_evals.evaluators import LLMJudge\n\njudge = LLMJudge(\n    rubric=\"Polite, answers the question, and mentions \"\n           \"the refund window of 30 days.\",\n    model=\"anthropic:claude-haiku-5-5\",\n    include_input=True,       # judge also sees the question\n)\ndataset = Dataset(name=\"support\", cases=cases,\n                  evaluators=[judge])\nreport = dataset.evaluate_sync(answer_question)\nreport.print(include_reasons=True)",
+  "callout": {
+   "type": "tip",
+   "title": "Write sharp rubrics",
+   "text": "One clear, checkable idea per judge. “Mentions 30 days” is better than “is a good answer”."
+  },
+  "takeaways": [
+   "A judge is a model, so it costs tokens too.",
+   "Use a cheap, fast model as the judge.",
+   "`include_input=True` gives the judge the question.",
+   "Spot-check the judge's reasons by hand."
+  ],
+  "tryit": "write two judges (tone, correctness) and compare their reasons."
+ },
+ {
+  "n": 215,
+  "kind": "exercise",
+  "title": "Exercise: an under-50-words evaluator",
+  "hook": "Write your own **Evaluator**: a small dataclass with an `evaluate()` method that returns `True` when the answer has at most 50 words.",
+  "visual": {
+   "title": "Your plan",
+   "type": "steps",
+   "items": [
+    {
+     "h": "Subclass Evaluator",
+     "p": "A `@dataclass` with a `limit` field."
+    },
+    {
+     "h": "Read the output",
+     "p": "`ctx.output` is what your task returned."
+    },
+    {
+     "h": "Return a bool",
+     "p": "`True` = ✔, `False` = ✗ in the report."
+    },
+    {
+     "h": "Add to the dataset",
+     "p": "`evaluators=[UnderWords(limit=50)]`"
+    }
+   ]
+  },
+  "code": "from dataclasses import dataclass\nfrom pydantic_evals.evaluators import (\n    Evaluator, EvaluatorContext)\n\n@dataclass\nclass UnderWords(Evaluator):\n    limit: int = 50\n\n    def evaluate(self, ctx: EvaluatorContext) -> bool:\n        return len(ctx.output.split()) <= self.limit\n\ndataset = Dataset(name=\"length\", cases=cases,\n                  evaluators=[UnderWords(limit=50)])\ndataset.evaluate_sync(answer).print()",
+  "output": "> python eval_length.py\nCase ID   │ Assertions │ Duration\nshort_q   │ ✔          │    0.9s\nexplain   │ ✗          │    2.3s\nAverages  │ 50.0% ✔    │    1.6s",
+  "takeaways": [
+   "An evaluator is a dataclass with `evaluate(ctx)`.",
+   "Return `bool` for pass/fail, a number for a score.",
+   "`ctx` also has `inputs` and `expected_output`."
+  ],
+  "tryit": "return a dict like `{'short': ok, 'words': n}` to get both a check and a score."
+ },
+ {
+  "n": 216,
+  "kind": "concept",
+  "title": "Read and compare eval reports",
+  "hook": "Run the **same dataset** against two prompt versions (or two models), then print one report with the other as its **baseline** to see what changed.",
+  "visual": {
+   "title": "What each column tells you",
+   "type": "table",
+   "head": [
+    "Column",
+    "Read it as"
+   ],
+   "rows": [
+    [
+     "Case ID",
+     "which example (use clear names)"
+    ],
+    [
+     "Assertions",
+     "one ✔ / ✗ per evaluator"
+    ],
+    [
+     "Scores",
+     "numbers like 0.8 from scoring evaluators"
+    ],
+    [
+     "Duration",
+     "time per case; averages at the bottom"
+    ],
+    [
+     "`old → new`",
+     "what changed versus the baseline run"
+    ]
+   ]
+  },
+  "code": "r1 = dataset.evaluate_sync(answer_v1, name=\"v1\")\nr2 = dataset.evaluate_sync(answer_v2, name=\"v2\")\n\n# show v2, with the changes against v1\nr2.print(baseline=r1)\n\nfor case in r2.cases:            # dig into one case\n    print(case.name, case.assertions)",
+  "output": "> python compare.py\n      Evaluation Diff: v1 → v2\nCase ID  │ Assertions\nhappy    │ ✔\nnot_bad  │ ✗ → ✔\nsarcasm  │ ✔ → ✗\nAverages │ 66.7% ✔ → 66.7% ✔",
+  "takeaways": [
+   "Same cases + same evaluators = fair comparison.",
+   "`print(baseline=...)` shows the difference per case.",
+   "Look at the failing cases, not only the average.",
+   "A better average can still break one key case."
+  ],
+  "tryit": "evaluate two models on your dataset and pick one using score **and** duration."
+ },
+ {
+  "n": 217,
+  "kind": "concept",
+  "title": "Save datasets and grow them",
+  "hook": "Keep your dataset in a **YAML or JSON file** next to your code. Every time a real user finds a bug, add it as a **new case**: your eval gets smarter.",
+  "visual": {
+   "title": "The growth loop",
+   "type": "flow",
+   "steps": [
+    {
+     "k": "Production",
+     "v": "a bad answer",
+     "p": "seen in a trace or a complaint"
+    },
+    {
+     "k": "New case",
+     "v": "Case(...)",
+     "p": "input + what should happen"
+    },
+    {
+     "k": "File",
+     "v": "evals/sentiment.yaml",
+     "p": "committed with the code"
+    },
+    {
+     "k": "Re-run",
+     "v": "evaluate_sync",
+     "p": "fix until it passes"
+    }
+   ]
+  },
+  "code": "from pydantic_evals import Case, Dataset\n\ndataset.to_file(\"evals/sentiment.yaml\")   # or .json\n\nds = Dataset[str, str, None].from_file(\n    \"evals/sentiment.yaml\")\nds.add_case(name=\"bug_142\", inputs=\"Not bad at all\",\n            expected_output=\"positive\")\nds.to_file(\"evals/sentiment.yaml\")",
+  "output": "# evals/sentiment.yaml\nname: sentiment\ncases:\n- name: bug_142\n  inputs: Not bad at all\n  expected_output: positive\nevaluators:\n- EqualsExpected",
+  "takeaways": [
+   "`to_file()` writes YAML or JSON (plus a schema).",
+   "Type it as `Dataset[Inputs, Output, Metadata]` to load.",
+   "Custom evaluators need `custom_evaluator_types=[...]`.",
+   "Every real failure becomes a permanent test."
+  ],
+  "tryit": "save your sentiment dataset to YAML and add one case by hand in the file."
+ },
+ {
+  "n": 218,
+  "kind": "concept",
+  "title": "Observability: traces, spans, logs",
+  "hook": "Observability means you can **see inside** a run after it happened. A **trace** is one whole request; it is made of nested **spans**; **logs** are single events.",
+  "visual": {
+   "title": "The three words",
+   "type": "cards",
+   "items": [
+    {
+     "icon": "🧵",
+     "tag": "Trace",
+     "h": "One whole request",
+     "p": "Everything that happened for one user question, start to end."
+    },
+    {
+     "icon": "⏱️",
+     "tag": "Span",
+     "h": "One timed step",
+     "p": "A model call or a tool call, with start, duration and details. Spans nest."
+    },
+    {
+     "icon": "📌",
+     "tag": "Log",
+     "h": "One event",
+     "p": "A single message at a moment: “cache miss”, “retrying”."
+    }
+   ]
+  },
+  "output": "# one trace, shown as nested spans\nagent run (support_agent)    3.2s\n├─ chat claude-sonnet-5-5    1.1s\n├─ running tool: get_order   0.4s\n│  └─ log: order 42 found\n└─ chat claude-sonnet-5-5    1.6s\n   tokens in 812 · out 140",
+  "codeLabel": "What a trace looks like",
+  "takeaways": [
+   "Trace = one request; spans = its steps.",
+   "Spans show time, tokens and errors per step.",
+   "Pydantic AI uses the OpenTelemetry standard."
+  ],
+  "tryit": "sketch the spans you'd expect for your last agent run on paper."
+ },
+ {
+  "n": 219,
+  "kind": "concept",
+  "title": "Instrument an agent with Logfire",
+  "hook": "Three lines turn on tracing for **every** agent: each run, model call and tool call shows up live in the **Pydantic Logfire** dashboard.",
+  "visual": {
+   "title": "Set up once",
+   "type": "steps",
+   "items": [
+    {
+     "h": "Install",
+     "p": "`pip install logfire` (already there with `pydantic-ai`)."
+    },
+    {
+     "h": "Connect",
+     "p": "Run `logfire auth` and create a project; it writes `.logfire/`."
+    },
+    {
+     "h": "Instrument",
+     "p": "`logfire.configure()` then `logfire.instrument_pydantic_ai()`."
+    },
+    {
+     "h": "Look",
+     "p": "Open the dashboard: a tree of spans per run, with tokens and cost."
+    }
+   ]
+  },
+  "code": "import logfire\nfrom pydantic_ai import Agent\n\nlogfire.configure()                  # reads .logfire/ or LOGFIRE_TOKEN\nlogfire.instrument_pydantic_ai()     # trace all agents\n\nagent = Agent(\"anthropic:claude-sonnet-5-5\", name=\"support_agent\")\nagent.run_sync(\"Where is my order 42?\")",
+  "callout": {
+   "type": "tip",
+   "title": "In the dashboard you see",
+   "text": "The prompt and answer, every tool call with its arguments, tokens per request, durations, and any exception, all as one trace."
+  },
+  "takeaways": [
+   "`configure()` once, at app start-up.",
+   "`instrument_pydantic_ai()` covers every agent.",
+   "Give agents a `name=` to tell traces apart.",
+   "Keep `.logfire/` and tokens out of git."
+  ],
+  "tryit": "instrument your trip-planner, run it twice, and compare the two traces."
+ },
+ {
+  "n": 220,
+  "kind": "concept",
+  "title": "Send traces to any OTel backend",
+  "hook": "Pydantic AI speaks **OpenTelemetry (OTel)**. Point the standard OTLP exporter at Jaeger, Grafana Tempo, Honeycomb or your own collector instead of Logfire.",
+  "visual": {
+   "title": "Where the spans go",
+   "type": "flow",
+   "steps": [
+    {
+     "k": "Agent",
+     "v": "instrumented",
+     "p": "creates spans"
+    },
+    {
+     "k": "SDK",
+     "v": "OpenTelemetry",
+     "p": "batches them"
+    },
+    {
+     "k": "Exporter",
+     "v": "OTLP over HTTP",
+     "p": "set by env vars"
+    },
+    {
+     "k": "Backend",
+     "v": "Jaeger / Tempo / …",
+     "p": "you browse traces here"
+    }
+   ]
+  },
+  "code": "# shell: point OTel at your collector\n#   OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:4318\nimport logfire\nfrom pydantic_ai import Agent\n\nlogfire.configure(send_to_logfire=False)   # OTel only\nlogfire.instrument_pydantic_ai()\n\nagent = Agent(\"anthropic:claude-sonnet-5-5\", name=\"support_agent\")\nagent.run_sync(\"hi\")",
+  "callout": {
+   "type": "idea",
+   "title": "Already have an OTel SDK set up?",
+   "text": "Skip Logfire and call `Agent.instrument_all()`: agents then use your global tracer provider."
+  },
+  "takeaways": [
+   "OTel is a standard: many backends read it.",
+   "`send_to_logfire=False` keeps data off Logfire.",
+   "The endpoint comes from `OTEL_EXPORTER_OTLP_ENDPOINT`."
+  ],
+  "tryit": "run Jaeger in Docker, set the endpoint, and find your agent's trace."
+ },
+ {
+  "n": 221,
+  "kind": "concept",
+  "title": "Debug a bad run from its trace",
+  "hook": "Open the trace, find the **longest** or **red** span, and read its details. The table shows where to look for each symptom.",
+  "visual": {
+   "title": "Symptom → where to look in the trace",
+   "type": "table",
+   "head": [
+    "Symptom",
+    "Look at",
+    "Typical fix"
+   ],
+   "rows": [
+    [
+     "Slow run",
+     "the widest span bar",
+     "cache, faster tool, smaller model"
+    ],
+    [
+     "Wrong answer",
+     "tool arguments and results",
+     "better docstring or instructions"
+    ],
+    [
+     "Many model calls",
+     "repeated retry spans",
+     "clearer output type, fix validator"
+    ],
+    [
+     "High cost",
+     "tokens per model span",
+     "shorter history, cheaper model"
+    ],
+    [
+     "Crash",
+     "the red span's exception",
+     "handle the error in the tool"
+    ]
+   ]
+  },
+  "output": "agent run (trip_agent)        14.8s  ⚠\n├─ chat claude-sonnet-5-5      1.2s\n├─ running tool: get_weather  11.9s ← here\n├─ chat claude-sonnet-5-5      0.9s\n│  validation failed → retry\n└─ chat claude-sonnet-5-5      0.8s",
+  "codeLabel": "Reading a trace",
+  "takeaways": [
+   "Start with the slowest or failed span.",
+   "Tool spans show the exact arguments used.",
+   "Retries appear as extra model calls.",
+   "Token counts live on each model span."
+  ],
+  "tryit": "make one tool `sleep(3)` and find it in the trace."
+ },
+ {
+  "n": 222,
+  "kind": "concept",
+  "title": "Keep secrets out of your traces",
+  "hook": "By default traces include **prompts, answers and tool arguments**. That can mean API keys, emails or card numbers. Turn content off or scrub it.",
+  "visual": {
+   "title": "What ends up in a trace",
+   "type": "compare",
+   "mode": "good-bad",
+   "left": {
+    "h": "Default (dev)",
+    "items": [
+     "full prompt and answer text",
+     "tool args: `email='ana@x.com'`",
+     "fine locally, risky in production"
+    ]
+   },
+   "right": {
+    "h": "Production settings",
+    "items": [
+     "`include_content=False`: no text",
+     "timings, tokens and errors still there",
+     "extra scrub patterns for your fields"
+    ]
+   }
+  },
+  "code": "import logfire\n\nlogfire.configure(\n    scrubbing=logfire.ScrubbingOptions(\n        extra_patterns=[\"iban\", \"card_number\"]),\n)\n# keep spans and token counts, drop message text\nlogfire.instrument_pydantic_ai(include_content=False)",
+  "callout": {
+   "type": "warn",
+   "title": "Never log the key itself",
+   "text": "Don't put API keys in prompts, deps reprs or log messages. Read them from env vars only."
+  },
+  "takeaways": [
+   "`include_content=False` removes prompts and answers.",
+   "Logfire scrubs common secrets like `password` by default.",
+   "Add your own field names with `extra_patterns`."
+  ],
+  "tryit": "run once with and once without `include_content` and compare the spans."
+ },
+ {
+  "n": 223,
+  "kind": "concept",
+  "title": "A testing routine for every change",
+  "hook": "Before you ship any change (code, prompt or model), run the layers **cheapest first**. Stop as soon as one fails.",
+  "visual": {
+   "title": "Fast and free first, slow and paid last",
+   "type": "flow",
+   "steps": [
+    {
+     "k": "1 · Unit tests",
+     "v": "pytest",
+     "p": "seconds, free, every save"
+    },
+    {
+     "k": "2 · Evals",
+     "v": "evaluate_sync",
+     "p": "minutes, costs tokens"
+    },
+    {
+     "k": "3 · Manual check",
+     "v": "2–3 real chats",
+     "p": "does it *feel* right?"
+    },
+    {
+     "k": "4 · Ship",
+     "v": "deploy + watch",
+     "p": "traces in Logfire"
+    }
+   ]
+  },
+  "callout": {
+   "type": "tip",
+   "title": "Which layer for which change?",
+   "text": "Code change → unit tests always. Prompt or model change → **evals are a must**. Big change → also read a few traces after shipping."
+  },
+  "takeaways": [
+   "Order: unit tests → evals → manual check.",
+   "A prompt change needs evals, not just tests.",
+   "Compare the eval score with the last version.",
+   "Monitoring catches what all three missed."
+  ],
+  "tryit": "write this routine as a checklist in your project's README."
+ },
+ {
+  "n": 224,
+  "kind": "project",
+  "title": "Mini-project: test the trip planner",
+  "hook": "Give your trip-planner agent from prompt 124 all **three layers**: offline unit tests, a 15-case eval, and Logfire tracing.",
+  "visual": {
+   "title": "Build it in four steps",
+   "type": "steps",
+   "items": [
+    {
+     "h": "Guard + fixture",
+     "p": "`ALLOW_MODEL_REQUESTS = False` and an `override()` fixture in `conftest.py`."
+    },
+    {
+     "h": "Unit tests",
+     "p": "Test each tool directly, plus one FunctionModel run that calls `find_flights`."
+    },
+    {
+     "h": "15-case eval",
+     "p": "`evals/trips.yaml`: budgets, dates, odd cities; `IsInstance`, `MaxDuration`, `LLMJudge`."
+    },
+    {
+     "h": "Tracing",
+     "p": "`logfire.instrument_pydantic_ai()`; run the eval and read the slowest trace."
+    }
+   ]
+  },
+  "code": "trip-planner/\n├─ app/agent.py           # the agent and tools\n├─ tests/conftest.py      # guard + fake-model fixture\n├─ tests/test_tools.py    # tools as plain functions\n├─ tests/test_agent.py    # FunctionModel runs\n├─ evals/trips.yaml       # 15 cases\n└─ evals/run_evals.py     # evaluate + print report",
+  "codeLabel": "Project layout",
+  "takeaways": [
+   "Unit tests run free, on every change.",
+   "The eval file grows with every real bug.",
+   "Traces show which tool is slow or wrong."
+  ],
+  "tryit": "break one tool on purpose and check which layer catches it first."
+ },
+ {
+  "n": 225,
+  "kind": "review",
+  "title": "Module 9 review: testing and evals",
+  "hook": "Ten questions on **testing, evals and observability**. Answer each in your own words, then let Claude check you.",
+  "visual": {
+   "title": "What the quiz covers",
+   "type": "table",
+   "head": [
+    "Topic",
+    "Sample question"
+   ],
+   "rows": [
+    [
+     "TestModel / FunctionModel",
+     "Which one lets you choose the exact tool call?"
+    ],
+    [
+     "override + fixtures",
+     "Why does app code stay unchanged?"
+    ],
+    [
+     "ALLOW_MODEL_REQUESTS",
+     "What happens if a test hits a real model?"
+    ],
+    [
+     "Evals",
+     "What are Case, Dataset and Evaluator?"
+    ],
+    [
+     "LLMJudge",
+     "When do you need a judge instead of `==`?"
+    ],
+    [
+     "Tracing",
+     "What is the difference between a trace and a span?"
+    ]
+   ]
+  },
+  "code": "with agent.override(model=TestModel(call_tools=[])):\n    r = agent.run_sync(\"hi\")\nprint(r.output)",
+  "output": "# Q4: what does this print?\n> python quiz.py\nsuccess (no tool calls)",
+  "takeaways": [
+   "Answer before you look anything up.",
+   "Explain *why*, not just *what*.",
+   "Re-read the prompts behind any wrong answer."
+  ],
+  "tryit": "ask Claude for 3 harder follow-up questions on your weakest topic."
+ }
+]

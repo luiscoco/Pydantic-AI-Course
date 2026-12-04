@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Lecture 14 Infographic</title>
+<link rel="stylesheet" href="infographic.css">
+<script>addEventListener('load',()=>{document.body.dataset.h=Math.ceil(document.querySelector('.page').getBoundingClientRect().height)})</script>
+</head><body><div class="page">
+
+<header class="hero">
+  <div class="kicker">Pydantic AI Masterclass · Section 2 · Lecture 14</div>
+  <h1>Optional, Literal and Enum</h1>
+  <div class="hook">Some values may be <b>missing</b>. Some must come from a <b>short list</b>. These three types handle both, and they stop the model from <b>inventing values</b>.</div>
+  <div class="badges"><span class="badge">Prompt #24 · Optional fields</span><span class="badge">Prompt #25 · Literal choices</span><span class="badge">Prompt #26 · Enum fields</span></div>
+</header>
+
+<section>
+  <div class="label"><div class="num">1</div><h2>Optional: only a default makes it optional</h2><span class="ptag">PROMPT #24</span></div>
+  <div class="grid2" style="grid-template-columns: 1fr 1.1fr;">
+<pre class="code"><span class="kw">class</span> <span class="ty">Contact</span>(BaseModel):
+    name: <span class="ty">str</span>
+    email: <span class="ty">str</span> | <span class="kw">None</span> = <span class="kw">None</span>
+    phone: <span class="ty">str</span> | <span class="kw">None</span>   <span class="cm"># trap!</span>
+
+Contact(name=<span class="st">"Luis"</span>)</pre>
+<pre class="out"><span class="p">&gt;</span> output
+<span class="err">phone -&gt; Field required</span>
+<span class="dim"># | None allows the value None,
+# but it does NOT make the field optional</span></pre>
+  </div>
+  <table class="t mt">
+    <tr><th>Field</th><th>Value can be None?</th><th>Can you leave it out?</th></tr>
+    <tr><td><code class="i">email: str</code></td><td class="no">No</td><td class="no">No</td></tr>
+    <tr><td><code class="i">email: str | None</code></td><td class="ok">Yes</td><td class="no">No: write email=None</td></tr>
+    <tr><td><code class="i">email: str | None = None</code></td><td class="ok">Yes</td><td class="ok">Yes → None</td></tr>
+  </table>
+</section>
+
+<section>
+  <div class="label"><div class="num">2</div><h2>Literal: only these exact values</h2><span class="ptag">PROMPT #25</span></div>
+  <div class="grid2" style="grid-template-columns: 1.15fr 1fr;">
+<pre class="code"><span class="kw">class</span> <span class="ty">Ticket</span>(BaseModel):
+    summary: <span class="ty">str</span>
+    priority: <span class="ty">Literal</span>[<span class="st">"low"</span>, <span class="st">"medium"</span>, <span class="st">"high"</span>]
+
+Ticket(summary=<span class="st">"..."</span>, priority=<span class="st">"urgent"</span>)
+agent = Agent(..., output_type=Ticket)</pre>
+<pre class="out"><span class="p">&gt;</span> output
+<span class="err">Input should be 'low', 'medium'
+or 'high'</span>
+<span class="dim">Run: "My laptop screen is completely
+black and I have a demo in one hour!"</span>
+<span class="ok">high</span> - Laptop screen is black; ...</pre>
+  </div>
+</section>
+
+<section>
+  <div class="label"><div class="num">3</div><h2>Enum: allowed values with names</h2><span class="ptag">PROMPT #26</span></div>
+  <div class="grid2" style="grid-template-columns: 1.15fr 1fr;">
+<pre class="code"><span class="kw">class</span> <span class="ty">Sentiment</span>(<span class="ty">str</span>, <span class="ty">Enum</span>):
+    POSITIVE = <span class="st">"positive"</span>
+    NEGATIVE = <span class="st">"negative"</span>
+    MIXED = <span class="st">"mixed"</span>
+
+<span class="kw">if</span> feedback.sentiment == Sentiment.MIXED:
+    print(<span class="st">"send it to a human"</span>)</pre>
+<pre class="out"><span class="p">&gt;</span> output
+<span class="dim">Run: "The delivery was two days late,
+but the support team was wonderful."</span>
+<span class="ok">mixed</span> - delivery and customer support
+Good and bad points: send it to a
+human.</pre>
+  </div>
+  <div class="compare neutral mt">
+    <div class="col left"><h3>Literal["low", "high"]</h3><ul>
+      <li>A few values in <b>one</b> model</li>
+      <li>Plain strings in your code: <code class="i">"high"</code></li>
+      <li>The model sees an <b>enum</b> list in the schema</li></ul></div>
+    <div class="col right"><h3>class Priority(str, Enum)</h3><ul>
+      <li>Values used in <b>many</b> places</li>
+      <li>Names with autocomplete: <code class="i">Priority.HIGH</code></li>
+      <li>The model sees the <b>same</b> enum list</li></ul></div>
+  </div>
+</section>
+
+<section>
+  <div class="takeaways"><h3>Key takeaways</h3>
+    <div class="tk"><code class="i">str | None = None</code> is optional; <code class="i">str | None</code> alone is required.</div>
+    <div class="tk"><code class="i">Literal[...]</code> allows only a few exact values.</div>
+    <div class="tk"><code class="i">Enum</code> gives values names your editor checks.</div>
+    <div class="tk">Both make AI <b>classification</b> reliable.</div>
+  </div>
+</section>
+
+<div class="run"><h3>Run it<small>#25 and #26 need an API key</small></h3><ol>
+  <li><b>1 · Prompt #24</b><code>python course_code\s02_pydantic\<br>p024_optional_fields.py</code></li>
+  <li><b>2 · Prompt #25</b><code>python course_code\s02_pydantic\<br>p025_literal_choices.py</code></li>
+  <li><b>3 · Prompt #26</b><code>python course_code\s02_pydantic\<br>p026_enum_fields.py</code></li></ol></div>
+
+<div class="foot"><span>Try it: add <b>"critical"</b> to the Literal and send the same ticket.</span><span>Pydantic AI Masterclass · The 250-Prompt Method</span></div>
+</div></body></html>

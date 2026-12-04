@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Prompt 235 Infographic</title>
+<link rel="stylesheet" href="../prompt.css">
+<script>
+// Scale the body so it fills the 16:9 canvas without overflowing (widening it as it shrinks).
+addEventListener('load', () => {
+  const main = document.querySelector('.main'), fit = document.querySelector('.fit');
+  const W = 1488, avail = main.clientHeight - 24;
+  let s = 1;
+  for (let i = 0; i < 8; i++) {
+    fit.style.width = (W / s) + 'px';
+    const next = Math.max(0.55, Math.min(1.18, avail / fit.offsetHeight));
+    if (Math.abs(next - s) < 0.003) break;
+    s = next;
+  }
+  fit.style.width = (W / s) + 'px';
+  while (fit.offsetHeight * s > avail && s > 0.55) { s -= 0.01; fit.style.width = (W / s) + 'px'; }
+  fit.style.transform = `scale(${s})`;
+  document.body.dataset.s = s.toFixed(3);
+  document.body.dataset.over = fit.offsetHeight * s > avail + 2 ? '1' : '0';
+});
+</script>
+</head><body><div class="page">
+<header class="hero">
+  <div>
+    <div class="kicker">Learn Pydantic AI in 250 Prompts · Module 10 · <b>Prompt 235</b></div>
+    <h1>MCP toolsets: stdio and HTTP</h1>
+    <div class="hook">Wrap the server in an <code class="i">MCPToolset</code> and pass it in <code class="i">toolsets=[...]</code>. The transport depends on where the server lives.</div>
+    <div class="badges"><span class="badge kind">Concept</span><span class="badge">Module 10 · Multi-agent apps, MCP and capstone projects</span></div>
+  </div>
+  <div class="ask"><div class="k"><span class="who">💬</span>Prompt #235 · send this to Claude</div>
+    <p>Show me how to connect an agent to an existing MCP server as a toolset (stdio and HTTP).</p></div>
+</header>
+<div class="main"><div class="fit"><div class="cols two"><div class="col"><div class="blk"><div class="label"><div class="num">1</div><h2>Two transports</h2></div><div class="compare neutral"><div class="col left"><h3>stdio (local)</h3><ul><li>your app <b>starts</b> the server as a subprocess</li><li>talks over stdin / stdout</li><li>e.g. <code class="i">python notes_server.py</code>, <code class="i">npx …</code></li></ul></div><div class="col right"><h3>Streamable HTTP (remote)</h3><ul><li>the server is <b>already running</b> somewhere</li><li>you give its URL, e.g. <code class="i">…/mcp</code></li><li>can add <code class="i">headers=</code> or <code class="i">auth=</code></li></ul></div></div></div><div class="takeaways"><h3>Key takeaways</h3><div class="tk"><code class="i">MCPToolset(...)</code> + <code class="i">toolsets=[...]</code> is all you need.</div><div class="tk">A URL means HTTP; a <code class="i">StdioTransport</code> means local.</div><div class="tk">The agent starts and stops the connection per run.</div></div></div><div class="col"><div class="blk"><div class="label"><div class="num">2</div><h2>In code</h2></div><div class="col" style="gap:12px"><pre class="code"><span class="kw">from</span> fastmcp.client.transports <span class="kw">import</span> <span class="ty">StdioTransport</span>
+<span class="kw">from</span> pydantic_ai <span class="kw">import</span> <span class="ty">Agent</span>
+<span class="kw">from</span> pydantic_ai.mcp <span class="kw">import</span> <span class="ty">MCPToolset</span>
+
+local = <span class="ty">MCPToolset</span>(<span class="ty">StdioTransport</span>(command=<span class="st">&quot;python&quot;</span>,
+                                  args=[<span class="st">&quot;notes_server.py&quot;</span>]))
+remote = <span class="ty">MCPToolset</span>(<span class="st">&quot;http://localhost:8000/mcp&quot;</span>)
+
+agent = <span class="ty">Agent</span>(<span class="st">&quot;anthropic:claude-sonnet-5-5&quot;</span>,
+              toolsets=[local, remote])
+result = agent.run_sync(<span class="st">&quot;How many words are in my last note?&quot;</span>)
+print(result.output)</pre></div></div><div class="callout warn"><div class="ct">Version note (pydantic-ai 2.78)</div><code class="i">MCPServerStdio</code> and <code class="i">MCPServerStreamableHTTP</code> from older docs were removed. Use <code class="i">MCPToolset</code>: it picks the transport from what you pass.</div></div></div></div></div>
+<div class="foot"><span class="try"><b>Try it:</b> connect, then <code class="i">async with toolset:</code> and print <code class="i">await toolset.list_tools()</code>.</span><span class="brand">Pydantic AI · The 250-Prompt Method</span></div>
+</div></body></html>

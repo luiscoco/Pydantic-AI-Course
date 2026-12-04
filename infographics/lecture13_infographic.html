@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Lecture 13 Infographic</title>
+<link rel="stylesheet" href="infographic.css">
+<script>addEventListener('load',()=>{document.body.dataset.h=Math.ceil(document.querySelector('.page').getBoundingClientRect().height)})</script>
+</head><body><div class="page">
+
+<header class="hero">
+  <div class="kicker">Pydantic AI Masterclass · Section 2 · Lecture 13</div>
+  <h1>Nested models and lists</h1>
+  <div class="hook">Real data is not flat. A field can be <b>another model</b> or a <b>list of models</b>. Pydantic validates every level, and one agent call can return the whole structure.</div>
+  <div class="badges"><span class="badge">Prompt #22 · Nested models</span><span class="badge">Prompt #23 · Lists of models</span></div>
+</header>
+
+<section>
+  <div class="label"><div class="num">1</div><h2>A model inside a model</h2><span class="ptag">PROMPT #22</span></div>
+  <div class="grid2" style="grid-template-columns: 1fr 1fr;">
+<pre class="code"><span class="kw">class</span> <span class="ty">Address</span>(BaseModel):
+    street: <span class="ty">str</span>
+    city: <span class="ty">str</span>
+    country: <span class="ty">str</span>
+
+<span class="kw">class</span> <span class="ty">Customer</span>(BaseModel):
+    name: <span class="ty">str</span>
+    address: <span class="ty">Address</span>   <span class="cm"># nested</span>
+
+customer = Customer(**data)
+print(customer.address.city)</pre>
+    <div>
+      <div class="card tint">
+        <div class="tag">Customer</div>
+        <p><b>name:</b> "Ana Garcia"</p>
+        <div class="card mt-s" style="border-style:dashed">
+          <div class="tag" style="color:var(--teal)">address: Address</div>
+          <p><b>street:</b> "Gran Via 1"</p>
+          <p><b>city:</b> "Madrid"</p>
+          <p><b>country:</b> "Spain"</p>
+        </div>
+      </div>
+<pre class="out mt-s"><span class="p">&gt;</span> output
+Address
+Madrid
+<span class="err">('address', 'city')</span> -&gt; Field required</pre>
+    </div>
+  </div>
+  <p class="lead mt">One dot per level: <code class="i">customer.address.city</code>. Errors show a <b>path</b> to the exact field.</p>
+</section>
+
+<section>
+  <div class="label"><div class="num">2</div><h2>A list of models from one sentence</h2><span class="ptag">PROMPT #23</span></div>
+  <div class="grid2" style="grid-template-columns: 1.1fr 1fr;">
+<pre class="code"><span class="kw">class</span> <span class="ty">Item</span>(BaseModel):
+    name: <span class="ty">str</span>
+    quantity: <span class="ty">int</span>
+    unit: <span class="ty">str</span>
+
+<span class="kw">class</span> <span class="ty">ShoppingList</span>(BaseModel):
+    items: <span class="ty">list</span>[<span class="ty">Item</span>]
+
+agent = Agent(<span class="st">"anthropic:claude-sonnet-5-5"</span>,
+              output_type=ShoppingList)</pre>
+<pre class="out"><span class="p">&gt;</span> Run prompt:
+<span class="dim">"I need 2 kilos of apples, a dozen
+ eggs and 3 cartons of milk."</span>
+
+- 2 kg of apples
+<span class="ok">- 12 units of eggs</span>   <span class="dim"># "a dozen"</span>
+- 3 cartons of milk</pre>
+  </div>
+  <div class="flow mt">
+    <div class="fbox c-slate"><div class="k">One sentence</div><div class="v">text</div><p>free, human words</p></div><div class="sep">→</div>
+    <div class="fbox c-purple"><div class="k">One agent call</div><div class="v">list[Item]</div><p>the model fills the schema</p></div><div class="sep">→</div>
+    <div class="fbox c-green"><div class="k">Validated</div><div class="v">3 × Item</div><p>bad item → <code style="font-size:14px">('items', 1, 'quantity')</code></p></div>
+  </div>
+  <div class="callout idea"><div class="ct">Why this matters for AI</div>No loop of calls and no text parsing: one run returns every item, already validated. Lecture 35 builds an invoice extractor this way.</div>
+</section>
+
+<section>
+  <div class="takeaways"><h3>Key takeaways</h3>
+    <div class="tk">A field can be another model: every level is validated.</div>
+    <div class="tk">Read nested fields with dots.</div>
+    <div class="tk"><code class="i">list[Item]</code> holds many models; errors show the full path.</div>
+    <div class="tk">One agent call can return a whole nested structure.</div>
+  </div>
+</section>
+
+<div class="run"><h3>Run it<small>#23 needs an API key</small></h3><ol>
+  <li><b>1 · Prompt #22</b><code>python course_code\s02_pydantic\<br>p022_nested_models.py</code></li>
+  <li><b>2 · Prompt #23</b><code>python course_code\s02_pydantic\<br>p023_lists_of_models.py</code></li></ol></div>
+
+<div class="foot"><span>Try it: add <b>category: str</b> to Item and run Prompt #23 again.</span><span>Pydantic AI Masterclass · The 250-Prompt Method</span></div>
+</div></body></html>

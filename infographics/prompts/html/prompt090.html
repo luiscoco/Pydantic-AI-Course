@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Prompt 90 Infographic</title>
+<link rel="stylesheet" href="../prompt.css">
+<script>
+// Scale the body so it fills the 16:9 canvas without overflowing (widening it as it shrinks).
+addEventListener('load', () => {
+  const main = document.querySelector('.main'), fit = document.querySelector('.fit');
+  const W = 1488, avail = main.clientHeight - 24;
+  let s = 1;
+  for (let i = 0; i < 8; i++) {
+    fit.style.width = (W / s) + 'px';
+    const next = Math.max(0.55, Math.min(1.18, avail / fit.offsetHeight));
+    if (Math.abs(next - s) < 0.003) break;
+    s = next;
+  }
+  fit.style.width = (W / s) + 'px';
+  while (fit.offsetHeight * s > avail && s > 0.55) { s -= 0.01; fit.style.width = (W / s) + 'px'; }
+  fit.style.transform = `scale(${s})`;
+  document.body.dataset.s = s.toFixed(3);
+  document.body.dataset.over = fit.offsetHeight * s > avail + 2 ? '1' : '0';
+});
+</script>
+</head><body><div class="page">
+<header class="hero">
+  <div>
+    <div class="kicker">Learn Pydantic AI in 250 Prompts · Module 4 · <b>Prompt 90</b></div>
+    <h1>Exercise: a SELECT-only SQL generator</h1>
+    <div class="hook">Generate SQL from plain English, and let an <b>output validator</b> reject anything that isn&#x27;t a single <code class="i">SELECT</code>.</div>
+    <div class="badges"><span class="badge kind">Exercise</span><span class="badge">Module 4 · Structured output</span></div>
+  </div>
+  <div class="ask"><div class="k"><span class="who">💬</span>Prompt #90 · send this to Claude</div>
+    <p>Exercise: build a SQL-query generator whose output validator rejects anything that isn&#x27;t a SELECT.</p></div>
+</header>
+<div class="main"><div class="fit"><div class="cols two"><div class="col"><div class="blk"><div class="label"><div class="num">1</div><h2>Your plan</h2></div><div class="steps n4"><div class="step"><div class="sn">1</div><h3>Instructions</h3><p>Describe the tables; ask for SQL only.</p></div><div class="step"><div class="sn">2</div><h3>Validator</h3><p>Strip code fences, check it starts with SELECT.</p></div><div class="step"><div class="sn">3</div><h3>Retry</h3><p>Raise <code class="i">ModelRetry</code> with a clear reason.</p></div><div class="step"><div class="sn">4</div><h3>Test</h3><p>Ask for a report, then ask to delete rows.</p></div></div></div><div class="takeaways"><h3>Key takeaways</h3><div class="tk">Validators are a cheap safety net for generated code.</div><div class="tk">Clean the output first (fences, spaces).</div><div class="tk">Still use a read-only database user!</div><div class="tk">Out of retries = <code class="i">UnexpectedModelBehavior</code>.</div></div></div><div class="col"><div class="blk"><div class="label"><div class="num">2</div><h2>Starter: sql_agent.py</h2></div><div class="col" style="gap:12px"><pre class="code"><span class="kw">from</span> pydantic_ai <span class="kw">import</span> <span class="ty">Agent</span>, <span class="ty">ModelRetry</span>
+
+sql_agent = <span class="ty">Agent</span>(
+    <span class="st">&quot;anthropic:claude-sonnet-5-5&quot;</span>,
+    instructions=<span class="st">&quot;Write one SQLite query for the request. &quot;</span>
+                 <span class="st">&quot;Table: orders(id, customer, total, day). &quot;</span>
+                 <span class="st">&quot;Return only the SQL.&quot;</span>,
+)
+
+<span class="fn">@sql_agent.output_validator</span>
+<span class="kw">def</span> only_select(sql: <span class="ty">str</span>) -&gt; <span class="ty">str</span>:
+    sql = sql.strip().strip(<span class="st">&quot;`&quot;</span>).removeprefix(<span class="st">&quot;sql&quot;</span>).strip()
+    <span class="kw">if</span> <span class="kw">not</span> sql.upper().startswith(<span class="st">&quot;SELECT&quot;</span>) <span class="kw">or</span> <span class="st">&quot;;&quot;</span> <span class="kw">in</span> sql[:-1]:
+        <span class="kw">raise</span> <span class="ty">ModelRetry</span>(<span class="st">&quot;Only a single SELECT statement is allowed.&quot;</span>)
+    <span class="kw">return</span> sql</pre></div></div></div></div></div></div>
+<div class="foot"><span class="try"><b>Try it:</b> ask &quot;Delete all orders from 2020&quot; and catch the exception it ends with.</span><span class="brand">Pydantic AI · The 250-Prompt Method</span></div>
+</div></body></html>

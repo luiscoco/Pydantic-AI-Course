@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Prompt 10 Infographic</title>
+<link rel="stylesheet" href="../prompt.css">
+<script>
+// Scale the body so it fills the 16:9 canvas without overflowing (widening it as it shrinks).
+addEventListener('load', () => {
+  const main = document.querySelector('.main'), fit = document.querySelector('.fit');
+  const W = 1488, avail = main.clientHeight - 24;
+  let s = 1;
+  for (let i = 0; i < 8; i++) {
+    fit.style.width = (W / s) + 'px';
+    const next = Math.max(0.55, Math.min(1.18, avail / fit.offsetHeight));
+    if (Math.abs(next - s) < 0.003) break;
+    s = next;
+  }
+  fit.style.width = (W / s) + 'px';
+  while (fit.offsetHeight * s > avail && s > 0.55) { s -= 0.01; fit.style.width = (W / s) + 'px'; }
+  fit.style.transform = `scale(${s})`;
+  document.body.dataset.s = s.toFixed(3);
+  document.body.dataset.over = fit.offsetHeight * s > avail + 2 ? '1' : '0';
+});
+</script>
+</head><body><div class="page">
+<header class="hero">
+  <div>
+    <div class="kicker">Learn Pydantic AI in 250 Prompts · Module 1 · <b>Prompt 10</b></div>
+    <h1>Exercise: model a Book</h1>
+    <div class="hook">&quot;A book has a <b>title</b>, an <b>author</b>, a <b>publication year</b>, an <b>optional ISBN</b>, a list of <b>genres</b> and whether it is <b>in stock</b> (yes by default).&quot; Turn that into a model.</div>
+    <div class="badges"><span class="badge kind">Exercise</span><span class="badge">Module 1 · Python and Pydantic foundations</span></div>
+  </div>
+  <div class="ask"><div class="k"><span class="who">💬</span>Prompt #10 · send this to Claude</div>
+    <p>Exercise: I describe a &quot;Book&quot; object in words; I write the model, then you show a model solution.</p></div>
+</header>
+<div class="main"><div class="fit"><div class="cols two"><div class="col"><div class="blk"><div class="label"><div class="num">1</div><h2>Your plan</h2></div><div class="steps n4"><div class="step"><div class="sn">1</div><h3>Find the fields</h3><p>Each noun in the description is a field name.</p></div><div class="step"><div class="sn">2</div><h3>Pick types</h3><p>Text → <code class="i">str</code>, year → <code class="i">int</code>, list → <code class="i">list[str]</code>.</p></div><div class="step"><div class="sn">3</div><h3>Required or not?</h3><p>&quot;optional&quot; → <code class="i">| None = None</code>; &quot;by default&quot; → a default.</p></div><div class="step"><div class="sn">4</div><h3>Test it</h3><p>Create one good and one bad Book; read the error.</p></div></div></div><div class="takeaways"><h3>Key takeaways</h3><div class="tk">Words in a spec map almost 1:1 to fields.</div><div class="tk">&quot;optional&quot; in English → <code class="i">| None = None</code>.</div><div class="tk">Defaults encode &quot;usually&quot; rules.</div><div class="tk">Test with bad data, not only good data.</div></div></div><div class="col"><div class="blk"><div class="label"><div class="num">2</div><h2>Model solution</h2></div><div class="col" style="gap:12px"><pre class="code"><span class="kw">from</span> pydantic <span class="kw">import</span> <span class="ty">BaseModel</span>
+
+<span class="kw">class</span> <span class="ty">Book</span>(<span class="ty">BaseModel</span>):
+    title: <span class="ty">str</span>
+    author: <span class="ty">str</span>
+    year: <span class="ty">int</span>
+    isbn: <span class="ty">str</span> | <span class="kw">None</span> = <span class="kw">None</span>
+    genres: <span class="ty">list</span>[<span class="ty">str</span>] = []
+    in_stock: <span class="ty">bool</span> = <span class="kw">True</span>
+
+book = <span class="ty">Book</span>(title=<span class="st">&quot;Dune&quot;</span>, author=<span class="st">&quot;Frank Herbert&quot;</span>, year=1965)
+print(book.in_stock, book.genres)</pre><pre class="out"><span class="p">&gt;</span> python book.py
+True []</pre></div></div></div></div></div></div>
+<div class="foot"><span class="try"><b>Try it:</b> add a <code class="i">rating</code> from 1 to 5 (you&#x27;ll learn <code class="i">Field(ge=1, le=5)</code> next).</span><span class="brand">Pydantic AI · The 250-Prompt Method</span></div>
+</div></body></html>

@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Prompt 169 Infographic</title>
+<link rel="stylesheet" href="../prompt.css">
+<script>
+// Scale the body so it fills the 16:9 canvas without overflowing (widening it as it shrinks).
+addEventListener('load', () => {
+  const main = document.querySelector('.main'), fit = document.querySelector('.fit');
+  const W = 1488, avail = main.clientHeight - 24;
+  let s = 1;
+  for (let i = 0; i < 8; i++) {
+    fit.style.width = (W / s) + 'px';
+    const next = Math.max(0.55, Math.min(1.18, avail / fit.offsetHeight));
+    if (Math.abs(next - s) < 0.003) break;
+    s = next;
+  }
+  fit.style.width = (W / s) + 'px';
+  while (fit.offsetHeight * s > avail && s > 0.55) { s -= 0.01; fit.style.width = (W / s) + 'px'; }
+  fit.style.transform = `scale(${s})`;
+  document.body.dataset.s = s.toFixed(3);
+  document.body.dataset.over = fit.offsetHeight * s > avail + 2 ? '1' : '0';
+});
+</script>
+</head><body><div class="page">
+<header class="hero">
+  <div>
+    <div class="kicker">Learn Pydantic AI in 250 Prompts · Module 7 · <b>Prompt 169</b></div>
+    <h1>Send images and documents</h1>
+    <div class="hook">Pass a <b>list</b> instead of a string: text plus image or document objects. Vision models read them together.</div>
+    <div class="badges"><span class="badge kind">Concept</span><span class="badge">Module 7 · Conversations and message history</span></div>
+  </div>
+  <div class="ask"><div class="k"><span class="who">💬</span>Prompt #169 · send this to Claude</div>
+    <p>Show me how to send images or documents to an agent as part of a message (ImageUrl, BinaryContent).</p></div>
+</header>
+<div class="main"><div class="fit"><div class="cols two"><div class="col"><div class="blk"><div class="label"><div class="num">1</div><h2>Input types</h2></div><table class="t"><tr><th>Class</th><th>Use it for</th><th>Example</th></tr><tr><td><code class="i">ImageUrl</code></td><td>an image on the web</td><td><code class="i">ImageUrl(url=&quot;https://…/cat.jpg&quot;)</code></td></tr><tr><td><code class="i">DocumentUrl</code></td><td>a PDF on the web</td><td><code class="i">DocumentUrl(url=&quot;https://…/a.pdf&quot;)</code></td></tr><tr><td><code class="i">BinaryContent</code></td><td>bytes you already have</td><td><code class="i">BinaryContent(data=b, media_type=&quot;image/png&quot;)</code></td></tr><tr><td><code class="i">BinaryContent.from_path</code></td><td>a local file</td><td><code class="i">BinaryContent.from_path(&quot;invoice.pdf&quot;)</code></td></tr></table></div><div class="takeaways"><h3>Key takeaways</h3><div class="tk">Prompt = a list: text + files.</div><div class="tk"><code class="i">from_path</code> guesses the media type for you.</div><div class="tk">Files stay in history and are re-sent.</div><div class="tk">Check the model supports that file type.</div></div></div><div class="col"><div class="blk"><div class="label"><div class="num">2</div><h2>vision.py</h2></div><div class="col" style="gap:12px"><pre class="code"><span class="kw">from</span> pydantic_ai <span class="kw">import</span> <span class="ty">Agent</span>, <span class="ty">BinaryContent</span>, <span class="ty">ImageUrl</span>
+
+agent = <span class="ty">Agent</span>(<span class="st">&quot;anthropic:claude-sonnet-5-5&quot;</span>)
+
+photo = <span class="ty">ImageUrl</span>(url=<span class="st">&quot;https://example.com/cat.jpg&quot;</span>)
+r1 = agent.run_sync([<span class="st">&quot;What is in this photo?&quot;</span>, photo])
+
+pdf = <span class="ty">BinaryContent</span>.from_path(<span class="st">&quot;invoice.pdf&quot;</span>)
+r2 = agent.run_sync([<span class="st">&quot;What is the invoice total?&quot;</span>, pdf])
+print(r2.output)</pre><pre class="out"><span class="p">&gt;</span> python vision.py
+The invoice total is $1,284.50
+(including 21% VAT).</pre></div></div></div></div></div></div>
+<div class="foot"><span class="try"><b>Try it:</b> send a screenshot of an error message and ask the agent to explain it.</span><span class="brand">Pydantic AI · The 250-Prompt Method</span></div>
+</div></body></html>

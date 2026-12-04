@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Prompt 54 Infographic</title>
+<link rel="stylesheet" href="../prompt.css">
+<script>
+// Scale the body so it fills the 16:9 canvas without overflowing (widening it as it shrinks).
+addEventListener('load', () => {
+  const main = document.querySelector('.main'), fit = document.querySelector('.fit');
+  const W = 1488, avail = main.clientHeight - 24;
+  let s = 1;
+  for (let i = 0; i < 8; i++) {
+    fit.style.width = (W / s) + 'px';
+    const next = Math.max(0.55, Math.min(1.18, avail / fit.offsetHeight));
+    if (Math.abs(next - s) < 0.003) break;
+    s = next;
+  }
+  fit.style.width = (W / s) + 'px';
+  while (fit.offsetHeight * s > avail && s > 0.55) { s -= 0.01; fit.style.width = (W / s) + 'px'; }
+  fit.style.transform = `scale(${s})`;
+  document.body.dataset.s = s.toFixed(3);
+  document.body.dataset.over = fit.offsetHeight * s > avail + 2 ? '1' : '0';
+});
+</script>
+</head><body><div class="page">
+<header class="hero">
+  <div>
+    <div class="kicker">Learn Pydantic AI in 250 Prompts · Module 3 · <b>Prompt 54</b></div>
+    <h1>Always answer in a fixed format</h1>
+    <div class="hook">Describe the format <b>exactly</b>: how many items, how each starts, and what is not allowed.</div>
+    <div class="badges"><span class="badge kind">Concept</span><span class="badge">Module 3 · Instructions and system prompts</span></div>
+  </div>
+  <div class="ask"><div class="k"><span class="who">💬</span>Prompt #54 · send this to Claude</div>
+    <p>Show me how to make an agent always answer in a fixed format, such as three bullet points.</p></div>
+</header>
+<div class="main"><div class="fit"><div class="cols two"><div class="col"><div class="blk"><div class="label"><div class="num">1</div><h2>Two ways to fix the format</h2></div><div class="compare neutral"><div class="col left"><h3>Ask in the instructions</h3><ul><li>Say the exact count: &quot;exactly 3 bullets&quot;</li><li>Show the marker: &quot;start with &#x27;- &#x27;&quot;</li><li>Ban extras: &quot;no intro, no outro&quot;</li><li>Works almost always</li></ul></div><div class="col right"><h3>Enforce with <code class="i">output_type</code></h3><ul><li><code class="i">output_type=list[str]</code> returns a real list</li><li>Pydantic checks the shape</li><li>You format the bullets in Python</li><li>Guaranteed (Module 4)</li></ul></div></div></div><div class="takeaways"><h3>Key takeaways</h3><div class="tk">Name the exact count and the exact marker.</div><div class="tk">Say what to leave out: intros, conclusions.</div><div class="tk">Instructions guide; <code class="i">output_type</code> guarantees.</div><div class="tk">Test with several questions, not just one.</div></div></div><div class="col"><div class="blk"><div class="label"><div class="num">2</div><h2>bullets.py</h2></div><div class="col" style="gap:12px"><pre class="code"><span class="kw">from</span> pydantic_ai <span class="kw">import</span> <span class="ty">Agent</span>
+
+agent = <span class="ty">Agent</span>(
+    <span class="st">&quot;anthropic:claude-sonnet-5-5&quot;</span>,
+    instructions=(
+        <span class="st">&quot;Answer with exactly 3 bullet points.\n&quot;</span>
+        <span class="st">&quot;Each bullet starts with &#x27;- &#x27; and has max 12 words.\n&quot;</span>
+        <span class="st">&quot;No intro, no conclusion.&quot;</span>
+    ),
+)
+print(agent.run_sync(<span class="st">&quot;Why learn Python?&quot;</span>).output)</pre><pre class="out"><span class="p">&gt;</span> python bullets.py
+- Easy to read, so you learn fast.
+- Huge libraries for data, web and AI.
+- A big community answers questions.</pre></div></div></div></div></div></div>
+<div class="foot"><span class="try"><b>Try it:</b> change the format to a numbered list of 5 items and check 3 different questions.</span><span class="brand">Pydantic AI · The 250-Prompt Method</span></div>
+</div></body></html>

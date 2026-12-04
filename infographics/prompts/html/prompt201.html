@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Prompt 201 Infographic</title>
+<link rel="stylesheet" href="../prompt.css">
+<script>
+// Scale the body so it fills the 16:9 canvas without overflowing (widening it as it shrinks).
+addEventListener('load', () => {
+  const main = document.querySelector('.main'), fit = document.querySelector('.fit');
+  const W = 1488, avail = main.clientHeight - 24;
+  let s = 1;
+  for (let i = 0; i < 8; i++) {
+    fit.style.width = (W / s) + 'px';
+    const next = Math.max(0.55, Math.min(1.18, avail / fit.offsetHeight));
+    if (Math.abs(next - s) < 0.003) break;
+    s = next;
+  }
+  fit.style.width = (W / s) + 'px';
+  while (fit.offsetHeight * s > avail && s > 0.55) { s -= 0.01; fit.style.width = (W / s) + 'px'; }
+  fit.style.transform = `scale(${s})`;
+  document.body.dataset.s = s.toFixed(3);
+  document.body.dataset.over = fit.offsetHeight * s > avail + 2 ? '1' : '0';
+});
+</script>
+</head><body><div class="page">
+<header class="hero">
+  <div>
+    <div class="kicker">Learn Pydantic AI in 250 Prompts · Module 9 · <b>Prompt 201</b></div>
+    <h1>Why testing LLM apps is hard</h1>
+    <div class="hook">An LLM can answer the <b>same question differently</b> every time, and every real call costs money. So you test in <b>three layers</b>.</div>
+    <div class="badges"><span class="badge kind">Concept</span><span class="badge">Module 9 · Testing, evals and observability</span></div>
+  </div>
+  <div class="ask"><div class="k"><span class="who">💬</span>Prompt #201 · send this to Claude</div>
+    <p>Explain why testing LLM apps is hard and the three layers: unit tests, evals, and monitoring.</p></div>
+</header>
+<div class="main"><div class="fit"><div class="cols one"><div class="col"><div class="blk"><div class="label"><div class="num">1</div><h2>Three layers of quality</h2></div><div class="grid3"><div class="card"><div class="icon">🧪</div><div class="tag">Layer 1</div><h3>Unit tests</h3><p>Fake model, no API key. Check <b>your code</b>: tools, wiring, output types. Fast and free.</p></div><div class="card"><div class="icon">📊</div><div class="tag">Layer 2</div><h3>Evals</h3><p>Real model on a fixed set of cases. Measure <b>how good</b> the answers are, as a score.</p></div><div class="card"><div class="icon">📡</div><div class="tag">Layer 3</div><h3>Monitoring</h3><p>Traces from real users in production. See <b>what actually happens</b>: errors, slow runs, cost.</p></div></div></div><div class="callout idea"><div class="ct">Why one layer is not enough</div>Unit tests can&#x27;t judge answer quality, evals can&#x27;t cover every real user, and monitoring only finds problems <b>after</b> they ship. Together they cover each other.</div><div class="takeaways"><h3>Key takeaways</h3><div class="tk">LLM output is non-deterministic: exact asserts break.</div><div class="tk">Unit tests check your code with a fake model.</div><div class="tk">Evals score answer quality on fixed cases.</div><div class="tk">Monitoring shows real runs in production.</div></div></div></div></div></div>
+<div class="foot"><span class="try"><b>Try it:</b> list one thing in your last agent that each layer would catch.</span><span class="brand">Pydantic AI · The 250-Prompt Method</span></div>
+</div></body></html>

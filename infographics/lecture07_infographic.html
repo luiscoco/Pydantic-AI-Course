@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Lecture 7 Infographic</title>
+<link rel="stylesheet" href="infographic.css">
+<script>addEventListener('load',()=>{document.body.dataset.h=Math.ceil(document.querySelector('.page').getBoundingClientRect().height)})</script>
+</head><body><div class="page">
+
+<header class="hero">
+  <div class="kicker">Pydantic AI Masterclass · Lecture 7</div>
+  <h1>API keys and keeping them safe</h1>
+  <div class="hook">Pydantic AI does not include a model: it talks to one, and that provider needs an <b>API key</b>. The key is a <b>password</b>, so it must never be inside your code.</div>
+  <div class="badges"><span class="badge">Prompt #10 · Key as an environment variable</span><span class="badge">Prompt #11 · Key in a .env file</span></div>
+</header>
+
+<section>
+  <div class="label"><div class="num">1</div><h2>Option A: an environment variable</h2><span class="ptag">PROMPT #10</span></div>
+  <div class="flow">
+    <div class="fbox c-blue"><div class="k">You, in the terminal</div><div class="v">$env:ANTHROPIC_API_KEY = "sk-ant-…"</div><p>lasts until you close this terminal</p></div><div class="sep">→</div>
+    <div class="fbox c-teal"><div class="k">Pydantic AI</div><div class="v">reads it by itself</div><p>no code needed</p></div>
+  </div>
+  <div class="grid2 mt" style="grid-template-columns: 1.2fr 1fr;">
+<pre class="code"><span class="cm"># p010_api_key_env.py</span>
+key = os.environ.get(<span class="st">"ANTHROPIC_API_KEY"</span>)
+<span class="kw">if</span> key:
+    <span class="cm"># never print the whole key</span>
+    print(<span class="st">"set:"</span>, key[:7] + <span class="st">"..."</span> + key[-4:])</pre>
+<pre class="out"><span class="p">&gt;</span> python ...\p010_api_key_env.py
+ANTHROPIC_API_KEY is set: sk-ant-...x7Qa</pre>
+  </div>
+  <div class="callout warn"><div class="ct">Forgot the key?</div>Pydantic AI checks for it as soon as you <b>create the agent</b> and stops with <code class="i">UserError: Set the ANTHROPIC_API_KEY environment variable…</code></div>
+</section>
+
+<section>
+  <div class="label"><div class="num">2</div><h2>Option B: a .env file</h2><span class="sub">· no need to set it every time</span><span class="ptag">PROMPT #11</span></div>
+  <div class="flow">
+    <div class="fbox c-slate"><div class="k">.env (course folder)</div><div class="v">ANTHROPIC_API_KEY=sk-ant-…</div><p>one line, never shared</p></div><div class="sep">→</div>
+    <div class="fbox c-purple"><div class="k">Your script</div><div class="v">load_dotenv()</div><p>finds and loads the file</p></div><div class="sep">→</div>
+    <div class="fbox c-green"><div class="k">Environment</div><div class="v">Key loaded: True</div><p>Pydantic AI can read it</p></div>
+  </div>
+</section>
+
+<section>
+  <div class="label"><div class="num">3</div><h2>Keep your key secret</h2></div>
+  <div class="grid3">
+    <div class="card bad center"><div class="icon">🚫</div><h3>Never in your .py files</h3><p>Code gets shared, copied and uploaded.</p></div>
+    <div class="card bad center"><div class="icon">🙊</div><h3>Never share it</h3><p>Anyone with the key can spend your credit.</p></div>
+    <div class="card good center"><div class="icon">🙈</div><h3>Add .env to .gitignore</h3><p>Git will never upload it.</p></div>
+  </div>
+</section>
+
+<section>
+  <div class="label"><div class="num">4</div><h2>Setup checklist</h2><span class="sub">· end of the setup lectures</span></div>
+  <div class="grid4">
+    <div class="card center tint"><div class="icon">🐍</div><p><code class="i">python --version</code> shows 3.10+</p></div>
+    <div class="card center tint"><div class="icon">📦</div><p>You see <b>(.venv)</b> in the terminal</p></div>
+    <div class="card center tint"><div class="icon">✅</div><p><code class="i">pip show pydantic-ai</code> shows a version</p></div>
+    <div class="card center tint"><div class="icon">🔑</div><p><b>p011</b> prints <code class="i">Key loaded: True</code></p></div>
+  </div>
+</section>
+
+<section>
+  <div class="takeaways"><h3>Key takeaways</h3>
+    <div class="tk">An API key is a password: keep it <b>outside</b> your code.</div>
+    <div class="tk"><code class="i">$env:ANTHROPIC_API_KEY</code> works for one terminal session.</div>
+    <div class="tk">A <b>.env</b> file + <code class="i">load_dotenv()</code> loads it every time.</div>
+    <div class="tk">Print only the start and end of a key, never the whole key.</div>
+  </div>
+</section>
+
+<div class="run"><h3>Run it<small>VS Code terminal (PowerShell)</small></h3><ol>
+  <li><b>1 · Set key</b><code>$env:ANTHROPIC_API_KEY =<br>"sk-ant-…your key…"</code></li>
+  <li><b>2 · Check #10</b><code>python course_code\s01_welcome\<br>p010_api_key_env.py</code></li>
+  <li><b>3 · Check #11</b><code>python course_code\s01_welcome\<br>p011_load_dotenv.py</code></li></ol></div>
+
+<div class="foot"><span>Your environment is ready. Next: <b>getting help</b> (Lecture 8).</span><span>Pydantic AI Masterclass · The 250-Prompt Method</span></div>
+</div></body></html>

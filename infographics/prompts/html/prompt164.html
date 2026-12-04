@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Prompt 164 Infographic</title>
+<link rel="stylesheet" href="../prompt.css">
+<script>
+// Scale the body so it fills the 16:9 canvas without overflowing (widening it as it shrinks).
+addEventListener('load', () => {
+  const main = document.querySelector('.main'), fit = document.querySelector('.fit');
+  const W = 1488, avail = main.clientHeight - 24;
+  let s = 1;
+  for (let i = 0; i < 8; i++) {
+    fit.style.width = (W / s) + 'px';
+    const next = Math.max(0.55, Math.min(1.18, avail / fit.offsetHeight));
+    if (Math.abs(next - s) < 0.003) break;
+    s = next;
+  }
+  fit.style.width = (W / s) + 'px';
+  while (fit.offsetHeight * s > avail && s > 0.55) { s -= 0.01; fit.style.width = (W / s) + 'px'; }
+  fit.style.transform = `scale(${s})`;
+  document.body.dataset.s = s.toFixed(3);
+  document.body.dataset.over = fit.offsetHeight * s > avail + 2 ? '1' : '0';
+});
+</script>
+</head><body><div class="page">
+<header class="hero">
+  <div>
+    <div class="kicker">Learn Pydantic AI in 250 Prompts · Module 7 · <b>Prompt 164</b></div>
+    <h1>Hand a history to another agent</h1>
+    <div class="hook">Messages are plain data, so agent B can continue a conversation agent A started: just pass A&#x27;s messages as B&#x27;s <code class="i">message_history</code>.</div>
+    <div class="badges"><span class="badge kind">Concept</span><span class="badge">Module 7 · Conversations and message history</span></div>
+  </div>
+  <div class="ask"><div class="k"><span class="who">💬</span>Prompt #164 · send this to Claude</div>
+    <p>Show me how to pass history from one agent to a different agent.</p></div>
+</header>
+<div class="main"><div class="fit"><div class="cols two"><div class="col"><div class="blk"><div class="label"><div class="num">1</div><h2>From sales to support</h2></div><div class="flow"><div class="fbox c-slate"><div class="k">Agent A</div><div class="v">sales</div><p>talks to the customer</p></div><div class="sep">→</div><div class="fbox c-blue"><div class="k">Messages</div><div class="v">r1.all_messages()</div><p>the whole chat so far</p></div><div class="sep">→</div><div class="fbox c-purple"><div class="k">Agent B</div><div class="v">support</div><p>message_history=…</p></div><div class="sep">→</div><div class="fbox c-teal"><div class="k">Model sees</div><div class="v">A&#x27;s chat + B&#x27;s rules</div><p>only B&#x27;s instructions</p></div></div></div><div class="takeaways"><h3>Key takeaways</h3><div class="tk">Any agent can read any agent&#x27;s messages.</div><div class="tk">Only the <b>current</b> agent&#x27;s instructions are sent.</div><div class="tk"><code class="i">system_prompt</code> parts travel with the history.</div><div class="tk">Models may differ: history is provider-neutral.</div></div></div><div class="col"><div class="blk"><div class="label"><div class="num">2</div><h2>handoff.py</h2></div><div class="col" style="gap:12px"><pre class="code"><span class="kw">from</span> pydantic_ai <span class="kw">import</span> <span class="ty">Agent</span>
+
+sales = <span class="ty">Agent</span>(<span class="st">&quot;anthropic:claude-haiku-5-5&quot;</span>,
+              instructions=<span class="st">&quot;You are a sales assistant.&quot;</span>)
+support = <span class="ty">Agent</span>(<span class="st">&quot;anthropic:claude-sonnet-5-5&quot;</span>,
+                instructions=<span class="st">&quot;You are a tech support expert.&quot;</span>)
+
+r1 = sales.run_sync(<span class="st">&quot;I bought the X200 router last week.&quot;</span>)
+r2 = support.run_sync(<span class="st">&quot;It keeps dropping Wi-Fi. Help?&quot;</span>,
+                      message_history=r1.all_messages())
+print(r2.output)</pre><pre class="out"><span class="p">&gt;</span> python handoff.py
+Sorry your X200 keeps dropping! First,
+update its firmware from the admin page…</pre></div></div></div></div></div></div>
+<div class="foot"><span class="try"><b>Try it:</b> ask agent B &quot;what did I buy?&quot; to prove it sees agent A&#x27;s turn.</span><span class="brand">Pydantic AI · The 250-Prompt Method</span></div>
+</div></body></html>

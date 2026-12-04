@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Prompt 8 Infographic</title>
+<link rel="stylesheet" href="../prompt.css">
+<script>
+// Scale the body so it fills the 16:9 canvas without overflowing (widening it as it shrinks).
+addEventListener('load', () => {
+  const main = document.querySelector('.main'), fit = document.querySelector('.fit');
+  const W = 1488, avail = main.clientHeight - 24;
+  let s = 1;
+  for (let i = 0; i < 8; i++) {
+    fit.style.width = (W / s) + 'px';
+    const next = Math.max(0.55, Math.min(1.18, avail / fit.offsetHeight));
+    if (Math.abs(next - s) < 0.003) break;
+    s = next;
+  }
+  fit.style.width = (W / s) + 'px';
+  while (fit.offsetHeight * s > avail && s > 0.55) { s -= 0.01; fit.style.width = (W / s) + 'px'; }
+  fit.style.transform = `scale(${s})`;
+  document.body.dataset.s = s.toFixed(3);
+  document.body.dataset.over = fit.offsetHeight * s > avail + 2 ? '1' : '0';
+});
+</script>
+</head><body><div class="page">
+<header class="hero">
+  <div>
+    <div class="kicker">Learn Pydantic AI in 250 Prompts · Module 1 · <b>Prompt 8</b></div>
+    <h1>Coercion vs strict mode</h1>
+    <div class="hook">By default Pydantic is <b>lax</b>: it converts sensible inputs like <code class="i">&quot;42&quot;</code> into <code class="i">42</code>. <b>Strict mode</b> turns that off and demands the exact type.</div>
+    <div class="badges"><span class="badge kind">Concept</span><span class="badge">Module 1 · Python and Pydantic foundations</span></div>
+  </div>
+  <div class="ask"><div class="k"><span class="who">💬</span>Prompt #8 · send this to Claude</div>
+    <p>Explain type coercion in Pydantic (e.g. &quot;42&quot; becoming 42) and how strict mode turns it off.</p></div>
+</header>
+<div class="main"><div class="fit"><div class="cols two"><div class="col"><div class="blk"><div class="label"><div class="num">1</div><h2>Lax (default) vs strict</h2></div><div class="compare neutral"><div class="col left"><h3>Lax mode (default)</h3><ul><li><code class="i">&quot;42&quot;</code> → <code class="i">42</code> for an <code class="i">int</code> field</li><li><code class="i">4.0</code> → <code class="i">4</code>, but <code class="i">4.5</code> is rejected</li><li><code class="i">&quot;true&quot;</code> / <code class="i">&quot;yes&quot;</code> → <code class="i">True</code> for <code class="i">bool</code></li><li>Friendly with JSON and LLM output</li></ul></div><div class="col right"><h3>Strict mode</h3><ul><li><code class="i">&quot;42&quot;</code> is rejected for an <code class="i">int</code> field</li><li>Only real <code class="i">int</code> values pass</li><li>Whole model: <code class="i">ConfigDict(strict=True)</code></li><li>One field: <code class="i">Field(strict=True)</code></li></ul></div></div></div><div class="takeaways"><h3>Key takeaways</h3><div class="tk">Coercion only converts when it is lossless.</div><div class="tk">Lax mode is usually right for LLM output.</div><div class="tk">Use strict where a wrong type signals a bug.</div><div class="tk">Strict can be per model or per field.</div></div></div><div class="col"><div class="blk"><div class="label"><div class="num">2</div><h2>coercion.py</h2></div><div class="col" style="gap:12px"><pre class="code"><span class="kw">from</span> pydantic <span class="kw">import</span> <span class="ty">BaseModel</span>, <span class="ty">ConfigDict</span>, <span class="ty">ValidationError</span>
+
+<span class="kw">class</span> <span class="ty">Lax</span>(<span class="ty">BaseModel</span>):
+    age: <span class="ty">int</span>
+
+<span class="kw">class</span> <span class="ty">Strict</span>(<span class="ty">BaseModel</span>):
+    model_config = <span class="ty">ConfigDict</span>(strict=<span class="kw">True</span>)
+    age: <span class="ty">int</span>
+
+print(<span class="ty">Lax</span>(age=<span class="st">&quot;42&quot;</span>).age + 1)
+<span class="kw">try</span>:
+    <span class="ty">Strict</span>(age=<span class="st">&quot;42&quot;</span>)
+<span class="kw">except</span> <span class="ty">ValidationError</span> <span class="kw">as</span> e:
+    print(e.errors()[0][<span class="st">&quot;msg&quot;</span>])</pre><pre class="out"><span class="p">&gt;</span> python coercion.py
+43
+Input should be a valid integer</pre></div></div></div></div></div></div>
+<div class="foot"><span class="try"><b>Try it:</b> try <code class="i">&quot;4.0&quot;</code>, <code class="i">4.5</code> and <code class="i">True</code> on both models and predict each result first.</span><span class="brand">Pydantic AI · The 250-Prompt Method</span></div>
+</div></body></html>

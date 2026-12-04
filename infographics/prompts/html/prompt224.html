@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Prompt 224 Infographic</title>
+<link rel="stylesheet" href="../prompt.css">
+<script>
+// Scale the body so it fills the 16:9 canvas without overflowing (widening it as it shrinks).
+addEventListener('load', () => {
+  const main = document.querySelector('.main'), fit = document.querySelector('.fit');
+  const W = 1488, avail = main.clientHeight - 24;
+  let s = 1;
+  for (let i = 0; i < 8; i++) {
+    fit.style.width = (W / s) + 'px';
+    const next = Math.max(0.55, Math.min(1.18, avail / fit.offsetHeight));
+    if (Math.abs(next - s) < 0.003) break;
+    s = next;
+  }
+  fit.style.width = (W / s) + 'px';
+  while (fit.offsetHeight * s > avail && s > 0.55) { s -= 0.01; fit.style.width = (W / s) + 'px'; }
+  fit.style.transform = `scale(${s})`;
+  document.body.dataset.s = s.toFixed(3);
+  document.body.dataset.over = fit.offsetHeight * s > avail + 2 ? '1' : '0';
+});
+</script>
+</head><body><div class="page">
+<header class="hero">
+  <div>
+    <div class="kicker">Learn Pydantic AI in 250 Prompts · Module 9 · <b>Prompt 224</b></div>
+    <h1>Mini-project: test the trip planner</h1>
+    <div class="hook">Give your trip-planner agent from prompt 124 all <b>three layers</b>: offline unit tests, a 15-case eval, and Logfire tracing.</div>
+    <div class="badges"><span class="badge kind">Mini-project</span><span class="badge">Module 9 · Testing, evals and observability</span></div>
+  </div>
+  <div class="ask"><div class="k"><span class="who">💬</span>Prompt #224 · send this to Claude</div>
+    <p>Mini-project: add tests, a 15-case eval and Logfire tracing to my trip-planner agent from prompt 124.</p></div>
+</header>
+<div class="main"><div class="fit"><div class="cols two"><div class="col"><div class="blk"><div class="label"><div class="num">1</div><h2>Build it in four steps</h2></div><div class="steps n4"><div class="step"><div class="sn">1</div><h3>Guard + fixture</h3><p><code class="i">ALLOW_MODEL_REQUESTS = False</code> and an <code class="i">override()</code> fixture in <code class="i">conftest.py</code>.</p></div><div class="step"><div class="sn">2</div><h3>Unit tests</h3><p>Test each tool directly, plus one FunctionModel run that calls <code class="i">find_flights</code>.</p></div><div class="step"><div class="sn">3</div><h3>15-case eval</h3><p><code class="i">evals/trips.yaml</code>: budgets, dates, odd cities; <code class="i">IsInstance</code>, <code class="i">MaxDuration</code>, <code class="i">LLMJudge</code>.</p></div><div class="step"><div class="sn">4</div><h3>Tracing</h3><p><code class="i">logfire.instrument_pydantic_ai()</code>; run the eval and read the slowest trace.</p></div></div></div><div class="takeaways"><h3>Key takeaways</h3><div class="tk">Unit tests run free, on every change.</div><div class="tk">The eval file grows with every real bug.</div><div class="tk">Traces show which tool is slow or wrong.</div></div></div><div class="col"><div class="blk"><div class="label"><div class="num">2</div><h2>Project layout</h2></div><div class="col" style="gap:12px"><pre class="code">trip-planner/
+├─ app/agent.py           <span class="cm"># the agent and tools</span>
+├─ tests/conftest.py      <span class="cm"># guard + fake-model fixture</span>
+├─ tests/test_tools.py    <span class="cm"># tools as plain functions</span>
+├─ tests/test_agent.py    <span class="cm"># FunctionModel runs</span>
+├─ evals/trips.yaml       <span class="cm"># 15 cases</span>
+└─ evals/run_evals.py     <span class="cm"># evaluate + print report</span></pre></div></div></div></div></div></div>
+<div class="foot"><span class="try"><b>Try it:</b> break one tool on purpose and check which layer catches it first.</span><span class="brand">Pydantic AI · The 250-Prompt Method</span></div>
+</div></body></html>

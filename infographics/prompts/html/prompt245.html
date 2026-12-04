@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Prompt 245 Infographic</title>
+<link rel="stylesheet" href="../prompt.css">
+<script>
+// Scale the body so it fills the 16:9 canvas without overflowing (widening it as it shrinks).
+addEventListener('load', () => {
+  const main = document.querySelector('.main'), fit = document.querySelector('.fit');
+  const W = 1488, avail = main.clientHeight - 24;
+  let s = 1;
+  for (let i = 0; i < 8; i++) {
+    fit.style.width = (W / s) + 'px';
+    const next = Math.max(0.55, Math.min(1.18, avail / fit.offsetHeight));
+    if (Math.abs(next - s) < 0.003) break;
+    s = next;
+  }
+  fit.style.width = (W / s) + 'px';
+  while (fit.offsetHeight * s > avail && s > 0.55) { s -= 0.01; fit.style.width = (W / s) + 'px'; }
+  fit.style.transform = `scale(${s})`;
+  document.body.dataset.s = s.toFixed(3);
+  document.body.dataset.over = fit.offsetHeight * s > avail + 2 ? '1' : '0';
+});
+</script>
+</head><body><div class="page">
+<header class="hero">
+  <div>
+    <div class="kicker">Learn Pydantic AI in 250 Prompts · Module 10 · <b>Prompt 245</b></div>
+    <h1>Capstone 1: customer-support agent</h1>
+    <div class="hook">Combine RAG, tools, <b>human approval</b> and evals in one support agent. Refunds only happen after a person says yes.</div>
+    <div class="badges"><span class="badge kind">Mini-project</span><span class="badge">Module 10 · Multi-agent apps, MCP and capstone projects</span></div>
+  </div>
+  <div class="ask"><div class="k"><span class="who">💬</span>Prompt #245 · send this to Claude</div>
+    <p>Capstone 1: a customer-support agent with RAG over FAQs, an order-lookup tool, human approval for refunds, and evals.</p></div>
+</header>
+<div class="main"><div class="fit"><div class="cols two"><div class="col"><div class="blk"><div class="label"><div class="num">1</div><h2>Build it in five steps</h2></div><div class="steps n5"><div class="step"><div class="sn">1</div><h3>FAQ search</h3><p><code class="i">search_faq</code> tool over your FAQ Markdown (prompt 239).</p></div><div class="step"><div class="sn">2</div><h3>Order lookup</h3><p><code class="i">get_order(ctx)</code> reads the order for the customer in <code class="i">deps</code> only.</p></div><div class="step"><div class="sn">3</div><h3>Refund = approval</h3><p><code class="i">requires_approval=True</code>; the run ends with <code class="i">DeferredToolRequests</code>.</p></div><div class="step"><div class="sn">4</div><h3>Human decides</h3><p>Show the request; resume with <code class="i">DeferredToolResults</code>.</p></div><div class="step"><div class="sn">5</div><h3>Evals</h3><p>15 cases: FAQ, order status, refund asks, off-topic; <code class="i">LLMJudge</code> for tone.</p></div></div></div><div class="takeaways"><h3>Key takeaways</h3><div class="tk">Risky actions wait for a human decision.</div><div class="tk">Customer ids come from deps, never the model.</div><div class="tk">Evals prove quality before launch.</div></div></div><div class="col"><div class="blk"><div class="label"><div class="num">2</div><h2>In code</h2></div><div class="col" style="gap:12px"><pre class="code">support = <span class="ty">Agent</span>(<span class="st">&quot;anthropic:claude-sonnet-5-5&quot;</span>, deps_type=<span class="ty">Shop</span>,
+                output_type=[<span class="ty">str</span>, <span class="ty">DeferredToolRequests</span>])
+
+<span class="fn">@support.tool</span>(requires_approval=<span class="kw">True</span>)
+<span class="kw">def</span> refund(ctx: <span class="ty">RunContext</span>[<span class="ty">Shop</span>], order_id: <span class="ty">str</span>, amount: <span class="ty">float</span>) -&gt; <span class="ty">str</span>:
+    <span class="kw">return</span> ctx.deps.payments.refund(order_id, amount)
+
+r = support.run_sync(<span class="st">&quot;Refund order 42 please&quot;</span>, deps=shop)
+<span class="kw">if</span> isinstance(r.output, <span class="ty">DeferredToolRequests</span>):
+    call = r.output.approvals[0]
+    ok = input(<span class="st">f&quot;Approve {call.args}? y/n &quot;</span>) == <span class="st">&quot;y&quot;</span>
+    r = support.run_sync(
+        message_history=r.all_messages(), deps=shop,
+        deferred_tool_results=<span class="ty">DeferredToolResults</span>(
+            approvals={call.tool_call_id: ok}))
+print(r.output)</pre></div></div></div></div></div></div>
+<div class="foot"><span class="try"><b>Try it:</b> add a refund limit: amounts over 100 always need approval, smaller ones don&#x27;t.</span><span class="brand">Pydantic AI · The 250-Prompt Method</span></div>
+</div></body></html>

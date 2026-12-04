@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Prompt 222 Infographic</title>
+<link rel="stylesheet" href="../prompt.css">
+<script>
+// Scale the body so it fills the 16:9 canvas without overflowing (widening it as it shrinks).
+addEventListener('load', () => {
+  const main = document.querySelector('.main'), fit = document.querySelector('.fit');
+  const W = 1488, avail = main.clientHeight - 24;
+  let s = 1;
+  for (let i = 0; i < 8; i++) {
+    fit.style.width = (W / s) + 'px';
+    const next = Math.max(0.55, Math.min(1.18, avail / fit.offsetHeight));
+    if (Math.abs(next - s) < 0.003) break;
+    s = next;
+  }
+  fit.style.width = (W / s) + 'px';
+  while (fit.offsetHeight * s > avail && s > 0.55) { s -= 0.01; fit.style.width = (W / s) + 'px'; }
+  fit.style.transform = `scale(${s})`;
+  document.body.dataset.s = s.toFixed(3);
+  document.body.dataset.over = fit.offsetHeight * s > avail + 2 ? '1' : '0';
+});
+</script>
+</head><body><div class="page">
+<header class="hero">
+  <div>
+    <div class="kicker">Learn Pydantic AI in 250 Prompts · Module 9 · <b>Prompt 222</b></div>
+    <h1>Keep secrets out of your traces</h1>
+    <div class="hook">By default traces include <b>prompts, answers and tool arguments</b>. That can mean API keys, emails or card numbers. Turn content off or scrub it.</div>
+    <div class="badges"><span class="badge kind">Concept</span><span class="badge">Module 9 · Testing, evals and observability</span></div>
+  </div>
+  <div class="ask"><div class="k"><span class="who">💬</span>Prompt #222 · send this to Claude</div>
+    <p>Show me how to avoid logging secrets and personal data in traces.</p></div>
+</header>
+<div class="main"><div class="fit"><div class="cols two"><div class="col"><div class="blk"><div class="label"><div class="num">1</div><h2>What ends up in a trace</h2></div><div class="compare"><div class="col left"><h3>Default (dev)</h3><ul><li>full prompt and answer text</li><li>tool args: <code class="i">email=&#x27;ana@x.com&#x27;</code></li><li>fine locally, risky in production</li></ul></div><div class="col right"><h3>Production settings</h3><ul><li><code class="i">include_content=False</code>: no text</li><li>timings, tokens and errors still there</li><li>extra scrub patterns for your fields</li></ul></div></div></div><div class="takeaways"><h3>Key takeaways</h3><div class="tk"><code class="i">include_content=False</code> removes prompts and answers.</div><div class="tk">Logfire scrubs common secrets like <code class="i">password</code> by default.</div><div class="tk">Add your own field names with <code class="i">extra_patterns</code>.</div></div></div><div class="col"><div class="blk"><div class="label"><div class="num">2</div><h2>In code</h2></div><div class="col" style="gap:12px"><pre class="code"><span class="kw">import</span> logfire
+
+logfire.configure(
+    scrubbing=logfire.<span class="ty">ScrubbingOptions</span>(
+        extra_patterns=[<span class="st">&quot;iban&quot;</span>, <span class="st">&quot;card_number&quot;</span>]),
+)
+<span class="cm"># keep spans and token counts, drop message text</span>
+logfire.instrument_pydantic_ai(include_content=<span class="kw">False</span>)</pre></div></div><div class="callout warn"><div class="ct">Never log the key itself</div>Don&#x27;t put API keys in prompts, deps reprs or log messages. Read them from env vars only.</div></div></div></div></div>
+<div class="foot"><span class="try"><b>Try it:</b> run once with and once without <code class="i">include_content</code> and compare the spans.</span><span class="brand">Pydantic AI · The 250-Prompt Method</span></div>
+</div></body></html>

@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Prompt 170 Infographic</title>
+<link rel="stylesheet" href="../prompt.css">
+<script>
+// Scale the body so it fills the 16:9 canvas without overflowing (widening it as it shrinks).
+addEventListener('load', () => {
+  const main = document.querySelector('.main'), fit = document.querySelector('.fit');
+  const W = 1488, avail = main.clientHeight - 24;
+  let s = 1;
+  for (let i = 0; i < 8; i++) {
+    fit.style.width = (W / s) + 'px';
+    const next = Math.max(0.55, Math.min(1.18, avail / fit.offsetHeight));
+    if (Math.abs(next - s) < 0.003) break;
+    s = next;
+  }
+  fit.style.width = (W / s) + 'px';
+  while (fit.offsetHeight * s > avail && s > 0.55) { s -= 0.01; fit.style.width = (W / s) + 'px'; }
+  fit.style.transform = `scale(${s})`;
+  document.body.dataset.s = s.toFixed(3);
+  document.body.dataset.over = fit.offsetHeight * s > avail + 2 ? '1' : '0';
+});
+</script>
+</head><body><div class="page">
+<header class="hero">
+  <div>
+    <div class="kicker">Learn Pydantic AI in 250 Prompts · Module 7 · <b>Prompt 170</b></div>
+    <h1>Exercise: chat about an image</h1>
+    <div class="hook">Send the image <b>once</b> in the first turn. Because it stays in the history, every follow-up question can refer to it.</div>
+    <div class="badges"><span class="badge kind">Exercise</span><span class="badge">Module 7 · Conversations and message history</span></div>
+  </div>
+  <div class="ask"><div class="k"><span class="who">💬</span>Prompt #170 · send this to Claude</div>
+    <p>Exercise: build an agent that describes an image file and answers follow-up questions about it.</p></div>
+</header>
+<div class="main"><div class="fit"><div class="cols two"><div class="col"><div class="blk"><div class="label"><div class="num">1</div><h2>Your plan</h2></div><div class="steps n4"><div class="step"><div class="sn">1</div><h3>Load the file</h3><p><code class="i">BinaryContent.from_path(sys.argv[1])</code>.</p></div><div class="step"><div class="sn">2</div><h3>First turn</h3><p><code class="i">[&quot;Describe this image.&quot;, image]</code>.</p></div><div class="step"><div class="sn">3</div><h3>Keep history</h3><p><code class="i">history = r.all_messages()</code>.</p></div><div class="step"><div class="sn">4</div><h3>Follow-ups</h3><p>Plain text questions in a loop.</p></div></div></div><div class="takeaways"><h3>Key takeaways</h3><div class="tk">Send the image only in the first turn.</div><div class="tk">History carries it to later turns.</div><div class="tk">Follow-ups are plain strings.</div><div class="tk">Watch <code class="i">r.usage.input_tokens</code> per turn.</div></div></div><div class="col"><div class="blk"><div class="label"><div class="num">2</div><h2>describe.py</h2></div><div class="col" style="gap:12px"><pre class="code"><span class="kw">import</span> sys
+<span class="kw">from</span> pydantic_ai <span class="kw">import</span> <span class="ty">Agent</span>, <span class="ty">BinaryContent</span>
+
+agent = <span class="ty">Agent</span>(<span class="st">&quot;anthropic:claude-sonnet-5-5&quot;</span>,
+              instructions=<span class="st">&quot;Describe images briefly.&quot;</span>)
+image = <span class="ty">BinaryContent</span>.from_path(sys.argv[1])
+
+r = agent.run_sync([<span class="st">&quot;Describe this image.&quot;</span>, image])
+print(<span class="st">&quot;bot&gt;&quot;</span>, r.output)
+history = r.all_messages()          <span class="cm"># image is in here</span>
+<span class="kw">while</span> (q := input(<span class="st">&quot;you&gt; &quot;</span>)) != <span class="st">&quot;quit&quot;</span>:
+    r = agent.run_sync(q, message_history=history)
+    history = r.all_messages()
+    print(<span class="st">&quot;bot&gt;&quot;</span>, r.output)</pre><pre class="out"><span class="p">&gt;</span> python describe.py dog.jpg
+bot&gt; A golden retriever on grass with
+     a red ball next to its paws.
+you&gt; What colour is the ball?
+bot&gt; It&#x27;s red.
+you&gt; quit</pre></div></div><div class="callout warn"><div class="ct">Images cost tokens every turn</div>The image is re-sent with each follow-up. For long chats, trim it out of history once it has been described.</div></div></div></div></div>
+<div class="foot"><span class="try"><b>Try it:</b> ask a follow-up that needs a detail the first description didn&#x27;t mention.</span><span class="brand">Pydantic AI · The 250-Prompt Method</span></div>
+</div></body></html>

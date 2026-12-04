@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Prompt 57 Infographic</title>
+<link rel="stylesheet" href="../prompt.css">
+<script>
+// Scale the body so it fills the 16:9 canvas without overflowing (widening it as it shrinks).
+addEventListener('load', () => {
+  const main = document.querySelector('.main'), fit = document.querySelector('.fit');
+  const W = 1488, avail = main.clientHeight - 24;
+  let s = 1;
+  for (let i = 0; i < 8; i++) {
+    fit.style.width = (W / s) + 'px';
+    const next = Math.max(0.55, Math.min(1.18, avail / fit.offsetHeight));
+    if (Math.abs(next - s) < 0.003) break;
+    s = next;
+  }
+  fit.style.width = (W / s) + 'px';
+  while (fit.offsetHeight * s > avail && s > 0.55) { s -= 0.01; fit.style.width = (W / s) + 'px'; }
+  fit.style.transform = `scale(${s})`;
+  document.body.dataset.s = s.toFixed(3);
+  document.body.dataset.over = fit.offsetHeight * s > avail + 2 ? '1' : '0';
+});
+</script>
+</head><body><div class="page">
+<header class="hero">
+  <div>
+    <div class="kicker">Learn Pydantic AI in 250 Prompts · Module 3 · <b>Prompt 57</b></div>
+    <h1>Static + dynamic instructions: the order</h1>
+    <div class="hook">You can mix a fixed text with several decorated functions. They are <b>joined in a fixed order</b>, separated by blank lines.</div>
+    <div class="badges"><span class="badge kind">Concept</span><span class="badge">Module 3 · Instructions and system prompts</span></div>
+  </div>
+  <div class="ask"><div class="k"><span class="who">💬</span>Prompt #57 · send this to Claude</div>
+    <p>Show me how to combine static instructions with several dynamic instruction functions, and in what order they&#x27;re sent.</p></div>
+</header>
+<div class="main"><div class="fit"><div class="cols two"><div class="col"><div class="blk"><div class="label"><div class="num">1</div><h2>The order they are sent</h2></div><div class="flow"><div class="fbox c-slate"><div class="k">1 · Static</div><div class="v">Agent(instructions=)</div><p>the fixed text</p></div><div class="sep">→</div><div class="fbox c-blue"><div class="k">2 · Per run</div><div class="v">run_sync(instructions=)</div><p>only if you pass it</p></div><div class="sep">→</div><div class="fbox c-purple"><div class="k">3 · Dynamic</div><div class="v">@agent.instructions</div><p>first function defined</p></div><div class="sep">→</div><div class="fbox c-teal"><div class="k">4 · Dynamic</div><div class="v">@agent.instructions</div><p>next function, and so on</p></div></div></div><div class="takeaways"><h3>Key takeaways</h3><div class="tk">All parts end up in one instructions text.</div><div class="tk">Static text comes first, functions follow.</div><div class="tk">Functions run in the order you defined them.</div><div class="tk">Use the <code class="i">&quot;test&quot;</code> model to check offline.</div></div></div><div class="col"><div class="blk"><div class="label"><div class="num">2</div><h2>order.py (offline, free)</h2></div><div class="col" style="gap:12px"><pre class="code"><span class="kw">from</span> pydantic_ai <span class="kw">import</span> <span class="ty">Agent</span>
+
+agent = <span class="ty">Agent</span>(<span class="st">&quot;test&quot;</span>, instructions=<span class="st">&quot;You are helpful.&quot;</span>)
+
+<span class="fn">@agent.instructions</span>
+<span class="kw">def</span> today() -&gt; <span class="ty">str</span>:
+    <span class="kw">return</span> <span class="st">&quot;Today is 2026-12-03.&quot;</span>
+
+<span class="fn">@agent.instructions</span>
+<span class="kw">def</span> language() -&gt; <span class="ty">str</span>:
+    <span class="kw">return</span> <span class="st">&quot;Answer in English.&quot;</span>
+
+r = agent.run_sync(<span class="st">&quot;hi&quot;</span>)
+print(r.all_messages()[0].instructions)</pre><pre class="out"><span class="p">&gt;</span> python order.py
+You are helpful.
+
+Today is 2026-12-03.
+
+Answer in English.</pre></div></div></div></div></div></div>
+<div class="foot"><span class="try"><b>Try it:</b> swap the order of the two functions in the file and print the instructions again.</span><span class="brand">Pydantic AI · The 250-Prompt Method</span></div>
+</div></body></html>

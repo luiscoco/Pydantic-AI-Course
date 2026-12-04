@@ -1,0 +1,1078 @@
+[
+ {
+  "n": 151,
+  "title": "Why the agent forgets you",
+  "kind": "concept",
+  "hook": "Every `run_sync()` is a **brand-new request**. The model keeps no memory, so run 2 knows nothing about run 1 unless **you** send the old messages.",
+  "visual": {
+   "title": "What the model receives on each run",
+   "type": "compare",
+   "mode": "neutral",
+   "left": {
+    "h": "Run 1 sends",
+    "items": [
+     "your instructions",
+     "\"Hi! My name is Ana.\"",
+     "→ answer, then the run is **over**"
+    ]
+   },
+   "right": {
+    "h": "Run 2 sends",
+    "items": [
+     "your instructions",
+     "\"What is my name?\"",
+     "nothing about Ana → it can't know"
+    ]
+   }
+  },
+  "code": "from pydantic_ai import Agent\n\nagent = Agent(\"anthropic:claude-haiku-5-5\")\n\nagent.run_sync(\"Hi! My name is Ana.\")\nresult = agent.run_sync(\"What is my name?\")\nprint(result.output)",
+  "codeLabel": "forget.py",
+  "output": "> python forget.py\nI'm sorry, I don't know your name.\nYou haven't told me yet!",
+  "callout": {
+   "type": "idea",
+   "title": "LLM APIs are stateless",
+   "text": "The model is like a person with no short-term memory: each request must carry the whole conversation. Pydantic AI does this for you with `message_history`."
+  },
+  "takeaways": [
+   "Each run is independent: no hidden memory.",
+   "The model only sees what you send in that request.",
+   "Memory = re-sending past messages.",
+   "Next prompt: `message_history` fixes it."
+  ],
+  "tryit": "run the demo, then ask \"What did I just say?\" and see the model admit it doesn't know."
+ },
+ {
+  "n": 152,
+  "title": "Continue a chat with message_history",
+  "kind": "concept",
+  "hook": "Pass the messages of run 1 into run 2 with `message_history=` and the model **sees the earlier turn**.",
+  "visual": {
+   "title": "Two turns, one conversation",
+   "type": "flow",
+   "steps": [
+    {
+     "k": "Turn 1",
+     "v": "run_sync(\"Hi, I'm Ana\")",
+     "p": "returns r1"
+    },
+    {
+     "k": "Grab",
+     "v": "r1.new_messages()",
+     "p": "request + response of turn 1"
+    },
+    {
+     "k": "Turn 2",
+     "v": "message_history=…",
+     "p": "old messages + new question"
+    },
+    {
+     "k": "Model",
+     "v": "sees both turns",
+     "p": "\"Your name is Ana.\""
+    }
+   ]
+  },
+  "code": "from pydantic_ai import Agent\n\nagent = Agent(\"anthropic:claude-haiku-5-5\")\n\nr1 = agent.run_sync(\"Hi! My name is Ana.\")\nr2 = agent.run_sync(\n    \"What is my name?\",\n    message_history=r1.new_messages(),\n)\nprint(r2.output)",
+  "codeLabel": "remember.py",
+  "output": "> python remember.py\nYour name is Ana!",
+  "callout": {
+   "type": "tip",
+   "title": "Going past turn 2",
+   "text": "`r2.new_messages()` holds only turn 2. For turn 3 pass `r2.all_messages()`, or use the 2.x shortcut `conversation=r2.conversation`."
+  },
+  "takeaways": [
+   "`message_history=` takes a list of past messages.",
+   "Turn 2 can use `r1.new_messages()`.",
+   "From turn 3 on, pass `all_messages()`.",
+   "`conversation=result.conversation` also works."
+  ],
+  "tryit": "add a third turn (\"And how old am I?\") and pass `r2.all_messages()`."
+ },
+ {
+  "n": 153,
+  "title": "Messages and their parts",
+  "kind": "concept",
+  "hook": "History is a list of **messages**. A `ModelRequest` goes **to** the model, a `ModelResponse` comes **back**, and each one is made of **parts**.",
+  "visual": {
+   "title": "The parts you will meet most",
+   "type": "table",
+   "head": [
+    "Part",
+    "Lives in",
+    "Holds"
+   ],
+   "rows": [
+    [
+     "`UserPromptPart`",
+     "ModelRequest",
+     "what the user typed (text, images…)"
+    ],
+    [
+     "`SystemPromptPart`",
+     "ModelRequest",
+     "a `system_prompt` text"
+    ],
+    [
+     "`ToolReturnPart`",
+     "ModelRequest",
+     "a tool's result (or its retry error)"
+    ],
+    [
+     "`TextPart`",
+     "ModelResponse",
+     "the model's written answer"
+    ],
+    [
+     "`ToolCallPart`",
+     "ModelResponse",
+     "tool name + args the model wants to call"
+    ]
+   ]
+  },
+  "code": "result = agent.run_sync(\"Weather in Rome?\")\n\nfor msg in result.all_messages():\n    print(type(msg).__name__)\n    for part in msg.parts:\n        print(\"   \", type(part).__name__)",
+  "codeLabel": "parts.py  (agent has a weather tool)",
+  "output": "> python parts.py\nModelRequest\n    UserPromptPart\nModelResponse\n    ToolCallPart\nModelRequest\n    ToolReturnPart\nModelResponse\n    TextPart",
+  "takeaways": [
+   "Request = to the model; Response = from it.",
+   "A tool call takes a Response + a Request.",
+   "`instructions` sit on `ModelRequest.instructions`.",
+   "Import them from `pydantic_ai.messages`."
+  ],
+  "tryit": "print `result.all_messages()` with no tools, then add one tool and count the new messages."
+ },
+ {
+  "n": 154,
+  "title": "all_messages() vs new_messages()",
+  "kind": "concept",
+  "hook": "Both return a list of messages. `all_messages()` includes the **history you passed in**; `new_messages()` has **only this run**.",
+  "visual": {
+   "title": "Which one do I need?",
+   "type": "compare",
+   "mode": "neutral",
+   "left": {
+    "h": "`all_messages()`",
+    "items": [
+     "old history **+** this run",
+     "pass it to the next turn",
+     "save the **whole** chat (overwrite)"
+    ]
+   },
+   "right": {
+    "h": "`new_messages()`",
+    "items": [
+     "**only** this run's messages",
+     "append to a log or DB row by row",
+     "show just the latest exchange"
+    ]
+   }
+  },
+  "code": "from pydantic_ai import Agent\n\nagent = Agent(\"test\")      # offline test model, no API key\nr1 = agent.run_sync(\"Hi\")\nr2 = agent.run_sync(\"Bye\", message_history=r1.all_messages())\n\nprint(\"all:\", len(r2.all_messages()))\nprint(\"new:\", len(r2.new_messages()))",
+  "codeLabel": "count.py",
+  "output": "> python count.py\nall: 4\nnew: 2",
+  "takeaways": [
+   "`all_messages()` = history passed in + this run.",
+   "`new_messages()` = this run only.",
+   "Continue a chat with `all_messages()`.",
+   "Append-only storage likes `new_messages()`."
+  ],
+  "tryit": "add a third run and predict both lengths before you print them."
+ },
+ {
+  "n": 155,
+  "title": "Exercise: a terminal chat loop",
+  "kind": "exercise",
+  "hook": "Keep asking, keep answering, keep **one growing history** until the user types `quit`.",
+  "visual": {
+   "title": "Your plan",
+   "type": "steps",
+   "items": [
+    {
+     "h": "Start empty",
+     "p": "`history = []` before the loop."
+    },
+    {
+     "h": "Read input",
+     "p": "`input(\"you> \")`; stop on `quit`."
+    },
+    {
+     "h": "Run with history",
+     "p": "`message_history=history`."
+    },
+    {
+     "h": "Update history",
+     "p": "`history = result.all_messages()`."
+    }
+   ]
+  },
+  "code": "from pydantic_ai import Agent\n\nagent = Agent(\"anthropic:claude-haiku-5-5\",\n              instructions=\"You are a friendly helper.\")\nhistory = []\nwhile True:\n    text = input(\"you> \")\n    if text.strip().lower() == \"quit\":\n        break\n    result = agent.run_sync(text, message_history=history)\n    history = result.all_messages()\n    print(\"bot>\", result.output)",
+  "codeLabel": "chat.py",
+  "output": "> python chat.py\nyou> Hi, I'm Ana and I love cats.\nbot> Hi Ana! Cats are great company.\nyou> What pet do I like?\nbot> You love cats!\nyou> quit",
+  "takeaways": [
+   "One `history` list lives outside the loop.",
+   "Replace it with `all_messages()` every turn.",
+   "Check for `quit` **before** calling the model.",
+   "Test it free with `Agent(\"test\")`."
+  ],
+  "tryit": "print `len(history)` after each answer and watch it grow by 2."
+ },
+ {
+  "n": 156,
+  "title": "Save history to JSON and back",
+  "kind": "concept",
+  "hook": "Messages are Python objects. `ModelMessagesTypeAdapter` turns them into **JSON bytes** and back, with nothing lost.",
+  "visual": {
+   "title": "Round trip",
+   "type": "flow",
+   "steps": [
+    {
+     "k": "Messages",
+     "v": "all_messages()",
+     "p": "list[ModelMessage]"
+    },
+    {
+     "k": "Dump",
+     "v": "dump_json()",
+     "p": "→ JSON bytes"
+    },
+    {
+     "k": "Store",
+     "v": "chat.json",
+     "p": "file, DB, Redis…"
+    },
+    {
+     "k": "Load",
+     "v": "validate_json()",
+     "p": "→ real message objects again"
+    }
+   ]
+  },
+  "code": "from pathlib import Path\nfrom pydantic_ai import ModelMessagesTypeAdapter as MMTA\n\n# save\ndata = MMTA.dump_json(result.all_messages(), indent=2)\nPath(\"chat.json\").write_bytes(data)\n\n# load later (even after a restart)\nhistory = MMTA.validate_json(Path(\"chat.json\").read_bytes())\nagain = agent.run_sync(\"Go on\", message_history=history)",
+  "codeLabel": "save_load.py",
+  "output": "> type chat.json\n[\n  {\n    \"parts\": [\n      {\n        \"content\": \"Hi! My name is Ana.\",\n        \"part_kind\": \"user-prompt\",\n...",
+  "takeaways": [
+   "`dump_json()` → bytes you can store anywhere.",
+   "`validate_json()` rebuilds real message objects.",
+   "Don't `json.dumps()` messages by hand.",
+   "`ConversationTypeAdapter` also keeps usage."
+  ],
+  "tryit": "save after turn 1, restart Python, load the file and ask a follow-up question."
+ },
+ {
+  "n": 157,
+  "title": "Store chats in SQLite",
+  "kind": "concept",
+  "hook": "One row per conversation: a **chat id** and its **messages as JSON**. Load before each turn, save after it, and the chat survives a restart.",
+  "visual": {
+   "title": "Every turn",
+   "type": "flow",
+   "steps": [
+    {
+     "k": "1 Load",
+     "v": "load(chat_id)",
+     "p": "[] for a new chat"
+    },
+    {
+     "k": "2 Run",
+     "v": "run_sync(q, …)",
+     "p": "message_history=history"
+    },
+    {
+     "k": "3 Save",
+     "v": "save(chat_id, …)",
+     "p": "result.all_messages()"
+    },
+    {
+     "k": "DB",
+     "v": "chats.db",
+     "p": "one file, built into Python"
+    }
+   ]
+  },
+  "code": "import sqlite3\nfrom pydantic_ai import ModelMessagesTypeAdapter as MMTA\ndb = sqlite3.connect(\"chats.db\")\ndb.execute(\"CREATE TABLE IF NOT EXISTS chats (id TEXT PRIMARY KEY, msgs)\")\n\ndef load(chat_id: str) -> list:\n    sql = \"SELECT msgs FROM chats WHERE id = ?\"\n    row = db.execute(sql, (chat_id,)).fetchone()\n    return MMTA.validate_json(row[0]) if row else []\ndef save(chat_id: str, messages) -> None:\n    sql = \"INSERT OR REPLACE INTO chats VALUES (?, ?)\"\n    db.execute(sql, (chat_id, MMTA.dump_json(messages)))\n    db.commit()\n# each turn:\nresult = agent.run_sync(question, message_history=load(\"ana\"))\nsave(\"ana\", result.all_messages())",
+  "codeLabel": "store.py",
+  "takeaways": [
+   "`sqlite3` ships with Python: no server needed.",
+   "Store messages as JSON with `ModelMessagesTypeAdapter`.",
+   "Load → run → save, every single turn.",
+   "Always use `?` placeholders, never f-strings."
+  ],
+  "tryit": "chat a little, stop the script, start it again and ask \"what did we talk about?\"."
+ },
+ {
+  "n": 158,
+  "title": "One history per user",
+  "kind": "concept",
+  "hook": "Use **one agent** for everyone, but keep a **separate history** for each user or session, keyed by an id.",
+  "visual": {
+   "title": "Shared agent, private histories",
+   "type": "cards",
+   "items": [
+    {
+     "icon": "🤖",
+     "h": "One agent",
+     "p": "Created once at start-up. It holds no conversation state."
+    },
+    {
+     "icon": "🗂️",
+     "h": "A dict of histories",
+     "p": "`histories[session_id]` → that user's messages."
+    },
+    {
+     "icon": "🔒",
+     "h": "Never mix them",
+     "p": "Ana's run must never receive Bob's messages."
+    }
+   ]
+  },
+  "code": "from pydantic_ai import Agent\n\nagent = Agent(\"anthropic:claude-haiku-5-5\")\nhistories: dict[str, list] = {}     # session_id -> messages\n\ndef chat(session_id: str, text: str) -> str:\n    history = histories.get(session_id, [])\n    result = agent.run_sync(text, message_history=history)\n    histories[session_id] = result.all_messages()\n    return result.output\n\nchat(\"ana\", \"My name is Ana.\")\nchat(\"bob\", \"My name is Bob.\")\nprint(chat(\"ana\", \"What is my name?\"))",
+  "codeLabel": "sessions.py",
+  "output": "> python sessions.py\nYour name is Ana.",
+  "takeaways": [
+   "The agent is stateless; histories are your data.",
+   "Key histories by user id or chat id.",
+   "In a web app, keep them in a DB, not a dict.",
+   "Check the user owns the chat id they send."
+  ],
+  "tryit": "add a third user and ask each one \"what is my name?\"."
+ },
+ {
+  "n": 159,
+  "title": "Context windows: why long chats cost more",
+  "kind": "concept",
+  "hook": "Every turn re-sends the **whole history**. Input tokens grow each turn until you hit the model's **context window** (its max input size).",
+  "visual": {
+   "title": "What a long history costs you",
+   "type": "cards",
+   "items": [
+    {
+     "icon": "💸",
+     "h": "Money",
+     "p": "You pay for every input token, on every turn, again."
+    },
+    {
+     "icon": "🐢",
+     "h": "Speed",
+     "p": "More tokens to read = slower answers."
+    },
+    {
+     "icon": "🧱",
+     "h": "Hard limit",
+     "p": "Past the window the request fails."
+    },
+    {
+     "icon": "🌫️",
+     "h": "Focus",
+     "p": "Details buried mid-history get missed."
+    }
+   ]
+  },
+  "code": "history = []\nfor q in [\"Hi\", \"Tell me a story\", \"Make it longer\", \"Again\"]:\n    r = agent.run_sync(q, message_history=history)\n    history = r.all_messages()\n    print(len(history), \"msgs ->\", r.usage.input_tokens, \"in\")",
+  "codeLabel": "grow.py",
+  "output": "> python grow.py\n2 msgs -> 12 in\n4 msgs -> 61 in\n6 msgs -> 598 in\n8 msgs -> 1187 in",
+  "takeaways": [
+   "Input tokens = whole history, every turn.",
+   "Cost and latency grow with the chat.",
+   "The context window is a hard ceiling.",
+   "Fix: trim or summarise (next prompts)."
+  ],
+  "tryit": "run 10 turns and plot `input_tokens` per turn; is it linear or faster?"
+ },
+ {
+  "n": 160,
+  "title": "Exercise: a /history command",
+  "kind": "exercise",
+  "hook": "Walk the message list and print only the **user prompts** and **text answers**, skipping tool calls and other parts.",
+  "visual": {
+   "title": "Your plan",
+   "type": "steps",
+   "items": [
+    {
+     "h": "Catch the command",
+     "p": "If input is `/history`, don't call the model."
+    },
+    {
+     "h": "Loop messages",
+     "p": "`for msg in history` → `for part in msg.parts`."
+    },
+    {
+     "h": "Filter by type",
+     "p": "`UserPromptPart` → you, `TextPart` → bot."
+    },
+    {
+     "h": "Continue",
+     "p": "`continue` back to the prompt."
+    }
+   ]
+  },
+  "code": "from pydantic_ai.messages import UserPromptPart, TextPart\n\ndef show_history(history):\n    for msg in history:\n        for part in msg.parts:\n            if isinstance(part, UserPromptPart):\n                print(\"  you:\", part.content)\n            elif isinstance(part, TextPart):\n                print(\"  bot:\", part.content)\n\n# inside the chat loop, before calling the agent:\nif text == \"/history\":\n    show_history(history)\n    continue",
+  "codeLabel": "add to chat.py",
+  "output": "you> /history\n  you: Hi, I'm Ana.\n  bot: Nice to meet you, Ana!\n  you: What's 12 x 3?\n  bot: 36.",
+  "takeaways": [
+   "Use `isinstance` to pick the parts you want.",
+   "Tool calls and returns are skipped on purpose.",
+   "Commands are handled **before** the model call.",
+   "No tokens are spent to show history."
+  ],
+  "tryit": "add `/clear` that sets `history = []` and prints \"history cleared\"."
+ },
+ {
+  "n": 161,
+  "title": "Trim history with ProcessHistory",
+  "kind": "concept",
+  "hook": "A history processor is a function that gets the message list **before each model request** and returns a shorter one. In 2.x you plug it in as a **capability**.",
+  "visual": {
+   "title": "Where the processor runs",
+   "type": "flow",
+   "steps": [
+    {
+     "k": "History",
+     "v": "40 messages",
+     "p": "everything so far"
+    },
+    {
+     "k": "Processor",
+     "v": "keep_last_10()",
+     "p": "your function"
+    },
+    {
+     "k": "Request",
+     "v": "10 messages",
+     "p": "what the model sees"
+    },
+    {
+     "k": "Result",
+     "v": "all_messages()",
+     "p": "also the trimmed list"
+    }
+   ]
+  },
+  "code": "from pydantic_ai import Agent, ModelMessage\nfrom pydantic_ai.capabilities import ProcessHistory\n\ndef keep_last_10(messages: list[ModelMessage]) -> list[ModelMessage]:\n    return messages[-10:]\n\nagent = Agent(\n    \"anthropic:claude-haiku-5-5\",\n    capabilities=[ProcessHistory(keep_last_10)],\n)",
+  "codeLabel": "trim.py",
+  "callout": {
+   "type": "warn",
+   "title": "Changed in Pydantic AI 2.x",
+   "text": "The old `Agent(history_processors=[...])` argument was removed: passing it raises `TypeError`. Use `capabilities=[ProcessHistory(fn)]`. The function may be sync or `async`."
+  },
+  "takeaways": [
+   "Runs before **every** model request.",
+   "Return a new list; don't edit messages in place.",
+   "The trimmed list becomes the run's history.",
+   "Cut on turn boundaries: see prompt 163."
+  ],
+  "tryit": "print `len(messages)` inside the processor to watch it run before each request."
+ },
+ {
+  "n": 162,
+  "title": "Summarise old messages cheaply",
+  "kind": "concept",
+  "hook": "Instead of throwing old turns away, let a **cheap model** compress them into a short summary and keep only the recent messages in full.",
+  "visual": {
+   "title": "Before each request (when the chat is long)",
+   "type": "flow",
+   "steps": [
+    {
+     "k": "Split",
+     "v": "old | recent",
+     "p": "e.g. keep last 6"
+    },
+    {
+     "k": "Cheap model",
+     "v": "Haiku",
+     "p": "summarises the old part"
+    },
+    {
+     "k": "Replace",
+     "v": "CompactionPart",
+     "p": "one summary message"
+    },
+    {
+     "k": "Strong model",
+     "v": "Sonnet",
+     "p": "sees summary + recent"
+    }
+   ]
+  },
+  "code": "from pydantic_ai import Agent, ModelMessage\nfrom pydantic_ai.capabilities import ProcessHistory\nfrom pydantic_ai.messages import ModelRequest, CompactionPart\n\nsummarizer = Agent(\"anthropic:claude-haiku-5-5\")\n\nasync def summarise_old(messages: list[ModelMessage]) -> list[ModelMessage]:\n    if len(messages) <= 12:\n        return messages\n    old, recent = messages[:-6], messages[-6:]\n    s = await summarizer.run(\"Summarise this chat in 5 bullets.\",\n                             message_history=old)\n    return [ModelRequest(parts=[CompactionPart(content=s.output)]), *recent]\n\nagent = Agent(\"anthropic:claude-sonnet-5-5\",\n              capabilities=[ProcessHistory(summarise_old)])",
+  "codeLabel": "summarise.py",
+  "takeaways": [
+   "Old turns → a few bullet points.",
+   "A cheap model keeps the summary cheap.",
+   "Wrap it in `CompactionPart`, not a system prompt.",
+   "Summarise only past a size threshold."
+  ],
+  "tryit": "print the summary each time it's made and check that key facts (names, numbers) survive."
+ },
+ {
+  "n": 163,
+  "title": "Trim safely: don't break the pairs",
+  "kind": "concept",
+  "hook": "A blind `messages[-10:]` can cut a **tool call away from its result** or start in the middle of a turn. Cut only where a **user turn begins**.",
+  "visual": {
+   "title": "Bad cut vs safe cut",
+   "type": "compare",
+   "mode": "good-bad",
+   "left": {
+    "h": "Risky trimming",
+    "items": [
+     "starts on a `ToolReturnPart` with no call",
+     "starts with a model reply",
+     "drops the first message holding `system_prompt` parts"
+    ]
+   },
+   "right": {
+    "h": "Safe trimming",
+    "items": [
+     "start at a request with a `UserPromptPart`",
+     "keep each `ToolCallPart` with its result",
+     "put key rules in `instructions` (re-sent each run)"
+    ]
+   }
+  },
+  "code": "from pydantic_ai.messages import ModelRequest, UserPromptPart\n\nMAX = 10\n\ndef starts_turn(msg) -> bool:\n    return isinstance(msg, ModelRequest) and any(\n        isinstance(p, UserPromptPart) for p in msg.parts)\n\ndef keep_recent_turns(messages):\n    cut = max(0, len(messages) - MAX)\n    while cut > 0 and not starts_turn(messages[cut]):\n        cut -= 1          # step back to the start of a user turn\n    return messages[cut:]",
+  "codeLabel": "safe_trim.py",
+  "callout": {
+   "type": "idea",
+   "title": "2.x has a safety net",
+   "text": "Before each request Pydantic AI repairs a dangling tool call or drops an orphan result, so the API won't reject it. But the model still loses that context, so cut on turn boundaries anyway."
+  },
+  "takeaways": [
+   "Tool call + tool result must stay together.",
+   "Cut only before a user prompt.",
+   "`system_prompt` lives in history; `instructions` don't.",
+   "Test trimming with a tool-using `TestModel`."
+  ],
+  "tryit": "feed `keep_recent_turns` a history with tool calls and print the first kept message."
+ },
+ {
+  "n": 164,
+  "title": "Hand a history to another agent",
+  "kind": "concept",
+  "hook": "Messages are plain data, so agent B can continue a conversation agent A started: just pass A's messages as B's `message_history`.",
+  "visual": {
+   "title": "From sales to support",
+   "type": "flow",
+   "steps": [
+    {
+     "k": "Agent A",
+     "v": "sales",
+     "p": "talks to the customer"
+    },
+    {
+     "k": "Messages",
+     "v": "r1.all_messages()",
+     "p": "the whole chat so far"
+    },
+    {
+     "k": "Agent B",
+     "v": "support",
+     "p": "message_history=…"
+    },
+    {
+     "k": "Model sees",
+     "v": "A's chat + B's rules",
+     "p": "only B's instructions"
+    }
+   ]
+  },
+  "code": "from pydantic_ai import Agent\n\nsales = Agent(\"anthropic:claude-haiku-5-5\",\n              instructions=\"You are a sales assistant.\")\nsupport = Agent(\"anthropic:claude-sonnet-5-5\",\n                instructions=\"You are a tech support expert.\")\n\nr1 = sales.run_sync(\"I bought the X200 router last week.\")\nr2 = support.run_sync(\"It keeps dropping Wi-Fi. Help?\",\n                      message_history=r1.all_messages())\nprint(r2.output)",
+  "codeLabel": "handoff.py",
+  "output": "> python handoff.py\nSorry your X200 keeps dropping! First,\nupdate its firmware from the admin page…",
+  "takeaways": [
+   "Any agent can read any agent's messages.",
+   "Only the **current** agent's instructions are sent.",
+   "`system_prompt` parts travel with the history.",
+   "Models may differ: history is provider-neutral."
+  ],
+  "tryit": "ask agent B \"what did I buy?\" to prove it sees agent A's turn."
+ },
+ {
+  "n": 165,
+  "title": "Exercise: switch models mid-chat",
+  "kind": "exercise",
+  "hook": "Start cheap, switch to a strong model for hard questions, and keep **the same history** the whole time with `run_sync(..., model=...)`.",
+  "visual": {
+   "title": "Your plan",
+   "type": "steps",
+   "items": [
+    {
+     "h": "One agent, two names",
+     "p": "A cheap and a strong model string."
+    },
+    {
+     "h": "Commands",
+     "p": "`/cheap` and `/strong` change `model`."
+    },
+    {
+     "h": "Override per run",
+     "p": "`run_sync(text, model=model, …)`."
+    },
+    {
+     "h": "Same history",
+     "p": "Pass `history` whichever model answers."
+    }
+   ]
+  },
+  "code": "from pydantic_ai import Agent\n\nCHEAP = \"anthropic:claude-haiku-5-5\"\nSTRONG = \"anthropic:claude-sonnet-5-5\"\nagent = Agent(CHEAP)\nhistory, model = [], CHEAP\nwhile (text := input(\"you> \")) != \"quit\":\n    if text in (\"/cheap\", \"/strong\"):\n        model = CHEAP if text == \"/cheap\" else STRONG\n        continue\n    r = agent.run_sync(text, message_history=history,\n                       model=model)\n    history = r.all_messages()\n    print(f\"[{model.split(':')[1]}]\", r.output)",
+  "codeLabel": "switch.py",
+  "output": "> python switch.py\nyou> Hi, I'm Ana.\n[claude-haiku-5-5] Hi Ana!\nyou> /strong\nyou> Explain quantum tunnelling simply.\n[claude-sonnet-5-5] Picture a ball that…\nyou> What's my name?\n[claude-sonnet-5-5] You're Ana.",
+  "takeaways": [
+   "`model=` on a run overrides the agent's model.",
+   "History is shared across models.",
+   "Cheap by default, strong on demand.",
+   "Compare `r.usage` for each model."
+  ],
+  "tryit": "make it automatic: use the strong model when the question is longer than 200 chars."
+ },
+ {
+  "n": 166,
+  "title": "Redact sensitive data before storing",
+  "kind": "concept",
+  "hook": "Copy the messages, replace secrets like **emails** with a placeholder, and save the clean copy. Use `dataclasses.replace`: never edit messages in place.",
+  "visual": {
+   "title": "Clean before you save",
+   "type": "flow",
+   "steps": [
+    {
+     "k": "Run",
+     "v": "all_messages()",
+     "p": "contains ana@mail.com"
+    },
+    {
+     "k": "Redact",
+     "v": "redact(msgs)",
+     "p": "regex → [EMAIL]"
+    },
+    {
+     "k": "Save",
+     "v": "save(id, clean)",
+     "p": "DB never sees the secret"
+    }
+   ]
+  },
+  "code": "import re\nfrom dataclasses import replace\nfrom pydantic_ai.messages import ModelRequest, UserPromptPart\n\nEMAIL = re.compile(r\"[\\w.+-]+@[\\w-]+\\.[\\w.]+\")\n\ndef clean(p):\n    if isinstance(p, UserPromptPart) and isinstance(p.content, str):\n        return replace(p, content=EMAIL.sub(\"[EMAIL]\", p.content))\n    return p\n\ndef redact(messages):\n    return [replace(m, parts=[clean(p) for p in m.parts])\n            if isinstance(m, ModelRequest) else m for m in messages]\n\nsave(\"ana\", redact(result.all_messages()))",
+  "codeLabel": "redact.py",
+  "callout": {
+   "type": "tip",
+   "title": "Hide it from the model too",
+   "text": "Wrap `redact` in `ProcessHistory(redact)` to clean messages before they are sent to the provider, not just before storage."
+  },
+  "takeaways": [
+   "Build new messages with `dataclasses.replace`.",
+   "Redact user prompts **and** model replies.",
+   "Regex for emails, phones, card numbers…",
+   "Storage and provider are two separate leaks."
+  ],
+  "tryit": "add a phone-number regex and test `redact()` on a fake chat."
+ },
+ {
+  "n": 167,
+  "title": "Long-term memory with two tools",
+  "kind": "concept",
+  "hook": "Give the agent a `remember` tool to **save facts** and a `recall` tool to **read them back**. Facts live in a file, so they survive new chats.",
+  "visual": {
+   "title": "Memory across conversations",
+   "type": "flow",
+   "steps": [
+    {
+     "k": "Chat 1",
+     "v": "\"I'm vegetarian\"",
+     "p": "model calls remember()"
+    },
+    {
+     "k": "Store",
+     "v": "memory.json",
+     "p": "[\"is vegetarian\"]"
+    },
+    {
+     "k": "Chat 2",
+     "v": "fresh history",
+     "p": "\"Suggest a dinner\""
+    },
+    {
+     "k": "Recall",
+     "v": "recall()",
+     "p": "→ a veggie dinner idea"
+    }
+   ]
+  },
+  "code": "import json, pathlib\nfrom pydantic_ai import Agent\nMEM = pathlib.Path(\"memory.json\")\nload = lambda: json.loads(MEM.read_text()) if MEM.exists() else []\nagent = Agent(\"anthropic:claude-sonnet-5-5\",\n    instructions=\"Save user facts with remember(); use recall().\")\n\n@agent.tool_plain\ndef remember(fact: str) -> str:\n    \"\"\"Save one fact about the user for future chats.\"\"\"\n    MEM.write_text(json.dumps(load() + [fact]))\n    return \"saved\"\n@agent.tool_plain\ndef recall() -> list[str]:\n    \"\"\"Return every fact saved about the user.\"\"\"\n    return load()",
+  "codeLabel": "memory.py",
+  "takeaways": [
+   "The model decides when to remember.",
+   "Docstrings tell it what each tool does.",
+   "Memory survives a brand-new history.",
+   "Keep one memory file (or row) per user."
+  ],
+  "tryit": "tell it a fact, start a new chat with empty history, and ask about that fact."
+ },
+ {
+  "n": 168,
+  "title": "Chat history vs long-term memory",
+  "kind": "concept",
+  "hook": "**History** is the transcript of *this* conversation. **Memory** is a short list of facts that outlives every conversation.",
+  "visual": {
+   "title": "Side by side",
+   "type": "table",
+   "head": [
+    "",
+    "Chat history",
+    "Long-term memory"
+   ],
+   "rows": [
+    [
+     "What",
+     "every message of this chat",
+     "a few chosen facts"
+    ],
+    [
+     "Lifetime",
+     "one conversation",
+     "all future chats"
+    ],
+    [
+     "Size",
+     "grows every turn",
+     "stays small"
+    ],
+    [
+     "Who writes it",
+     "automatic (each run)",
+     "the model via tools, or your code"
+    ],
+    [
+     "Sent to model",
+     "all of it (or trimmed)",
+     "only what's recalled"
+    ],
+    [
+     "Example",
+     "\"as I said above…\"",
+     "\"user is vegetarian\""
+    ]
+   ]
+  },
+  "callout": {
+   "type": "idea",
+   "title": "Use both",
+   "text": "History answers \"what did I just say?\". Memory answers \"what do you know about me?\". A good assistant trims history and keeps memory."
+  },
+  "takeaways": [
+   "History = short-term, per conversation.",
+   "Memory = long-term, across conversations.",
+   "Trim history; curate memory.",
+   "Never put secrets in either without consent."
+  ],
+  "tryit": "list 3 facts your own assistant should remember, and 3 things it should forget."
+ },
+ {
+  "n": 169,
+  "title": "Send images and documents",
+  "kind": "concept",
+  "hook": "Pass a **list** instead of a string: text plus image or document objects. Vision models read them together.",
+  "visual": {
+   "title": "Input types",
+   "type": "table",
+   "head": [
+    "Class",
+    "Use it for",
+    "Example"
+   ],
+   "rows": [
+    [
+     "`ImageUrl`",
+     "an image on the web",
+     "`ImageUrl(url=\"https://…/cat.jpg\")`"
+    ],
+    [
+     "`DocumentUrl`",
+     "a PDF on the web",
+     "`DocumentUrl(url=\"https://…/a.pdf\")`"
+    ],
+    [
+     "`BinaryContent`",
+     "bytes you already have",
+     "`BinaryContent(data=b, media_type=\"image/png\")`"
+    ],
+    [
+     "`BinaryContent.from_path`",
+     "a local file",
+     "`BinaryContent.from_path(\"invoice.pdf\")`"
+    ]
+   ]
+  },
+  "code": "from pydantic_ai import Agent, BinaryContent, ImageUrl\n\nagent = Agent(\"anthropic:claude-sonnet-5-5\")\n\nphoto = ImageUrl(url=\"https://example.com/cat.jpg\")\nr1 = agent.run_sync([\"What is in this photo?\", photo])\n\npdf = BinaryContent.from_path(\"invoice.pdf\")\nr2 = agent.run_sync([\"What is the invoice total?\", pdf])\nprint(r2.output)",
+  "codeLabel": "vision.py",
+  "output": "> python vision.py\nThe invoice total is $1,284.50\n(including 21% VAT).",
+  "takeaways": [
+   "Prompt = a list: text + files.",
+   "`from_path` guesses the media type for you.",
+   "Files stay in history and are re-sent.",
+   "Check the model supports that file type."
+  ],
+  "tryit": "send a screenshot of an error message and ask the agent to explain it."
+ },
+ {
+  "n": 170,
+  "title": "Exercise: chat about an image",
+  "kind": "exercise",
+  "hook": "Send the image **once** in the first turn. Because it stays in the history, every follow-up question can refer to it.",
+  "visual": {
+   "title": "Your plan",
+   "type": "steps",
+   "items": [
+    {
+     "h": "Load the file",
+     "p": "`BinaryContent.from_path(sys.argv[1])`."
+    },
+    {
+     "h": "First turn",
+     "p": "`[\"Describe this image.\", image]`."
+    },
+    {
+     "h": "Keep history",
+     "p": "`history = r.all_messages()`."
+    },
+    {
+     "h": "Follow-ups",
+     "p": "Plain text questions in a loop."
+    }
+   ]
+  },
+  "code": "import sys\nfrom pydantic_ai import Agent, BinaryContent\n\nagent = Agent(\"anthropic:claude-sonnet-5-5\",\n              instructions=\"Describe images briefly.\")\nimage = BinaryContent.from_path(sys.argv[1])\n\nr = agent.run_sync([\"Describe this image.\", image])\nprint(\"bot>\", r.output)\nhistory = r.all_messages()          # image is in here\nwhile (q := input(\"you> \")) != \"quit\":\n    r = agent.run_sync(q, message_history=history)\n    history = r.all_messages()\n    print(\"bot>\", r.output)",
+  "codeLabel": "describe.py",
+  "output": "> python describe.py dog.jpg\nbot> A golden retriever on grass with\n     a red ball next to its paws.\nyou> What colour is the ball?\nbot> It's red.\nyou> quit",
+  "callout": {
+   "type": "warn",
+   "title": "Images cost tokens every turn",
+   "text": "The image is re-sent with each follow-up. For long chats, trim it out of history once it has been described."
+  },
+  "takeaways": [
+   "Send the image only in the first turn.",
+   "History carries it to later turns.",
+   "Follow-ups are plain strings.",
+   "Watch `r.usage.input_tokens` per turn."
+  ],
+  "tryit": "ask a follow-up that needs a detail the first description didn't mention."
+ },
+ {
+  "n": 171,
+  "title": "A chat web UI in minutes",
+  "kind": "concept",
+  "hook": "`agent.to_web()` returns a ready-made **chat web app** (a Starlette app). Run it with uvicorn, or build your own page with FastAPI when you need full control.",
+  "visual": {
+   "title": "Two ways to get a browser chat",
+   "type": "compare",
+   "mode": "neutral",
+   "left": {
+    "h": "Built-in: `agent.to_web()`",
+    "items": [
+     "one line, full chat UI",
+     "streaming + tool calls shown",
+     "`models=[…]` adds a model picker",
+     "great for demos and testing"
+    ]
+   },
+   "right": {
+    "h": "Your own FastAPI page",
+    "items": [
+     "your HTML, your design",
+     "your login and your database",
+     "stream with SSE (prompt 184)",
+     "more code to write"
+    ]
+   }
+  },
+  "code": "from pydantic_ai import Agent\n\nagent = Agent(\"anthropic:claude-sonnet-5-5\",\n              instructions=\"You are a helpful assistant.\")\napp = agent.to_web()        # Starlette app with a chat UI\n\n# run:   uvicorn chat_app:app --reload\n# open:  http://127.0.0.1:8000",
+  "codeLabel": "chat_app.py",
+  "callout": {
+   "type": "tip",
+   "title": "Mount it in FastAPI",
+   "text": "`fastapi_app.mount(\"/chat\", agent.to_web())` puts the UI inside an existing app. The UI's HTML is fetched from a CDN on first use and cached."
+  },
+  "takeaways": [
+   "`to_web()` = instant chat UI for an agent.",
+   "Serve it with any ASGI server (uvicorn).",
+   "Use FastAPI when you need your own UI.",
+   "`to_cli_sync()` gives a terminal chat too."
+  ],
+  "tryit": "run `to_web()` with `models=[...]` listing two models and compare them in the browser."
+ },
+ {
+  "n": 172,
+  "title": "History + streaming work together",
+  "kind": "concept",
+  "hook": "`run_stream()` accepts `message_history=` just like `run_sync()`. The finished messages are ready **after the stream ends**.",
+  "visual": {
+   "title": "One streamed turn",
+   "type": "flow",
+   "steps": [
+    {
+     "k": "Start",
+     "v": "run_stream(q, …)",
+     "p": "message_history=history"
+    },
+    {
+     "k": "Stream",
+     "v": "stream_text()",
+     "p": "show words as they come"
+    },
+    {
+     "k": "Finish",
+     "v": "stream done",
+     "p": "full reply is now known"
+    },
+    {
+     "k": "Save",
+     "v": "res.all_messages()",
+     "p": "history for the next turn"
+    }
+   ]
+  },
+  "code": "async def chat():\n    history = []\n    while (q := input(\"you> \")) != \"quit\":\n        async with agent.run_stream(q, message_history=history) as res:\n            async for chunk in res.stream_text(delta=True):\n                print(chunk, end=\"\", flush=True)\n        history = res.all_messages()      # after the stream ended\n        print()",
+  "codeLabel": "stream_chat.py  (Module 8 explains every line)",
+  "callout": {
+   "type": "warn",
+   "title": "Don't save half a reply",
+   "text": "If you `break` out of the stream early, the reply is incomplete. Read `all_messages()` only once the stream has finished."
+  },
+  "takeaways": [
+   "Same `message_history=` as normal runs.",
+   "Stream first, then read the messages.",
+   "Streaming changes *display*, not *memory*.",
+   "Module 8 covers `run_stream()` in depth."
+  ],
+  "tryit": "turn your chat loop from prompt 155 into this streaming version."
+ },
+ {
+  "n": 173,
+  "title": "Count tokens across a conversation",
+  "kind": "concept",
+  "hook": "Two numbers matter: the **size of the latest request** (how full the context is) and the **running total** (what the chat has cost).",
+  "visual": {
+   "title": "Where to read them",
+   "type": "cards",
+   "items": [
+    {
+     "tag": "context now",
+     "h": "`r.response.usage.input_tokens`",
+     "p": "Input tokens of the last request = history size."
+    },
+    {
+     "tag": "whole chat",
+     "h": "`r.usage.total_tokens`",
+     "p": "With `conversation=`, usage adds up over all turns."
+    },
+    {
+     "tag": "hard stop",
+     "h": "`UsageLimits(...)`",
+     "p": "`total_tokens_limit=` makes the run fail instead."
+    }
+   ]
+  },
+  "code": "from pydantic_ai import Agent\n\nagent = Agent(\"anthropic:claude-haiku-5-5\")\nLIMIT = 20_000                 # warn above this context size\nconv = None\nwhile (q := input(\"you> \")) != \"quit\":\n    r = agent.run_sync(q, conversation=conv)\n    conv = r.conversation\n    ctx = r.response.usage.input_tokens   # this request\n    total = r.usage.total_tokens          # whole chat\n    print(r.output, f\"\\n[context {ctx} | total {total}]\")\n    if ctx > LIMIT:\n        print(\"Warning: long chat - trim or summarise.\")",
+  "codeLabel": "token_meter.py",
+  "output": "you> Summarise War and Peace in detail.\nWar and Peace follows five families…\n[context 20412 | total 24987]\nWarning: long chat - trim or summarise.",
+  "takeaways": [
+   "Context size = last request's input tokens.",
+   "`conversation=` makes `r.usage` cumulative.",
+   "Warn well before the model's window.",
+   "`UsageLimits` turns a warning into a stop."
+  ],
+  "tryit": "set `LIMIT = 200` and watch the warning appear after a few turns."
+ },
+ {
+  "n": 174,
+  "title": "Mini-project: a personal assistant",
+  "kind": "project",
+  "hook": "Combine the module: **SQLite** history, **safe trimming** and **remember/recall** memory in one chat that survives restarts.",
+  "visual": {
+   "title": "Build it in steps",
+   "type": "steps",
+   "items": [
+    {
+     "h": "Store",
+     "p": "SQLite load/save (157)."
+    },
+    {
+     "h": "Memory",
+     "p": "remember + recall tools (167)."
+    },
+    {
+     "h": "Trim",
+     "p": "`ProcessHistory` on turns (163)."
+    },
+    {
+     "h": "Loop",
+     "p": "Load → run → save each turn."
+    },
+    {
+     "h": "Test",
+     "p": "Override with `TestModel`."
+    }
+   ]
+  },
+  "code": "from pydantic_ai import Agent\nfrom pydantic_ai.capabilities import ProcessHistory\nfrom store import load, save          # prompt 157\nfrom memory import remember, recall   # prompt 167 (plain functions)\nfrom trim import keep_recent_turns    # prompt 163\n\nagent = Agent(\"anthropic:claude-sonnet-5-5\",\n              instructions=\"You are Ana's personal assistant.\",\n              tools=[remember, recall],\n              capabilities=[ProcessHistory(keep_recent_turns)])\n\nchat_id = \"ana\"\nwhile (q := input(\"you> \")) != \"quit\":\n    r = agent.run_sync(q, message_history=load(chat_id))\n    save(chat_id, r.all_messages())\n    print(\"bot>\", r.output)",
+  "codeLabel": "assistant.py",
+  "callout": {
+   "type": "tip",
+   "title": "Trimmed history is what gets saved",
+   "text": "With `ProcessHistory`, `all_messages()` is the trimmed list, so the DB keeps a rolling window. Facts that must last belong in memory."
+  },
+  "takeaways": [
+   "Three pieces: store, trim, memory.",
+   "Each piece is a small, testable module.",
+   "Memory keeps facts that trimming drops.",
+   "Test the whole loop offline with `TestModel`."
+  ],
+  "tryit": "restart the assistant twice and check it still knows a fact you told it on day one."
+ },
+ {
+  "n": 175,
+  "title": "Module 7 review: conversations quiz",
+  "kind": "review",
+  "hook": "Ten questions on **history, storage, trimming and memory**. Answer from memory first, then check with a tiny script.",
+  "visual": {
+   "title": "What the quiz covers",
+   "type": "table",
+   "head": [
+    "Topic",
+    "Sample question"
+   ],
+   "rows": [
+    [
+     "Statelessness",
+     "Why does run 2 forget run 1?"
+    ],
+    [
+     "all vs new",
+     "Which method do you pass to turn 3?"
+    ],
+    [
+     "Message parts",
+     "Where does a `ToolCallPart` live?"
+    ],
+    [
+     "Storage",
+     "What turns messages into JSON bytes?"
+    ],
+    [
+     "Trimming",
+     "Why must a cut start at a user turn?"
+    ],
+    [
+     "Memory",
+     "History vs memory: which outlives the chat?"
+    ]
+   ]
+  },
+  "codeLabel": "Sample question",
+  "output": "Q7. Agent A chats, then you pass its\n    messages to agent B. Whose\n    instructions does the model see?\n  A) A's   B) B's   C) both   D) none\n\nAnswer: B. Only the current agent's\ninstructions are sent; A's system_prompt\nparts would still be in the history.",
+  "takeaways": [
+   "Models are stateless; history is your job.",
+   "`all_messages()` continues, `new_messages()` appends.",
+   "Store with `ModelMessagesTypeAdapter`.",
+   "Trim on turn boundaries; keep facts in memory."
+  ],
+  "tryit": "ask Claude for the 10 questions, answer them all, then ask it to grade you."
+ }
+]

@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Lecture 19 Infographic</title>
+<link rel="stylesheet" href="infographic.css">
+<script>addEventListener('load',()=>{document.body.dataset.h=Math.ceil(document.querySelector('.page').getBoundingClientRect().height)})</script>
+</head><body><div class="page">
+
+<header class="hero">
+  <div class="kicker">Pydantic AI Masterclass · Section 3 · Lecture 19</div>
+  <h1>Instructions: giving the agent a role</h1>
+  <div class="hook"><b>Instructions</b> give the agent its role, rules and style <b>once</b>. They go with every run, so user prompts stay short. They are the cheapest way to get better answers.</div>
+  <div class="badges"><span class="badge">Prompt #36 · Static instructions</span><span class="badge">Prompt #37 · Controlling the answer style</span><span class="badge">API key needed</span></div>
+</header>
+
+<section>
+  <div class="label"><div class="num">1</div><h2>A role and rules, set once</h2><span class="ptag">PROMPT #36</span></div>
+  <div class="grid2" style="grid-template-columns: 1.15fr 1fr;">
+<pre class="code">guide = Agent(
+    <span class="st">"anthropic:claude-sonnet-5-5"</span>,
+    instructions=(
+        <span class="st">"You are a local food guide in Seville, Spain. "</span>
+        <span class="st">"Recommend one traditional place and one dish. "</span>
+        <span class="st">"Answer in at most two sentences."</span>
+    ),
+)
+guide.run_sync(<span class="st">"Where should I eat tonight?"</span>)</pre>
+<pre class="out"><span class="p">&gt;</span> output
+Head to a traditional tapas bar in
+the Santa Cruz quarter and order the
+<span class="ok">espinacas con garbanzos</span>, a classic
+Sevillian dish of spinach and
+chickpeas.
+<span class="dim"># the user never said "Seville"</span></pre>
+  </div>
+  <div class="compare neutral mt">
+    <div class="col left"><h3>Instructions</h3><ul>
+      <li>Written by <b>you</b>, the developer</li>
+      <li><b>Once</b>, when you create the agent</li>
+      <li>Role, rules, style, context</li></ul></div>
+    <div class="col right"><h3>User prompt</h3><ul>
+      <li>Written by the <b>user</b> (or your code)</li>
+      <li>On <b>every</b> run</li>
+      <li>The question or task</li></ul></div>
+  </div>
+</section>
+
+<section>
+  <div class="label"><div class="num">2</div><h2>Same question, three styles</h2><span class="ptag">PROMPT #37</span></div>
+  <p class="lead">Run prompt for all three: <b>"What is an API?"</b> Same model; only the instructions change.</p>
+  <div class="grid3">
+    <div class="card"><div class="tag">Child</div><p style="color:var(--muted)">"Explain like I am 8 years old. One short sentence."</p>
+      <pre class="out mt-s" style="white-space:pre-wrap">An API is like a waiter who takes your order to the kitchen and brings back your food.</pre></div>
+    <div class="card"><div class="tag">Bullets</div><p style="color:var(--muted)">"Exactly 3 bullet points of at most 8 words each."</p>
+      <pre class="out mt-s" style="white-space:pre-wrap">- A contract for how programs talk
+- Defines requests you can send
+- Returns data in a known format</pre></div>
+    <div class="card"><div class="tag">Expert</div><p style="color:var(--muted)">"Senior engineer. One precise sentence, correct terms."</p>
+      <pre class="out mt-s" style="white-space:pre-wrap">A defined interface of endpoints, operations and data formats through which software components interact.</pre></div>
+  </div>
+  <div class="callout tip"><div class="ct">Be exact</div>"exactly 3", "at most 8 words" work better than vague words like "short".</div>
+</section>
+
+<section>
+  <div class="label"><div class="num">3</div><h2>A recipe for good instructions</h2></div>
+  <div class="grid4">
+    <div class="card"><div class="tag">Role</div><p>"You are a local food guide in Seville."</p></div>
+    <div class="card"><div class="tag">Task</div><p>"Recommend one place and one dish."</p></div>
+    <div class="card"><div class="tag">Rules</div><p>"Never recommend chain restaurants."</p></div>
+    <div class="card"><div class="tag">Format</div><p>"At most two sentences."</p></div>
+  </div>
+  <div class="callout idea"><div class="ct">Instructions guide; types enforce</div>Nothing <b>checks</b> instructions. When your code needs a guarantee, use <code class="i">output_type</code> with a Pydantic model (Section 4).</div>
+</section>
+
+<section>
+  <div class="takeaways"><h3>Key takeaways</h3>
+    <div class="tk"><code class="i">instructions=</code> sets role, rules and style once.</div>
+    <div class="tk">Sent on every run: user prompts stay short.</div>
+    <div class="tk">Control audience, format and length; be exact.</div>
+    <div class="tk">Instructions guide; <code class="i">output_type</code> guarantees.</div>
+  </div>
+</section>
+
+<div class="run"><h3>Run it<small>Set ANTHROPIC_API_KEY first</small></h3><ol>
+  <li><b>1 · Prompt #36</b><code>python course_code\s03_first_agents\<br>p036_static_instructions.py</code></li>
+  <li><b>2 · Prompt #37</b><code>python course_code\s03_first_agents\<br>p037_answer_style.py</code></li></ol></div>
+
+<div class="foot"><span>Try it: add a fourth style: <b>"a short poem with a rhyme"</b>.</span><span>Pydantic AI Masterclass · The 250-Prompt Method</span></div>
+</div></body></html>

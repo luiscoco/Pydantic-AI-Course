@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Prompt 61 Infographic</title>
+<link rel="stylesheet" href="../prompt.css">
+<script>
+// Scale the body so it fills the 16:9 canvas without overflowing (widening it as it shrinks).
+addEventListener('load', () => {
+  const main = document.querySelector('.main'), fit = document.querySelector('.fit');
+  const W = 1488, avail = main.clientHeight - 24;
+  let s = 1;
+  for (let i = 0; i < 8; i++) {
+    fit.style.width = (W / s) + 'px';
+    const next = Math.max(0.55, Math.min(1.18, avail / fit.offsetHeight));
+    if (Math.abs(next - s) < 0.003) break;
+    s = next;
+  }
+  fit.style.width = (W / s) + 'px';
+  while (fit.offsetHeight * s > avail && s > 0.55) { s -= 0.01; fit.style.width = (W / s) + 'px'; }
+  fit.style.transform = `scale(${s})`;
+  document.body.dataset.s = s.toFixed(3);
+  document.body.dataset.over = fit.offsetHeight * s > avail + 2 ? '1' : '0';
+});
+</script>
+</head><body><div class="page">
+<header class="hero">
+  <div>
+    <div class="kicker">Learn Pydantic AI in 250 Prompts · Module 3 · <b>Prompt 61</b></div>
+    <h1>Few-shot prompting: teach by example</h1>
+    <div class="hook">Put a few <b>input → output examples</b> in the instructions. The model copies the pattern better than it follows a description.</div>
+    <div class="badges"><span class="badge kind">Concept</span><span class="badge">Module 3 · Instructions and system prompts</span></div>
+  </div>
+  <div class="ask"><div class="k"><span class="who">💬</span>Prompt #61 · send this to Claude</div>
+    <p>Teach me few-shot prompting: putting examples in the instructions, with a snippet.</p></div>
+</header>
+<div class="main"><div class="fit"><div class="cols two"><div class="col"><div class="blk"><div class="label"><div class="num">1</div><h2>Zero-shot vs few-shot</h2></div><div class="grid3"><div class="card"><div class="icon">0️⃣</div><h3>Zero-shot</h3><p>Only a description. The model guesses your labels and style.</p></div><div class="card"><div class="icon">3️⃣</div><h3>Few-shot</h3><p>2–5 short examples. The model copies their exact format.</p></div><div class="card"><div class="icon">🧭</div><h3>Pick examples well</h3><p>Cover every label and one tricky case. Keep them short.</p></div></div></div><div class="takeaways"><h3>Key takeaways</h3><div class="tk">Examples beat long explanations.</div><div class="tk">Use the same format in every example.</div><div class="tk">Include each possible answer at least once.</div><div class="tk">Add one tricky example (mixed signals).</div></div></div><div class="col"><div class="blk"><div class="label"><div class="num">2</div><h2>few_shot.py</h2></div><div class="col" style="gap:12px"><pre class="code"><span class="kw">from</span> pydantic_ai <span class="kw">import</span> <span class="ty">Agent</span>
+
+INSTRUCTIONS = <span class="st">&quot;&quot;&quot;\
+Label the product review with one word.
+
+Review: &quot;Broke after two days.&quot; -&gt; negative
+Review: &quot;Does the job, nothing special.&quot; -&gt; neutral
+Review: &quot;Best purchase this year!&quot; -&gt; positive
+
+Reply with the label only.&quot;&quot;&quot;</span>
+
+agent = <span class="ty">Agent</span>(<span class="st">&quot;anthropic:claude-haiku-5-5&quot;</span>,
+              instructions=INSTRUCTIONS)
+r = agent.run_sync(<span class="st">&#x27;Review: &quot;Arrived late but works great.&quot;&#x27;</span>)
+print(r.output)</pre><pre class="out"><span class="p">&gt;</span> python few_shot.py
+positive</pre></div></div></div></div></div></div>
+<div class="foot"><span class="try"><b>Try it:</b> remove the examples and compare labels on 5 mixed reviews.</span><span class="brand">Pydantic AI · The 250-Prompt Method</span></div>
+</div></body></html>

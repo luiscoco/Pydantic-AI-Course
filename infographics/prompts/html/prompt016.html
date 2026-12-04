@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Prompt 16 Infographic</title>
+<link rel="stylesheet" href="../prompt.css">
+<script>
+// Scale the body so it fills the 16:9 canvas without overflowing (widening it as it shrinks).
+addEventListener('load', () => {
+  const main = document.querySelector('.main'), fit = document.querySelector('.fit');
+  const W = 1488, avail = main.clientHeight - 24;
+  let s = 1;
+  for (let i = 0; i < 8; i++) {
+    fit.style.width = (W / s) + 'px';
+    const next = Math.max(0.55, Math.min(1.18, avail / fit.offsetHeight));
+    if (Math.abs(next - s) < 0.003) break;
+    s = next;
+  }
+  fit.style.width = (W / s) + 'px';
+  while (fit.offsetHeight * s > avail && s > 0.55) { s -= 0.01; fit.style.width = (W / s) + 'px'; }
+  fit.style.transform = `scale(${s})`;
+  document.body.dataset.s = s.toFixed(3);
+  document.body.dataset.over = fit.offsetHeight * s > avail + 2 ? '1' : '0';
+});
+</script>
+</head><body><div class="page">
+<header class="hero">
+  <div>
+    <div class="kicker">Learn Pydantic AI in 250 Prompts · Module 1 · <b>Prompt 16</b></div>
+    <h1>Custom checks: @field_validator</h1>
+    <div class="hook">When types aren&#x27;t enough, write a <b>validator</b>: a method that receives one field&#x27;s value, can <b>raise</b> <code class="i">ValueError</code> to reject it, and <b>returns</b> the (cleaned) value.</div>
+    <div class="badges"><span class="badge kind">Concept</span><span class="badge">Module 1 · Python and Pydantic foundations</span></div>
+  </div>
+  <div class="ask"><div class="k"><span class="who">💬</span>Prompt #16 · send this to Claude</div>
+    <p>Teach me @field_validator with a snippet that rejects bad email-like strings.</p></div>
+</header>
+<div class="main"><div class="fit"><div class="cols two"><div class="col"><div class="blk"><div class="label"><div class="num">1</div><h2>The life of one field value</h2></div><div class="flow"><div class="fbox c-slate"><div class="k">Input</div><div class="v">&quot; Ana@Example.com&quot;</div><p>raw value</p></div><div class="sep">→</div><div class="fbox c-blue"><div class="k">Type check</div><div class="v">is it a str?</div><p>Pydantic does this first</p></div><div class="sep">→</div><div class="fbox c-purple"><div class="k">Your validator</div><div class="v">check_email()</div><p>raise or return</p></div><div class="sep">→</div><div class="fbox c-teal"><div class="k">Stored</div><div class="v">&quot;ana@example.com&quot;</div><p>the returned value</p></div></div></div><div class="takeaways"><h3>Key takeaways</h3><div class="tk">Decorate with <code class="i">@field_validator(&quot;field&quot;)</code>.</div><div class="tk">Add <code class="i">@classmethod</code> under it.</div><div class="tk">Raise <code class="i">ValueError</code> → becomes a <code class="i">ValidationError</code>.</div><div class="tk">Always <b>return</b> the value (cleaned or not).</div></div></div><div class="col"><div class="blk"><div class="label"><div class="num">2</div><h2>email_check.py</h2></div><div class="col" style="gap:12px"><pre class="code"><span class="kw">from</span> pydantic <span class="kw">import</span> <span class="ty">BaseModel</span>, <span class="ty">ValidationError</span>
+<span class="kw">from</span> pydantic <span class="kw">import</span> field_validator
+
+<span class="kw">class</span> <span class="ty">Signup</span>(<span class="ty">BaseModel</span>):
+    email: <span class="ty">str</span>
+
+    <span class="fn">@field_validator</span>(<span class="st">&quot;email&quot;</span>)
+    <span class="fn">@classmethod</span>
+    <span class="kw">def</span> check_email(cls, v: <span class="ty">str</span>) -&gt; <span class="ty">str</span>:
+        <span class="kw">if</span> <span class="st">&quot;@&quot;</span> <span class="kw">not</span> <span class="kw">in</span> v <span class="kw">or</span> <span class="st">&quot;.&quot;</span> <span class="kw">not</span> <span class="kw">in</span> v.split(<span class="st">&quot;@&quot;</span>)[-1]:
+            <span class="kw">raise</span> <span class="ty">ValueError</span>(<span class="st">&quot;not a valid email&quot;</span>)
+        <span class="kw">return</span> v.strip().lower()
+
+print(<span class="ty">Signup</span>(email=<span class="st">&quot; Ana@Example.com&quot;</span>).email)
+<span class="kw">try</span>: <span class="ty">Signup</span>(email=<span class="st">&quot;ana.example.com&quot;</span>)
+<span class="kw">except</span> <span class="ty">ValidationError</span> <span class="kw">as</span> e: print(e.errors()[0][<span class="st">&quot;msg&quot;</span>])</pre><pre class="out"><span class="p">&gt;</span> python email_check.py
+ana@example.com
+Value error, not a valid email</pre></div></div></div></div></div></div>
+<div class="foot"><span class="try"><b>Try it:</b> add a validator that rejects usernames shorter than 3 characters or with spaces.</span><span class="brand">Pydantic AI · The 250-Prompt Method</span></div>
+</div></body></html>

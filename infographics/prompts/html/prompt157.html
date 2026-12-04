@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Prompt 157 Infographic</title>
+<link rel="stylesheet" href="../prompt.css">
+<script>
+// Scale the body so it fills the 16:9 canvas without overflowing (widening it as it shrinks).
+addEventListener('load', () => {
+  const main = document.querySelector('.main'), fit = document.querySelector('.fit');
+  const W = 1488, avail = main.clientHeight - 24;
+  let s = 1;
+  for (let i = 0; i < 8; i++) {
+    fit.style.width = (W / s) + 'px';
+    const next = Math.max(0.55, Math.min(1.18, avail / fit.offsetHeight));
+    if (Math.abs(next - s) < 0.003) break;
+    s = next;
+  }
+  fit.style.width = (W / s) + 'px';
+  while (fit.offsetHeight * s > avail && s > 0.55) { s -= 0.01; fit.style.width = (W / s) + 'px'; }
+  fit.style.transform = `scale(${s})`;
+  document.body.dataset.s = s.toFixed(3);
+  document.body.dataset.over = fit.offsetHeight * s > avail + 2 ? '1' : '0';
+});
+</script>
+</head><body><div class="page">
+<header class="hero">
+  <div>
+    <div class="kicker">Learn Pydantic AI in 250 Prompts · Module 7 · <b>Prompt 157</b></div>
+    <h1>Store chats in SQLite</h1>
+    <div class="hook">One row per conversation: a <b>chat id</b> and its <b>messages as JSON</b>. Load before each turn, save after it, and the chat survives a restart.</div>
+    <div class="badges"><span class="badge kind">Concept</span><span class="badge">Module 7 · Conversations and message history</span></div>
+  </div>
+  <div class="ask"><div class="k"><span class="who">💬</span>Prompt #157 · send this to Claude</div>
+    <p>Teach me how to store conversations in SQLite so a chat survives a restart.</p></div>
+</header>
+<div class="main"><div class="fit"><div class="cols two"><div class="col"><div class="blk"><div class="label"><div class="num">1</div><h2>Every turn</h2></div><div class="flow"><div class="fbox c-slate"><div class="k">1 Load</div><div class="v">load(chat_id)</div><p>[] for a new chat</p></div><div class="sep">→</div><div class="fbox c-blue"><div class="k">2 Run</div><div class="v">run_sync(q, …)</div><p>message_history=history</p></div><div class="sep">→</div><div class="fbox c-purple"><div class="k">3 Save</div><div class="v">save(chat_id, …)</div><p>result.all_messages()</p></div><div class="sep">→</div><div class="fbox c-teal"><div class="k">DB</div><div class="v">chats.db</div><p>one file, built into Python</p></div></div></div><div class="takeaways"><h3>Key takeaways</h3><div class="tk"><code class="i">sqlite3</code> ships with Python: no server needed.</div><div class="tk">Store messages as JSON with <code class="i">ModelMessagesTypeAdapter</code>.</div><div class="tk">Load → run → save, every single turn.</div><div class="tk">Always use <code class="i">?</code> placeholders, never f-strings.</div></div></div><div class="col"><div class="blk"><div class="label"><div class="num">2</div><h2>store.py</h2></div><div class="col" style="gap:12px"><pre class="code"><span class="kw">import</span> sqlite3
+<span class="kw">from</span> pydantic_ai <span class="kw">import</span> <span class="ty">ModelMessagesTypeAdapter</span> <span class="kw">as</span> MMTA
+db = sqlite3.connect(<span class="st">&quot;chats.db&quot;</span>)
+db.execute(<span class="st">&quot;CREATE TABLE IF NOT EXISTS chats (id TEXT PRIMARY KEY, msgs)&quot;</span>)
+
+<span class="kw">def</span> load(chat_id: <span class="ty">str</span>) -&gt; <span class="ty">list</span>:
+    sql = <span class="st">&quot;SELECT msgs FROM chats WHERE id = ?&quot;</span>
+    row = db.execute(sql, (chat_id,)).fetchone()
+    <span class="kw">return</span> MMTA.validate_json(row[0]) <span class="kw">if</span> row <span class="kw">else</span> []
+<span class="kw">def</span> save(chat_id: <span class="ty">str</span>, messages) -&gt; <span class="kw">None</span>:
+    sql = <span class="st">&quot;INSERT OR REPLACE INTO chats VALUES (?, ?)&quot;</span>
+    db.execute(sql, (chat_id, MMTA.dump_json(messages)))
+    db.commit()
+<span class="cm"># each turn:</span>
+result = agent.run_sync(question, message_history=load(<span class="st">&quot;ana&quot;</span>))
+save(<span class="st">&quot;ana&quot;</span>, result.all_messages())</pre></div></div></div></div></div></div>
+<div class="foot"><span class="try"><b>Try it:</b> chat a little, stop the script, start it again and ask &quot;what did we talk about?&quot;.</span><span class="brand">Pydantic AI · The 250-Prompt Method</span></div>
+</div></body></html>

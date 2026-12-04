@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Lecture 3 Infographic</title>
+<link rel="stylesheet" href="infographic.css">
+<script>addEventListener('load',()=>{document.body.dataset.h=Math.ceil(document.querySelector('.page').getBoundingClientRect().height)})</script>
+</head><body><div class="page">
+
+<header class="hero">
+  <div class="kicker">Pydantic AI Masterclass · Lecture 3</div>
+  <h1>How LLMs and agents work, in plain words</h1>
+  <div class="hook">An <b>LLM</b> turns text into text. An <b>agent</b> wraps it in a loop: when the model needs something, it asks for a <b>tool</b>, your code runs it, and the result goes back.</div>
+  <div class="badges"><span class="badge">Prompt #4 · One LLM call</span><span class="badge">Prompt #5 · The agent loop</span></div>
+</header>
+
+<section>
+  <div class="label"><div class="num">1</div><h2>One LLM call: prompt in, text out</h2><span class="ptag">PROMPT #4</span></div>
+  <div class="flow">
+    <div class="fbox c-blue"><div class="k">Message 1 · request</div><div class="v">user-prompt</div><p>"Complete the sentence: The sky is"</p></div><div class="sep">→</div>
+    <div class="fbox c-teal"><div class="k">🧠 Model</div><div class="v">LLM</div><p>predicts the next words</p></div><div class="sep">→</div>
+    <div class="fbox c-green"><div class="k">Message 2 · response</div><div class="v">text</div><p>"The sky is blue."</p></div>
+  </div>
+  <div class="grid2 mt">
+    <div class="callout idea" style="margin-top:0"><div class="ct">1 request</div>That is all an LLM does alone. It cannot roll dice, read your database or check today's weather.</div>
+<pre class="out"><span class="p">&gt;</span> result.usage.requests
+1
+request   -&gt; ['user-prompt']
+response  -&gt; ['text']</pre>
+  </div>
+</section>
+
+<section>
+  <div class="label"><div class="num">2</div><h2>The agent loop: model → tool → model</h2><span class="ptag">PROMPT #5</span></div>
+  <div class="grid2" style="grid-template-columns: 1fr 1.25fr; align-items: start;">
+<pre class="code"><span class="kw">@agent.tool_plain</span>
+<span class="kw">def</span> <span class="fn">roll_dice</span>() -&gt; <span class="ty">int</span>:
+    <span class="st">"""Roll a six-sided die."""</span>
+    <span class="kw">return</span> random.randint(1, 6)
+
+result = agent.run_sync(
+    <span class="st">"Roll the dice and tell me the result."</span>
+)</pre>
+    <table class="t">
+      <tr><th>#</th><th>Message</th><th>Part</th><th>What happens</th></tr>
+      <tr><td>1</td><td>request</td><td><code class="i">user-prompt</code></td><td>Your prompt + the list of tools</td></tr>
+      <tr><td>2</td><td>response</td><td><code class="i">tool-call</code></td><td>"Please run <b>roll_dice</b>"</td></tr>
+      <tr><td>3</td><td>request</td><td><code class="i">tool-return</code></td><td>Pydantic AI runs your function: <b>4</b></td></tr>
+      <tr><td>4</td><td>response</td><td><code class="i">text</code></td><td>"I rolled the die and got a 4!"</td></tr>
+    </table>
+  </div>
+  <div class="flow mt">
+    <div class="fbox c-blue"><div class="k">You</div><div class="v">prompt</div><p>+ tool list</p></div><div class="sep">→</div>
+    <div class="fbox c-teal"><div class="k">Model</div><div class="v">tool-call</div><p>needs data</p></div><div class="sep">→</div>
+    <div class="fbox c-purple"><div class="k">Your Python</div><div class="v">roll_dice()</div><p>runs the tool</p></div><div class="sep">→</div>
+    <div class="fbox c-teal"><div class="k">Model</div><div class="v">text</div><p>final answer</p></div><div class="sep">=</div>
+    <div class="fbox c-orange"><div class="k">Cost</div><div class="v">2 requests</div><p>repeat until done</p></div>
+  </div>
+  <div class="callout tip"><div class="ct">The docstring matters</div>The model never sees your code. It only sees the tool <b>name</b>, its <b>parameters</b> and the <b>docstring</b> "Roll a six-sided die." That is how it knows when to use the tool.</div>
+</section>
+
+<section>
+  <div class="takeaways"><h3>Key takeaways</h3>
+    <div class="tk">An <b>LLM</b> only turns text into text: one request, one response.</div>
+    <div class="tk">An <b>agent</b> adds a loop: the model can ask for <b>tools</b>, Pydantic AI runs them.</div>
+    <div class="tk"><code class="i">result.all_messages()</code> shows every step of the loop.</div>
+    <div class="tk"><code class="i">result.usage.requests</code> shows how many model calls you paid for.</div>
+  </div>
+</section>
+
+<div class="run"><h3>Run it<small>VS Code terminal (PowerShell)</small></h3><ol>
+  <li><b>1 · Activate</b><code>.venv\Scripts\Activate.ps1</code></li>
+  <li><b>2 · API key</b><code>$env:ANTHROPIC_API_KEY =<br>"sk-ant-…your key…"</code></li>
+  <li><b>3 · Run</b><code>python course_code\s01_welcome\<br>p004_one_llm_call.py<br>p005_agent_loop.py</code></li></ol></div>
+
+<div class="foot"><span>Try it: ask "What is the capital of France?" Did the model call the tool?</span><span>Pydantic AI Masterclass · The 250-Prompt Method</span></div>
+</div></body></html>

@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Prompt 62 Infographic</title>
+<link rel="stylesheet" href="../prompt.css">
+<script>
+// Scale the body so it fills the 16:9 canvas without overflowing (widening it as it shrinks).
+addEventListener('load', () => {
+  const main = document.querySelector('.main'), fit = document.querySelector('.fit');
+  const W = 1488, avail = main.clientHeight - 24;
+  let s = 1;
+  for (let i = 0; i < 8; i++) {
+    fit.style.width = (W / s) + 'px';
+    const next = Math.max(0.55, Math.min(1.18, avail / fit.offsetHeight));
+    if (Math.abs(next - s) < 0.003) break;
+    s = next;
+  }
+  fit.style.width = (W / s) + 'px';
+  while (fit.offsetHeight * s > avail && s > 0.55) { s -= 0.01; fit.style.width = (W / s) + 'px'; }
+  fit.style.transform = `scale(${s})`;
+  document.body.dataset.s = s.toFixed(3);
+  document.body.dataset.over = fit.offsetHeight * s > avail + 2 ? '1' : '0';
+});
+</script>
+</head><body><div class="page">
+<header class="hero">
+  <div>
+    <div class="kicker">Learn Pydantic AI in 250 Prompts · Module 3 · <b>Prompt 62</b></div>
+    <h1>Load long instructions from a file</h1>
+    <div class="hook">Keep long prompts in a <code class="i">.md</code> or <code class="i">.txt</code> file. Your code stays short, and you can edit the prompt <b>without touching Python</b>.</div>
+    <div class="badges"><span class="badge kind">Concept</span><span class="badge">Module 3 · Instructions and system prompts</span></div>
+  </div>
+  <div class="ask"><div class="k"><span class="who">💬</span>Prompt #62 · send this to Claude</div>
+    <p>Show me how to load long instructions from a text or Markdown file instead of hard-coding them.</p></div>
+</header>
+<div class="main"><div class="fit"><div class="cols two"><div class="col"><div class="blk"><div class="label"><div class="num">1</div><h2>From file to agent</h2></div><div class="flow"><div class="fbox c-slate"><div class="k">File</div><div class="v">prompts/tutor.md</div><p>plain text or Markdown</p></div><div class="sep">→</div><div class="fbox c-blue"><div class="k">Read</div><div class="v">Path.read_text()</div><p>with encoding=&quot;utf-8&quot;</p></div><div class="sep">→</div><div class="fbox c-purple"><div class="k">Agent</div><div class="v">instructions=text</div><p>used as normal</p></div><div class="sep">→</div><div class="fbox c-teal"><div class="k">Edit</div><div class="v">change the file</div><p>no code change needed</p></div></div></div><div class="takeaways"><h3>Key takeaways</h3><div class="tk">Prompts in files are easy to read, diff and reuse.</div><div class="tk">Build paths from <code class="i">__file__</code>, not the current folder.</div><div class="tk">Always pass <code class="i">encoding=&quot;utf-8&quot;</code> (Windows!).</div><div class="tk">A dynamic function can re-read the file every run.</div></div></div><div class="col"><div class="blk"><div class="label"><div class="num">2</div><h2>load_prompt.py</h2></div><div class="col" style="gap:12px"><pre class="code"><span class="kw">from</span> pathlib <span class="kw">import</span> <span class="ty">Path</span>
+<span class="kw">from</span> pydantic_ai <span class="kw">import</span> <span class="ty">Agent</span>
+
+PROMPTS = <span class="ty">Path</span>(__file__).parent / <span class="st">&quot;prompts&quot;</span>
+
+<span class="cm"># read once, when the program starts</span>
+text = (PROMPTS / <span class="st">&quot;tutor.md&quot;</span>).read_text(encoding=<span class="st">&quot;utf-8&quot;</span>)
+agent = <span class="ty">Agent</span>(<span class="st">&quot;anthropic:claude-sonnet-5-5&quot;</span>, instructions=text)
+
+<span class="cm"># or: re-read on every run (edit while the app runs)</span>
+<span class="fn">@agent.instructions</span>
+<span class="kw">def</span> house_rules() -&gt; <span class="ty">str</span>:
+    <span class="kw">return</span> (PROMPTS / <span class="st">&quot;rules.md&quot;</span>).read_text(encoding=<span class="st">&quot;utf-8&quot;</span>)</pre></div></div></div></div></div></div>
+<div class="foot"><span class="try"><b>Try it:</b> move the instructions of one of your agents into <code class="i">prompts/</code> and load them from there.</span><span class="brand">Pydantic AI · The 250-Prompt Method</span></div>
+</div></body></html>

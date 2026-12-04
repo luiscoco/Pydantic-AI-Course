@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Prompt 229 Infographic</title>
+<link rel="stylesheet" href="../prompt.css">
+<script>
+// Scale the body so it fills the 16:9 canvas without overflowing (widening it as it shrinks).
+addEventListener('load', () => {
+  const main = document.querySelector('.main'), fit = document.querySelector('.fit');
+  const W = 1488, avail = main.clientHeight - 24;
+  let s = 1;
+  for (let i = 0; i < 8; i++) {
+    fit.style.width = (W / s) + 'px';
+    const next = Math.max(0.55, Math.min(1.18, avail / fit.offsetHeight));
+    if (Math.abs(next - s) < 0.003) break;
+    s = next;
+  }
+  fit.style.width = (W / s) + 'px';
+  while (fit.offsetHeight * s > avail && s > 0.55) { s -= 0.01; fit.style.width = (W / s) + 'px'; }
+  fit.style.transform = `scale(${s})`;
+  document.body.dataset.s = s.toFixed(3);
+  document.body.dataset.over = fit.offsetHeight * s > avail + 2 ? '1' : '0';
+});
+</script>
+</head><body><div class="page">
+<header class="hero">
+  <div>
+    <div class="kicker">Learn Pydantic AI in 250 Prompts · Module 10 · <b>Prompt 229</b></div>
+    <h1>Shared deps and total usage</h1>
+    <div class="hook">Several agents can share <b>one deps object</b> (database, user, settings) and <b>one usage counter</b>, so you know what the whole request cost.</div>
+    <div class="badges"><span class="badge kind">Concept</span><span class="badge">Module 10 · Multi-agent apps, MCP and capstone projects</span></div>
+  </div>
+  <div class="ask"><div class="k"><span class="who">💬</span>Prompt #229 · send this to Claude</div>
+    <p>Teach me how to share deps and track total usage across several agents.</p></div>
+</header>
+<div class="main"><div class="fit"><div class="cols two"><div class="col"><div class="blk"><div class="label"><div class="num">1</div><h2>What is shared</h2></div><div class="grid3"><div class="card"><div class="icon">🧰</div><div class="tag">deps</div><h3>Same deps type</h3><p>Give each agent <code class="i">deps_type=AppDeps</code> and pass <code class="i">deps=</code> to every run.</p></div><div class="card"><div class="icon">🧮</div><div class="tag">usage</div><h3>One RunUsage</h3><p>Pass the same <code class="i">usage=</code> object to each run; it keeps adding up.</p></div><div class="card"><div class="icon">🛑</div><div class="tag">limits</div><h3>One budget</h3><p><code class="i">usage_limits=</code> checks the running total, across all agents.</p></div></div></div><div class="takeaways"><h3>Key takeaways</h3><div class="tk">Same <code class="i">deps_type</code> on all agents keeps tools simple.</div><div class="tk">One <code class="i">RunUsage</code> object = one total for the request.</div><div class="tk">Limits apply to the running total.</div><div class="tk">Inside tools, use <code class="i">usage=ctx.usage</code> instead.</div></div></div><div class="col"><div class="blk"><div class="label"><div class="num">2</div><h2>In code</h2></div><div class="col" style="gap:12px"><pre class="code"><span class="kw">from</span> pydantic_ai <span class="kw">import</span> <span class="ty">UsageLimits</span>
+<span class="kw">from</span> pydantic_ai.usage <span class="kw">import</span> <span class="ty">RunUsage</span>
+
+deps = <span class="ty">AppDeps</span>(db=db, user_id=7)
+usage = <span class="ty">RunUsage</span>()                     <span class="cm"># one counter</span>
+limits = <span class="ty">UsageLimits</span>(request_limit=10)
+
+plan = planner.run_sync(question, deps=deps,
+                        usage=usage, usage_limits=limits)
+answer = writer.run_sync(plan.output, deps=deps,
+                         usage=usage, usage_limits=limits)
+print(usage)</pre><pre class="out"><span class="p">&gt;</span> python pipeline.py
+RunUsage(input_tokens=1840,
+  output_tokens=512, requests=3,
+  tool_calls=1)</pre></div></div></div></div></div></div>
+<div class="foot"><span class="try"><b>Try it:</b> print <code class="i">usage.requests</code> after each run to watch it grow.</span><span class="brand">Pydantic AI · The 250-Prompt Method</span></div>
+</div></body></html>

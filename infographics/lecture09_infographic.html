@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Lecture 9 Infographic</title>
+<link rel="stylesheet" href="infographic.css">
+<script>addEventListener('load',()=>{document.body.dataset.h=Math.ceil(document.querySelector('.page').getBoundingClientRect().height)})</script>
+</head><body><div class="page">
+
+<header class="hero">
+  <div class="kicker">Pydantic AI Masterclass · Section 2 · Lecture 9</div>
+  <h1>Type hints recap: why types matter for AI</h1>
+  <div class="hook">A <b>type hint</b> says what type a value should have. Python ignores it when the code runs, but <b>Pydantic</b> checks it, and <b>Pydantic AI</b> uses it to tell the model what to send and return.</div>
+  <div class="badges"><span class="badge">Prompt #13 · Hints on variables and functions</span><span class="badge">Prompt #14 · list, dict and Optional</span></div>
+</header>
+
+<section>
+  <div class="label"><div class="num">1</div><h2>Hints on variables and functions</h2><span class="ptag">PROMPT #13</span></div>
+  <div class="grid2" style="grid-template-columns: 1.15fr 1fr;">
+<pre class="code">city: <span class="ty">str</span> = <span class="st">"Madrid"</span>
+population: <span class="ty">int</span> = 3_400_000
+
+<span class="kw">def</span> <span class="fn">add</span>(a: <span class="ty">int</span>, b: <span class="ty">int</span>) -&gt; <span class="ty">int</span>:
+    <span class="kw">return</span> a + b
+
+print(add(2, 3))
+print(add.__annotations__)
+print(add(<span class="st">"2"</span>, <span class="st">"3"</span>))   <span class="cm"># ?</span></pre>
+<pre class="out"><span class="p">&gt;</span> output
+5
+{'a': &lt;class 'int'&gt;, 'b': &lt;class 'int'&gt;,
+ 'return': &lt;class 'int'&gt;}
+<span class="err">23   ← Python did NOT check the hints!</span></pre>
+  </div>
+  <div class="grid3 mt">
+    <div class="card"><p><code class="i">city: str</code><br>the variable holds text</p></div>
+    <div class="card"><p><code class="i">a: int</code><br>the parameter is a whole number</p></div>
+    <div class="card"><p><code class="i">-&gt; int</code><br>the function returns a whole number</p></div>
+  </div>
+</section>
+
+<section>
+  <div class="label"><div class="num">2</div><h2>Collections and "maybe nothing"</h2><span class="ptag">PROMPT #14</span></div>
+  <table class="t">
+    <tr><th style="width:28%">Hint</th><th>Meaning</th></tr>
+    <tr><td><code class="i">list[float]</code></td><td>A list where every item is a decimal number</td></tr>
+    <tr><td><code class="i">dict[str, str]</code></td><td>A dictionary with text keys and text values</td></tr>
+    <tr><td><code class="i">str | None</code></td><td>Text <b>or</b> nothing. Same as <code class="i">Optional[str]</code>; the modern way (3.10+)</td></tr>
+    <tr><td><code class="i">output_type=list[str]</code></td><td>The <b>agent</b> must answer with a list of texts, not a sentence</td></tr>
+  </table>
+  <div class="grid2 mt">
+<pre class="code">agent = Agent(<span class="st">"anthropic:claude-…"</span>,
+              output_type=<span class="ty">list</span>[<span class="ty">str</span>])
+cities = agent.run_sync(
+    <span class="st">"Name three cities in Spain."</span>).output</pre>
+<pre class="out"><span class="p">&gt;</span> print(cities, type(cities))
+['Madrid', 'Barcelona', 'Seville']
+&lt;class 'list'&gt;
+<span class="ok">cities[0] → 'Madrid'</span></pre>
+  </div>
+</section>
+
+<section>
+  <div class="label"><div class="num">3</div><h2>One type hint, three users</h2></div>
+  <div class="flow">
+    <div class="fbox c-slate"><div class="k">Before you run</div><div class="v">Your editor</div><p>autocompletes and underlines mistakes</p></div><div class="sep">+</div>
+    <div class="fbox c-blue"><div class="k">When it runs</div><div class="v">Pydantic</div><p>checks and converts data (Lectures 10–16)</p></div><div class="sep">+</div>
+    <div class="fbox c-purple"><div class="k">With an agent</div><div class="v">Pydantic AI + model</div><p>hints become a schema the model receives</p></div>
+  </div>
+</section>
+
+<section>
+  <div class="takeaways"><h3>Key takeaways</h3>
+    <div class="tk">Hints describe data: <code class="i">str</code>, <code class="i">int</code>, <code class="i">list[float]</code>, <code class="i">str | None</code>.</div>
+    <div class="tk">Python does <b>not</b> check hints at run time. Pydantic does.</div>
+    <div class="tk">Hints are stored with the function, so tools can read them.</div>
+    <div class="tk">In Pydantic AI, a hint is an <b>instruction to the model</b>.</div>
+  </div>
+</section>
+
+<div class="run"><h3>Run it<small>#13 needs no API key</small></h3><ol>
+  <li><b>1 · Prompt #13</b><code>python course_code\s02_pydantic\<br>p013_type_hints.py</code></li>
+  <li><b>2 · API key</b><code>$env:ANTHROPIC_API_KEY =<br>"sk-ant-…your key…"</code></li>
+  <li><b>3 · Prompt #14</b><code>python course_code\s02_pydantic\<br>p014_collection_hints.py</code></li></ol></div>
+
+<div class="foot"><span>Try it: <b>output_type=list[int]</b> with "Give me the first five prime numbers."</span><span>Pydantic AI Masterclass · The 250-Prompt Method</span></div>
+</div></body></html>

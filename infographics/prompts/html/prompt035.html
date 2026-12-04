@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Prompt 35 Infographic</title>
+<link rel="stylesheet" href="../prompt.css">
+<script>
+// Scale the body so it fills the 16:9 canvas without overflowing (widening it as it shrinks).
+addEventListener('load', () => {
+  const main = document.querySelector('.main'), fit = document.querySelector('.fit');
+  const W = 1488, avail = main.clientHeight - 24;
+  let s = 1;
+  for (let i = 0; i < 8; i++) {
+    fit.style.width = (W / s) + 'px';
+    const next = Math.max(0.55, Math.min(1.18, avail / fit.offsetHeight));
+    if (Math.abs(next - s) < 0.003) break;
+    s = next;
+  }
+  fit.style.width = (W / s) + 'px';
+  while (fit.offsetHeight * s > avail && s > 0.55) { s -= 0.01; fit.style.width = (W / s) + 'px'; }
+  fit.style.transform = `scale(${s})`;
+  document.body.dataset.s = s.toFixed(3);
+  document.body.dataset.over = fit.offsetHeight * s > avail + 2 ? '1' : '0';
+});
+</script>
+</head><body><div class="page">
+<header class="hero">
+  <div>
+    <div class="kicker">Learn Pydantic AI in 250 Prompts · Module 2 · <b>Prompt 35</b></div>
+    <h1>Exercise: ask from the terminal</h1>
+    <div class="hook">Build a tiny chat loop: read a question with <code class="i">input()</code>, run the agent, print the answer, repeat until the user types <b>quit</b>.</div>
+    <div class="badges"><span class="badge kind">Exercise</span><span class="badge">Module 2 · Setup and your first agent</span></div>
+  </div>
+  <div class="ask"><div class="k"><span class="who">💬</span>Prompt #35 · send this to Claude</div>
+    <p>Exercise: write a script that asks the user for a question in the terminal and prints the agent&#x27;s answer.</p></div>
+</header>
+<div class="main"><div class="fit"><div class="cols two"><div class="col"><div class="blk"><div class="label"><div class="num">1</div><h2>Your plan</h2></div><div class="steps n4"><div class="step"><div class="sn">1</div><h3>Create the agent</h3><p>Once, at the top, with short instructions.</p></div><div class="step"><div class="sn">2</div><h3>Loop</h3><p><code class="i">while True:</code> read <code class="i">input(&quot;You: &quot;)</code>.</p></div><div class="step"><div class="sn">3</div><h3>Exit cleanly</h3><p>Stop on <code class="i">quit</code>, <code class="i">exit</code> or an empty line.</p></div><div class="step"><div class="sn">4</div><h3>Answer</h3><p><code class="i">run_sync()</code> and print <code class="i">result.output</code>.</p></div></div></div><div class="takeaways"><h3>Key takeaways</h3><div class="tk">Create the agent outside the loop.</div><div class="tk">Each run is independent: no memory yet.</div><div class="tk"><code class="i">instructions=</code> shapes every answer.</div><div class="tk">Memory comes later with <code class="i">message_history</code>.</div></div></div><div class="col"><div class="blk"><div class="label"><div class="num">2</div><h2>ask.py</h2></div><div class="col" style="gap:12px"><pre class="code"><span class="kw">from</span> pydantic_ai <span class="kw">import</span> <span class="ty">Agent</span>
+
+agent = <span class="ty">Agent</span>(<span class="st">&quot;anthropic:claude-sonnet-5-5&quot;</span>,
+              instructions=<span class="st">&quot;Answer in 1-2 sentences.&quot;</span>)
+
+<span class="kw">while</span> <span class="kw">True</span>:
+    question = input(<span class="st">&quot;You: &quot;</span>).strip()
+    <span class="kw">if</span> question.lower() <span class="kw">in</span> {<span class="st">&quot;&quot;</span>, <span class="st">&quot;quit&quot;</span>, <span class="st">&quot;exit&quot;</span>}:
+        <span class="kw">break</span>
+    result = agent.run_sync(question)
+    print(<span class="st">&quot;AI:&quot;</span>, result.output, <span class="st">&quot;\n&quot;</span>)</pre><pre class="out"><span class="p">&gt;</span> python ask.py
+You: What is a token?
+AI: A small chunk of text, often part
+of a word, that a model reads or writes.
+
+You: quit</pre></div></div></div></div></div></div>
+<div class="foot"><span class="try"><b>Try it:</b> ask &quot;what did I just ask?&quot; and notice the agent doesn&#x27;t remember.</span><span class="brand">Pydantic AI · The 250-Prompt Method</span></div>
+</div></body></html>

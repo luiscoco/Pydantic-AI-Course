@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Prompt 15 Infographic</title>
+<link rel="stylesheet" href="../prompt.css">
+<script>
+// Scale the body so it fills the 16:9 canvas without overflowing (widening it as it shrinks).
+addEventListener('load', () => {
+  const main = document.querySelector('.main'), fit = document.querySelector('.fit');
+  const W = 1488, avail = main.clientHeight - 24;
+  let s = 1;
+  for (let i = 0; i < 8; i++) {
+    fit.style.width = (W / s) + 'px';
+    const next = Math.max(0.55, Math.min(1.18, avail / fit.offsetHeight));
+    if (Math.abs(next - s) < 0.003) break;
+    s = next;
+  }
+  fit.style.width = (W / s) + 'px';
+  while (fit.offsetHeight * s > avail && s > 0.55) { s -= 0.01; fit.style.width = (W / s) + 'px'; }
+  fit.style.transform = `scale(${s})`;
+  document.body.dataset.s = s.toFixed(3);
+  document.body.dataset.over = fit.offsetHeight * s > avail + 2 ? '1' : '0';
+});
+</script>
+</head><body><div class="page">
+<header class="hero">
+  <div>
+    <div class="kicker">Learn Pydantic AI in 250 Prompts · Module 1 · <b>Prompt 15</b></div>
+    <h1>Exercise: a restaurant menu</h1>
+    <div class="hook">Build a <b>three-level</b> nested model: a Menu has Categories, each Category has Dishes, each Dish has a price. Then compare with the solution.</div>
+    <div class="badges"><span class="badge kind">Exercise</span><span class="badge">Module 1 · Python and Pydantic foundations</span></div>
+  </div>
+  <div class="ask"><div class="k"><span class="who">💬</span>Prompt #15 · send this to Claude</div>
+    <p>Exercise: build a nested model for a restaurant menu with categories, dishes and prices; then compare with your solution.</p></div>
+</header>
+<div class="main"><div class="fit"><div class="cols two"><div class="col"><div class="blk"><div class="label"><div class="num">1</div><h2>Your plan</h2></div><div class="steps n4"><div class="step"><div class="sn">1</div><h3>Innermost first</h3><p>Write <code class="i">Dish</code> (name, price, vegetarian?).</p></div><div class="step"><div class="sn">2</div><h3>Group them</h3><p><code class="i">Category</code> has a name and <code class="i">list[Dish]</code>.</p></div><div class="step"><div class="sn">3</div><h3>Top level</h3><p><code class="i">Menu</code> has the restaurant name and <code class="i">list[Category]</code>.</p></div><div class="step"><div class="sn">4</div><h3>Validate</h3><p>Load a sample dict with one bad price and read the path.</p></div></div></div><div class="takeaways"><h3>Key takeaways</h3><div class="tk">Build nested models from the inside out.</div><div class="tk">Define a class before you use it as a type.</div><div class="tk">A bad price shows a path like <code class="i">categories.0.dishes.2.price</code>.</div><div class="tk">Later an agent can return a whole <code class="i">Menu</code>.</div></div></div><div class="col"><div class="blk"><div class="label"><div class="num">2</div><h2>Model solution: menu.py</h2></div><div class="col" style="gap:12px"><pre class="code"><span class="kw">from</span> pydantic <span class="kw">import</span> <span class="ty">BaseModel</span>, <span class="ty">Field</span>
+
+<span class="kw">class</span> <span class="ty">Dish</span>(<span class="ty">BaseModel</span>):
+    name: <span class="ty">str</span>
+    price: <span class="ty">float</span> = <span class="ty">Field</span>(gt=0, description=<span class="st">&quot;Price in EUR&quot;</span>)
+    vegetarian: <span class="ty">bool</span> = <span class="kw">False</span>
+
+<span class="kw">class</span> <span class="ty">Category</span>(<span class="ty">BaseModel</span>):
+    name: <span class="ty">str</span>                 <span class="cm"># e.g. &quot;Starters&quot;</span>
+    dishes: <span class="ty">list</span>[<span class="ty">Dish</span>]
+
+<span class="kw">class</span> <span class="ty">Menu</span>(<span class="ty">BaseModel</span>):
+    restaurant: <span class="ty">str</span>
+    categories: <span class="ty">list</span>[<span class="ty">Category</span>]</pre></div></div></div></div></div></div>
+<div class="foot"><span class="try"><b>Try it:</b> add an optional <code class="i">allergens: list[Literal[...]]</code> field to <code class="i">Dish</code>.</span><span class="brand">Pydantic AI · The 250-Prompt Method</span></div>
+</div></body></html>

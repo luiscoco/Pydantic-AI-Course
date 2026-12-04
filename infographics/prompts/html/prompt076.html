@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Prompt 76 Infographic</title>
+<link rel="stylesheet" href="../prompt.css">
+<script>
+// Scale the body so it fills the 16:9 canvas without overflowing (widening it as it shrinks).
+addEventListener('load', () => {
+  const main = document.querySelector('.main'), fit = document.querySelector('.fit');
+  const W = 1488, avail = main.clientHeight - 24;
+  let s = 1;
+  for (let i = 0; i < 8; i++) {
+    fit.style.width = (W / s) + 'px';
+    const next = Math.max(0.55, Math.min(1.18, avail / fit.offsetHeight));
+    if (Math.abs(next - s) < 0.003) break;
+    s = next;
+  }
+  fit.style.width = (W / s) + 'px';
+  while (fit.offsetHeight * s > avail && s > 0.55) { s -= 0.01; fit.style.width = (W / s) + 'px'; }
+  fit.style.transform = `scale(${s})`;
+  document.body.dataset.s = s.toFixed(3);
+  document.body.dataset.over = fit.offsetHeight * s > avail + 2 ? '1' : '0';
+});
+</script>
+</head><body><div class="page">
+<header class="hero">
+  <div>
+    <div class="kicker">Learn Pydantic AI in 250 Prompts · Module 4 · <b>Prompt 76</b></div>
+    <h1>output_type: get objects, not strings</h1>
+    <div class="hook">Pass a Pydantic model as <code class="i">output_type</code> and <code class="i">result.output</code> becomes <b>a validated object</b> with typed fields.</div>
+    <div class="badges"><span class="badge kind">Concept</span><span class="badge">Module 4 · Structured output</span></div>
+  </div>
+  <div class="ask"><div class="k"><span class="who">💬</span>Prompt #76 · send this to Claude</div>
+    <p>Explain output_type and show an agent that returns a CityLocation Pydantic model instead of a string.</p></div>
+</header>
+<div class="main"><div class="fit"><div class="cols two"><div class="col"><div class="blk"><div class="label"><div class="num">1</div><h2>From question to object</h2></div><div class="flow"><div class="fbox c-slate"><div class="k">You</div><div class="v">output_type=CityLocation</div><p>describe the shape</p></div><div class="sep">→</div><div class="fbox c-blue"><div class="k">Agent</div><div class="v">sends a schema</div><p>as a tool called final_result</p></div><div class="sep">→</div><div class="fbox c-purple"><div class="k">Model</div><div class="v">fills the fields</div><p>returns JSON arguments</p></div><div class="sep">→</div><div class="fbox c-teal"><div class="k">Pydantic</div><div class="v">validates</div><p>result.output is a CityLocation</p></div></div></div><div class="takeaways"><h3>Key takeaways</h3><div class="tk"><code class="i">output_type</code> sets the type of <code class="i">result.output</code>.</div><div class="tk">Fields are checked by Pydantic before you get them.</div><div class="tk">Use dot access: <code class="i">r.output.city</code>.</div><div class="tk">No JSON parsing in your code.</div></div></div><div class="col"><div class="blk"><div class="label"><div class="num">2</div><h2>city.py</h2></div><div class="col" style="gap:12px"><pre class="code"><span class="kw">from</span> pydantic <span class="kw">import</span> <span class="ty">BaseModel</span>
+<span class="kw">from</span> pydantic_ai <span class="kw">import</span> <span class="ty">Agent</span>
+
+<span class="kw">class</span> <span class="ty">CityLocation</span>(<span class="ty">BaseModel</span>):
+    city: <span class="ty">str</span>
+    country: <span class="ty">str</span>
+
+agent = <span class="ty">Agent</span>(<span class="st">&quot;anthropic:claude-sonnet-5-5&quot;</span>,
+              output_type=<span class="ty">CityLocation</span>)
+r = agent.run_sync(<span class="st">&quot;Where were the 2012 Olympics held?&quot;</span>)
+print(type(r.output).__name__)
+print(r.output)
+print(r.output.city)</pre><pre class="out"><span class="p">&gt;</span> python city.py
+CityLocation
+city=&#x27;London&#x27; country=&#x27;United Kingdom&#x27;
+London</pre></div></div></div></div></div></div>
+<div class="foot"><span class="try"><b>Try it:</b> add a <code class="i">population: int</code> field and ask about three different cities.</span><span class="brand">Pydantic AI · The 250-Prompt Method</span></div>
+</div></body></html>

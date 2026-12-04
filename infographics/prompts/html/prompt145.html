@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Prompt 145 Infographic</title>
+<link rel="stylesheet" href="../prompt.css">
+<script>
+// Scale the body so it fills the 16:9 canvas without overflowing (widening it as it shrinks).
+addEventListener('load', () => {
+  const main = document.querySelector('.main'), fit = document.querySelector('.fit');
+  const W = 1488, avail = main.clientHeight - 24;
+  let s = 1;
+  for (let i = 0; i < 8; i++) {
+    fit.style.width = (W / s) + 'px';
+    const next = Math.max(0.55, Math.min(1.18, avail / fit.offsetHeight));
+    if (Math.abs(next - s) < 0.003) break;
+    s = next;
+  }
+  fit.style.width = (W / s) + 'px';
+  while (fit.offsetHeight * s > avail && s > 0.55) { s -= 0.01; fit.style.width = (W / s) + 'px'; }
+  fit.style.transform = `scale(${s})`;
+  document.body.dataset.s = s.toFixed(3);
+  document.body.dataset.over = fit.offsetHeight * s > avail + 2 ? '1' : '0';
+});
+</script>
+</head><body><div class="page">
+<header class="hero">
+  <div>
+    <div class="kicker">Learn Pydantic AI in 250 Prompts · Module 6 · <b>Prompt 145</b></div>
+    <h1>Exercise: from globals to deps</h1>
+    <div class="hook">Take an agent whose tools read <b>global variables</b> and refactor it so everything they need arrives through deps. Then test it with fake values.</div>
+    <div class="badges"><span class="badge kind">Exercise</span><span class="badge">Module 6 · Dependencies and RunContext</span></div>
+  </div>
+  <div class="ask"><div class="k"><span class="who">💬</span>Prompt #145 · send this to Claude</div>
+    <p>Exercise: refactor an agent that uses global variables into one that uses deps.</p></div>
+</header>
+<div class="main"><div class="fit"><div class="cols two"><div class="col"><div class="blk"><div class="label"><div class="num">1</div><h2>Before → after</h2></div><div class="compare"><div class="col left"><h3>Before: globals</h3><ul><li><code class="i">DB = sqlite3.connect(...)</code> at import</li><li><code class="i">CURRENT_USER = &quot;ana&quot;</code> at module level</li><li>Tools read them directly</li><li>Tests must patch module globals</li></ul></div><div class="col right"><h3>After: deps</h3><ul><li><code class="i">@dataclass class Deps: db, user</code></li><li><code class="i">deps_type=Deps</code> on the agent</li><li>Tools read <code class="i">ctx.deps.db</code>, <code class="i">ctx.deps.user</code></li><li>Tests pass <code class="i">Deps(fake_db, &quot;test&quot;)</code></li></ul></div></div></div><div class="takeaways"><h3>Key takeaways</h3><div class="tk"><code class="i">tool_plain</code> + globals → <code class="i">tool</code> + <code class="i">ctx.deps</code>.</div><div class="tk">Find globals: grep for UPPERCASE names in tools.</div><div class="tk">Two users at once now works correctly.</div><div class="tk">Tests no longer need to patch anything.</div></div></div><div class="col"><div class="blk"><div class="label"><div class="num">2</div><h2>One tool, refactored</h2></div><div class="col" style="gap:12px"><pre class="code"><span class="cm"># BEFORE</span>
+CURRENT_USER = <span class="st">&quot;ana&quot;</span>
+
+<span class="fn">@agent.tool_plain</span>
+<span class="kw">def</span> my_notes() -&gt; <span class="ty">list</span>[<span class="ty">str</span>]:
+    <span class="kw">return</span> NOTES[CURRENT_USER]
+
+<span class="cm"># AFTER</span>
+<span class="fn">@agent.tool</span>
+<span class="kw">def</span> my_notes(ctx: <span class="ty">RunContext</span>[<span class="ty">Deps</span>]) -&gt; <span class="ty">list</span>[<span class="ty">str</span>]:
+    <span class="kw">return</span> ctx.deps.notes[ctx.deps.user]
+
+agent.run_sync(<span class="st">&quot;My notes?&quot;</span>, deps=<span class="ty">Deps</span>(user=<span class="st">&quot;ana&quot;</span>, notes=NOTES))</pre></div></div></div></div></div></div>
+<div class="foot"><span class="try"><b>Try it:</b> refactor your to-do agent from #115 so the list lives in deps.</span><span class="brand">Pydantic AI · The 250-Prompt Method</span></div>
+</div></body></html>

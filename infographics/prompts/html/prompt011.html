@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Prompt 11 Infographic</title>
+<link rel="stylesheet" href="../prompt.css">
+<script>
+// Scale the body so it fills the 16:9 canvas without overflowing (widening it as it shrinks).
+addEventListener('load', () => {
+  const main = document.querySelector('.main'), fit = document.querySelector('.fit');
+  const W = 1488, avail = main.clientHeight - 24;
+  let s = 1;
+  for (let i = 0; i < 8; i++) {
+    fit.style.width = (W / s) + 'px';
+    const next = Math.max(0.55, Math.min(1.18, avail / fit.offsetHeight));
+    if (Math.abs(next - s) < 0.003) break;
+    s = next;
+  }
+  fit.style.width = (W / s) + 'px';
+  while (fit.offsetHeight * s > avail && s > 0.55) { s -= 0.01; fit.style.width = (W / s) + 'px'; }
+  fit.style.transform = `scale(${s})`;
+  document.body.dataset.s = s.toFixed(3);
+  document.body.dataset.over = fit.offsetHeight * s > avail + 2 ? '1' : '0';
+});
+</script>
+</head><body><div class="page">
+<header class="hero">
+  <div>
+    <div class="kicker">Learn Pydantic AI in 250 Prompts · Module 1 · <b>Prompt 11</b></div>
+    <h1>Field(): rules for each field</h1>
+    <div class="hook"><code class="i">Field()</code> adds <b>constraints</b> and a <b>description</b> to a field: numbers within a range, strings of a certain length, defaults, and a note the LLM can read.</div>
+    <div class="badges"><span class="badge kind">Concept</span><span class="badge">Module 1 · Python and Pydantic foundations</span></div>
+  </div>
+  <div class="ask"><div class="k"><span class="who">💬</span>Prompt #11 · send this to Claude</div>
+    <p>Explain Field(): descriptions, defaults, gt, lt, min_length, max_length, with examples.</p></div>
+</header>
+<div class="main"><div class="fit"><div class="cols two"><div class="col"><div class="blk"><div class="label"><div class="num">1</div><h2>The most useful Field() options</h2></div><table class="t"><tr><th>Option</th><th>Applies to</th><th>Example</th></tr><tr><td><code class="i">description</code></td><td>any field</td><td><code class="i">Field(description=&quot;Price in EUR&quot;)</code></td></tr><tr><td><code class="i">default</code></td><td>any field</td><td><code class="i">Field(default=0)</code></td></tr><tr><td><code class="i">gt</code> / <code class="i">ge</code></td><td>numbers</td><td><code class="i">Field(gt=0)</code> → must be &gt; 0</td></tr><tr><td><code class="i">lt</code> / <code class="i">le</code></td><td>numbers</td><td><code class="i">Field(le=5)</code> → must be ≤ 5</td></tr><tr><td><code class="i">min_length</code> / <code class="i">max_length</code></td><td>str, list</td><td><code class="i">Field(min_length=2)</code></td></tr></table></div><div class="takeaways"><h3>Key takeaways</h3><div class="tk"><code class="i">gt</code>/<code class="i">lt</code> are strict, <code class="i">ge</code>/<code class="i">le</code> include the limit.</div><div class="tk">Lengths work on strings <b>and</b> lists.</div><div class="tk"><code class="i">description</code> changes nothing in validation…</div><div class="tk">…but the LLM reads it (next prompt).</div></div></div><div class="col"><div class="blk"><div class="label"><div class="num">2</div><h2>field_rules.py</h2></div><div class="col" style="gap:12px"><pre class="code"><span class="kw">from</span> pydantic <span class="kw">import</span> <span class="ty">BaseModel</span>, <span class="ty">Field</span>, <span class="ty">ValidationError</span>
+
+<span class="kw">class</span> <span class="ty">Product</span>(<span class="ty">BaseModel</span>):
+    name: <span class="ty">str</span> = <span class="ty">Field</span>(min_length=2, max_length=40)
+    price: <span class="ty">float</span> = <span class="ty">Field</span>(gt=0, description=<span class="st">&quot;Price in EUR&quot;</span>)
+    stock: <span class="ty">int</span> = <span class="ty">Field</span>(default=0, ge=0)
+    rating: <span class="ty">float</span> = <span class="ty">Field</span>(default=3, ge=1, le=5)
+
+<span class="kw">try</span>:
+    <span class="ty">Product</span>(name=<span class="st">&quot;X&quot;</span>, price=-5)
+<span class="kw">except</span> <span class="ty">ValidationError</span> <span class="kw">as</span> e:
+    <span class="kw">for</span> err <span class="kw">in</span> e.errors():
+        print(err[<span class="st">&quot;loc&quot;</span>][0], <span class="st">&quot;-&gt;&quot;</span>, err[<span class="st">&quot;type&quot;</span>])</pre><pre class="out"><span class="p">&gt;</span> python field_rules.py
+name -&gt; string_too_short
+price -&gt; greater_than</pre></div></div></div></div></div></div>
+<div class="foot"><span class="try"><b>Try it:</b> add <code class="i">sku: str = Field(pattern=r&quot;^[A-Z]{3}-\d{3}$&quot;)</code> and test a few codes.</span><span class="brand">Pydantic AI · The 250-Prompt Method</span></div>
+</div></body></html>

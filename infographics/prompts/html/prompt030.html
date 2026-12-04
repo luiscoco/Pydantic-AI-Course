@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Prompt 30 Infographic</title>
+<link rel="stylesheet" href="../prompt.css">
+<script>
+// Scale the body so it fills the 16:9 canvas without overflowing (widening it as it shrinks).
+addEventListener('load', () => {
+  const main = document.querySelector('.main'), fit = document.querySelector('.fit');
+  const W = 1488, avail = main.clientHeight - 24;
+  let s = 1;
+  for (let i = 0; i < 8; i++) {
+    fit.style.width = (W / s) + 'px';
+    const next = Math.max(0.55, Math.min(1.18, avail / fit.offsetHeight));
+    if (Math.abs(next - s) < 0.003) break;
+    s = next;
+  }
+  fit.style.width = (W / s) + 'px';
+  while (fit.offsetHeight * s > avail && s > 0.55) { s -= 0.01; fit.style.width = (W / s) + 'px'; }
+  fit.style.transform = `scale(${s})`;
+  document.body.dataset.s = s.toFixed(3);
+  document.body.dataset.over = fit.offsetHeight * s > avail + 2 ? '1' : '0';
+});
+</script>
+</head><body><div class="page">
+<header class="hero">
+  <div>
+    <div class="kicker">Learn Pydantic AI in 250 Prompts · Module 2 · <b>Prompt 30</b></div>
+    <h1>Exercise: one question, two models</h1>
+    <div class="hook">Run <b>the same prompt</b> on two models and compare the <b>answer</b>, the <b>tokens</b> and the <b>cost</b>.</div>
+    <div class="badges"><span class="badge kind">Exercise</span><span class="badge">Module 2 · Setup and your first agent</span></div>
+  </div>
+  <div class="ask"><div class="k"><span class="who">💬</span>Prompt #30 · send this to Claude</div>
+    <p>Exercise: run the same question on two different models and compare the answers and token usage.</p></div>
+</header>
+<div class="main"><div class="fit"><div class="cols two"><div class="col"><div class="blk"><div class="label"><div class="num">1</div><h2>Your plan</h2></div><div class="steps n4"><div class="step"><div class="sn">1</div><h3>Pick two models</h3><p>e.g. a small fast one and a larger one.</p></div><div class="step"><div class="sn">2</div><h3>Loop over them</h3><p>One <code class="i">Agent</code> per model string, same question.</p></div><div class="step"><div class="sn">3</div><h3>Print usage</h3><p><code class="i">result.usage</code> shows input and output tokens.</p></div><div class="step"><div class="sn">4</div><h3>Compare</h3><p>Which answer is better? Which one was cheaper?</p></div></div></div><div class="takeaways"><h3>Key takeaways</h3><div class="tk">Same prompt, different models: different answers.</div><div class="tk"><code class="i">result.usage</code> is a property, not a method.</div><div class="tk">Bigger models often use more output tokens.</div><div class="tk">Judge quality <b>and</b> cost together.</div></div></div><div class="col"><div class="blk"><div class="label"><div class="num">2</div><h2>In code</h2></div><div class="col" style="gap:12px"><pre class="code"><span class="kw">from</span> pydantic_ai <span class="kw">import</span> <span class="ty">Agent</span>
+
+question = <span class="st">&quot;Explain recursion to a 10-year-old.&quot;</span>
+<span class="kw">for</span> name <span class="kw">in</span> [<span class="st">&quot;anthropic:claude-haiku-5-5&quot;</span>,
+             <span class="st">&quot;anthropic:claude-sonnet-5-5&quot;</span>]:
+    result = <span class="ty">Agent</span>(name).run_sync(question)
+    u = result.usage
+    print(name, u.input_tokens, u.output_tokens)
+    print(result.output[:80], <span class="st">&quot;\n&quot;</span>)</pre><pre class="out"><span class="p">&gt;</span> python compare_models.py
+anthropic:claude-haiku-5-5 21 96
+Imagine a set of nesting dolls…
+
+anthropic:claude-sonnet-5-5 21 142
+Recursion is when something is…</pre></div></div></div></div></div></div>
+<div class="foot"><span class="try"><b>Try it:</b> add a third model and a word limit to the question; does the ranking change?</span><span class="brand">Pydantic AI · The 250-Prompt Method</span></div>
+</div></body></html>

@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Prompt 217 Infographic</title>
+<link rel="stylesheet" href="../prompt.css">
+<script>
+// Scale the body so it fills the 16:9 canvas without overflowing (widening it as it shrinks).
+addEventListener('load', () => {
+  const main = document.querySelector('.main'), fit = document.querySelector('.fit');
+  const W = 1488, avail = main.clientHeight - 24;
+  let s = 1;
+  for (let i = 0; i < 8; i++) {
+    fit.style.width = (W / s) + 'px';
+    const next = Math.max(0.55, Math.min(1.18, avail / fit.offsetHeight));
+    if (Math.abs(next - s) < 0.003) break;
+    s = next;
+  }
+  fit.style.width = (W / s) + 'px';
+  while (fit.offsetHeight * s > avail && s > 0.55) { s -= 0.01; fit.style.width = (W / s) + 'px'; }
+  fit.style.transform = `scale(${s})`;
+  document.body.dataset.s = s.toFixed(3);
+  document.body.dataset.over = fit.offsetHeight * s > avail + 2 ? '1' : '0';
+});
+</script>
+</head><body><div class="page">
+<header class="hero">
+  <div>
+    <div class="kicker">Learn Pydantic AI in 250 Prompts · Module 9 · <b>Prompt 217</b></div>
+    <h1>Save datasets and grow them</h1>
+    <div class="hook">Keep your dataset in a <b>YAML or JSON file</b> next to your code. Every time a real user finds a bug, add it as a <b>new case</b>: your eval gets smarter.</div>
+    <div class="badges"><span class="badge kind">Concept</span><span class="badge">Module 9 · Testing, evals and observability</span></div>
+  </div>
+  <div class="ask"><div class="k"><span class="who">💬</span>Prompt #217 · send this to Claude</div>
+    <p>Teach me how to save eval datasets to YAML or JSON and grow them from real failures.</p></div>
+</header>
+<div class="main"><div class="fit"><div class="cols two"><div class="col"><div class="blk"><div class="label"><div class="num">1</div><h2>The growth loop</h2></div><div class="flow"><div class="fbox c-slate"><div class="k">Production</div><div class="v">a bad answer</div><p>seen in a trace or a complaint</p></div><div class="sep">→</div><div class="fbox c-blue"><div class="k">New case</div><div class="v">Case(...)</div><p>input + what should happen</p></div><div class="sep">→</div><div class="fbox c-purple"><div class="k">File</div><div class="v">evals/sentiment.yaml</div><p>committed with the code</p></div><div class="sep">→</div><div class="fbox c-teal"><div class="k">Re-run</div><div class="v">evaluate_sync</div><p>fix until it passes</p></div></div></div><div class="takeaways"><h3>Key takeaways</h3><div class="tk"><code class="i">to_file()</code> writes YAML or JSON (plus a schema).</div><div class="tk">Type it as <code class="i">Dataset[Inputs, Output, Metadata]</code> to load.</div><div class="tk">Custom evaluators need <code class="i">custom_evaluator_types=[...]</code>.</div><div class="tk">Every real failure becomes a permanent test.</div></div></div><div class="col"><div class="blk"><div class="label"><div class="num">2</div><h2>In code</h2></div><div class="col" style="gap:12px"><pre class="code"><span class="kw">from</span> pydantic_evals <span class="kw">import</span> <span class="ty">Case</span>, <span class="ty">Dataset</span>
+
+dataset.to_file(<span class="st">&quot;evals/sentiment.yaml&quot;</span>)   <span class="cm"># or .json</span>
+
+ds = <span class="ty">Dataset</span>[<span class="ty">str</span>, <span class="ty">str</span>, <span class="kw">None</span>].from_file(
+    <span class="st">&quot;evals/sentiment.yaml&quot;</span>)
+ds.add_case(name=<span class="st">&quot;bug_142&quot;</span>, inputs=<span class="st">&quot;Not bad at all&quot;</span>,
+            expected_output=<span class="st">&quot;positive&quot;</span>)
+ds.to_file(<span class="st">&quot;evals/sentiment.yaml&quot;</span>)</pre><pre class="out"><span class="dim"># evals/sentiment.yaml</span>
+name: sentiment
+cases:
+- name: bug_142
+  inputs: Not bad at all
+  expected_output: positive
+evaluators:
+- EqualsExpected</pre></div></div></div></div></div></div>
+<div class="foot"><span class="try"><b>Try it:</b> save your sentiment dataset to YAML and add one case by hand in the file.</span><span class="brand">Pydantic AI · The 250-Prompt Method</span></div>
+</div></body></html>

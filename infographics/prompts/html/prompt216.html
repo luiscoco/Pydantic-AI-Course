@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Prompt 216 Infographic</title>
+<link rel="stylesheet" href="../prompt.css">
+<script>
+// Scale the body so it fills the 16:9 canvas without overflowing (widening it as it shrinks).
+addEventListener('load', () => {
+  const main = document.querySelector('.main'), fit = document.querySelector('.fit');
+  const W = 1488, avail = main.clientHeight - 24;
+  let s = 1;
+  for (let i = 0; i < 8; i++) {
+    fit.style.width = (W / s) + 'px';
+    const next = Math.max(0.55, Math.min(1.18, avail / fit.offsetHeight));
+    if (Math.abs(next - s) < 0.003) break;
+    s = next;
+  }
+  fit.style.width = (W / s) + 'px';
+  while (fit.offsetHeight * s > avail && s > 0.55) { s -= 0.01; fit.style.width = (W / s) + 'px'; }
+  fit.style.transform = `scale(${s})`;
+  document.body.dataset.s = s.toFixed(3);
+  document.body.dataset.over = fit.offsetHeight * s > avail + 2 ? '1' : '0';
+});
+</script>
+</head><body><div class="page">
+<header class="hero">
+  <div>
+    <div class="kicker">Learn Pydantic AI in 250 Prompts · Module 9 · <b>Prompt 216</b></div>
+    <h1>Read and compare eval reports</h1>
+    <div class="hook">Run the <b>same dataset</b> against two prompt versions (or two models), then print one report with the other as its <b>baseline</b> to see what changed.</div>
+    <div class="badges"><span class="badge kind">Concept</span><span class="badge">Module 9 · Testing, evals and observability</span></div>
+  </div>
+  <div class="ask"><div class="k"><span class="who">💬</span>Prompt #216 · send this to Claude</div>
+    <p>Show me how to read an eval report and compare two prompt versions or two models.</p></div>
+</header>
+<div class="main"><div class="fit"><div class="cols two"><div class="col"><div class="blk"><div class="label"><div class="num">1</div><h2>What each column tells you</h2></div><table class="t"><tr><th>Column</th><th>Read it as</th></tr><tr><td>Case ID</td><td>which example (use clear names)</td></tr><tr><td>Assertions</td><td>one ✔ / ✗ per evaluator</td></tr><tr><td>Scores</td><td>numbers like 0.8 from scoring evaluators</td></tr><tr><td>Duration</td><td>time per case; averages at the bottom</td></tr><tr><td><code class="i">old → new</code></td><td>what changed versus the baseline run</td></tr></table></div><div class="takeaways"><h3>Key takeaways</h3><div class="tk">Same cases + same evaluators = fair comparison.</div><div class="tk"><code class="i">print(baseline=...)</code> shows the difference per case.</div><div class="tk">Look at the failing cases, not only the average.</div><div class="tk">A better average can still break one key case.</div></div></div><div class="col"><div class="blk"><div class="label"><div class="num">2</div><h2>In code</h2></div><div class="col" style="gap:12px"><pre class="code">r1 = dataset.evaluate_sync(answer_v1, name=<span class="st">&quot;v1&quot;</span>)
+r2 = dataset.evaluate_sync(answer_v2, name=<span class="st">&quot;v2&quot;</span>)
+
+<span class="cm"># show v2, with the changes against v1</span>
+r2.print(baseline=r1)
+
+<span class="kw">for</span> case <span class="kw">in</span> r2.cases:            <span class="cm"># dig into one case</span>
+    print(case.name, case.assertions)</pre><pre class="out"><span class="p">&gt;</span> python compare.py
+      Evaluation Diff: v1 → v2
+Case ID  │ Assertions
+happy    │ ✔
+<span class="err">not_bad  │ ✗ → ✔</span>
+<span class="err">sarcasm  │ ✔ → ✗</span>
+Averages │ 66.7% ✔ → 66.7% ✔</pre></div></div></div></div></div></div>
+<div class="foot"><span class="try"><b>Try it:</b> evaluate two models on your dataset and pick one using score <b>and</b> duration.</span><span class="brand">Pydantic AI · The 250-Prompt Method</span></div>
+</div></body></html>

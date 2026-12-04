@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Prompt 63 Infographic</title>
+<link rel="stylesheet" href="../prompt.css">
+<script>
+// Scale the body so it fills the 16:9 canvas without overflowing (widening it as it shrinks).
+addEventListener('load', () => {
+  const main = document.querySelector('.main'), fit = document.querySelector('.fit');
+  const W = 1488, avail = main.clientHeight - 24;
+  let s = 1;
+  for (let i = 0; i < 8; i++) {
+    fit.style.width = (W / s) + 'px';
+    const next = Math.max(0.55, Math.min(1.18, avail / fit.offsetHeight));
+    if (Math.abs(next - s) < 0.003) break;
+    s = next;
+  }
+  fit.style.width = (W / s) + 'px';
+  while (fit.offsetHeight * s > avail && s > 0.55) { s -= 0.01; fit.style.width = (W / s) + 'px'; }
+  fit.style.transform = `scale(${s})`;
+  document.body.dataset.s = s.toFixed(3);
+  document.body.dataset.over = fit.offsetHeight * s > avail + 2 ? '1' : '0';
+});
+</script>
+</head><body><div class="page">
+<header class="hero">
+  <div>
+    <div class="kicker">Learn Pydantic AI in 250 Prompts · Module 3 · <b>Prompt 63</b></div>
+    <h1>Teach the agent to say &quot;I don&#x27;t know&quot;</h1>
+    <div class="hook">Models try to be helpful and may <b>invent</b> answers. Give them a clear, exact way out.</div>
+    <div class="badges"><span class="badge kind">Concept</span><span class="badge">Module 3 · Instructions and system prompts</span></div>
+  </div>
+  <div class="ask"><div class="k"><span class="who">💬</span>Prompt #63 · send this to Claude</div>
+    <p>Explain how to make an agent say &quot;I don&#x27;t know&quot; instead of guessing, with instruction wording that works.</p></div>
+</header>
+<div class="main"><div class="fit"><div class="cols two"><div class="col"><div class="blk"><div class="label"><div class="num">1</div><h2>Wording that works</h2></div><div class="compare"><div class="col left"><h3>Weak</h3><ul><li>&quot;Be accurate.&quot;</li><li>&quot;Don&#x27;t hallucinate.&quot;</li><li>No allowed answer when unsure</li></ul></div><div class="col right"><h3>Strong</h3><ul><li>&quot;If you are not sure, reply exactly: I don&#x27;t know.&quot;</li><li>&quot;Never invent names, numbers, dates or links.&quot;</li><li>Answer only from given text or known facts</li></ul></div></div></div><div class="takeaways"><h3>Key takeaways</h3><div class="tk">Give the model a permitted &quot;unsure&quot; answer.</div><div class="tk">Ask for an <b>exact</b> phrase so code can detect it.</div><div class="tk">List what must never be invented.</div><div class="tk">Test with questions that have no answer.</div></div></div><div class="col"><div class="blk"><div class="label"><div class="num">2</div><h2>dont_know.py</h2></div><div class="col" style="gap:12px"><pre class="code"><span class="kw">from</span> pydantic_ai <span class="kw">import</span> <span class="ty">Agent</span>
+
+agent = <span class="ty">Agent</span>(
+    <span class="st">&quot;anthropic:claude-sonnet-5-5&quot;</span>,
+    instructions=(
+        <span class="st">&quot;Answer only with facts you are sure about.\n&quot;</span>
+        <span class="st">&quot;If you are not sure, reply exactly: I don&#x27;t know.\n&quot;</span>
+        <span class="st">&quot;Never invent names, numbers, dates or links.&quot;</span>
+    ),
+)
+r = agent.run_sync(<span class="st">&quot;Who won the 2031 Chess Olympiad?&quot;</span>)
+print(r.output)
+print(r.output == <span class="st">&quot;I don&#x27;t know.&quot;</span>)</pre><pre class="out"><span class="p">&gt;</span> python dont_know.py
+I don&#x27;t know.
+True</pre></div></div></div></div></div></div>
+<div class="foot"><span class="try"><b>Try it:</b> ask about an event that has not happened yet and check that you get the exact phrase.</span><span class="brand">Pydantic AI · The 250-Prompt Method</span></div>
+</div></body></html>

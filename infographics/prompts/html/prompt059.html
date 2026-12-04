@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Prompt 59 Infographic</title>
+<link rel="stylesheet" href="../prompt.css">
+<script>
+// Scale the body so it fills the 16:9 canvas without overflowing (widening it as it shrinks).
+addEventListener('load', () => {
+  const main = document.querySelector('.main'), fit = document.querySelector('.fit');
+  const W = 1488, avail = main.clientHeight - 24;
+  let s = 1;
+  for (let i = 0; i < 8; i++) {
+    fit.style.width = (W / s) + 'px';
+    const next = Math.max(0.55, Math.min(1.18, avail / fit.offsetHeight));
+    if (Math.abs(next - s) < 0.003) break;
+    s = next;
+  }
+  fit.style.width = (W / s) + 'px';
+  while (fit.offsetHeight * s > avail && s > 0.55) { s -= 0.01; fit.style.width = (W / s) + 'px'; }
+  fit.style.transform = `scale(${s})`;
+  document.body.dataset.s = s.toFixed(3);
+  document.body.dataset.over = fit.offsetHeight * s > avail + 2 ? '1' : '0';
+});
+</script>
+</head><body><div class="page">
+<header class="hero">
+  <div>
+    <div class="kicker">Learn Pydantic AI in 250 Prompts · Module 3 · <b>Prompt 59</b></div>
+    <h1>Instructions across a conversation</h1>
+    <div class="hook">When you pass <code class="i">message_history</code>, the model sees <b>only the current agent&#x27;s instructions</b>. System prompts from history are sent again.</div>
+    <div class="badges"><span class="badge kind">Concept</span><span class="badge">Module 3 · Instructions and system prompts</span></div>
+  </div>
+  <div class="ask"><div class="k"><span class="who">💬</span>Prompt #59 · send this to Claude</div>
+    <p>Explain how instructions behave across a conversation with message history, compared with system prompts.</p></div>
+</header>
+<div class="main"><div class="fit"><div class="cols two"><div class="col"><div class="blk"><div class="label"><div class="num">1</div><h2>What the model receives on the next run</h2></div><div class="compare neutral"><div class="col left"><h3><code class="i">instructions</code></h3><ul><li>Only the <b>current</b> agent&#x27;s text is sent</li><li>Old instructions in history are <b>not</b> re-sent</li><li>Hand a chat to another agent = clean new rules</li><li>Dynamic ones are recomputed each run</li></ul></div><div class="col right"><h3><code class="i">system_prompt</code></h3><ul><li>Saved as a part of the first message</li><li>Sent again every time you reuse history</li><li>Switching agents keeps the old prompt too</li><li>Rules can pile up or conflict</li></ul></div></div></div><div class="takeaways"><h3>Key takeaways</h3><div class="tk">History carries messages, not old instructions.</div><div class="tk">Each run uses the instructions of the agent you call.</div><div class="tk">System prompts travel inside the history.</div><div class="tk">Prefer <code class="i">instructions</code> for multi-agent chats.</div></div></div><div class="col"><div class="blk"><div class="label"><div class="num">2</div><h2>handover.py</h2></div><div class="col" style="gap:12px"><pre class="code"><span class="kw">from</span> pydantic_ai <span class="kw">import</span> <span class="ty">Agent</span>
+
+M = <span class="st">&quot;anthropic:claude-sonnet-5-5&quot;</span>
+tutor = <span class="ty">Agent</span>(M, instructions=<span class="st">&quot;You are a math tutor.&quot;</span>)
+judge = <span class="ty">Agent</span>(M, instructions=<span class="st">&quot;You grade answers from 1 to 10.&quot;</span>)
+
+r1 = tutor.run_sync(<span class="st">&quot;What is 7 x 8? Explain briefly.&quot;</span>)
+r2 = judge.run_sync(<span class="st">&quot;Grade the answer above.&quot;</span>,
+                    message_history=r1.all_messages())
+<span class="cm"># The model now sees ONLY &quot;You grade answers from 1 to 10.&quot;</span>
+<span class="cm"># With system_prompt=..., BOTH texts would be sent.</span></pre></div></div></div></div></div></div>
+<div class="foot"><span class="try"><b>Try it:</b> replace <code class="i">instructions=</code> with <code class="i">system_prompt=</code> in the code and inspect what <code class="i">r2.all_messages()</code> holds.</span><span class="brand">Pydantic AI · The 250-Prompt Method</span></div>
+</div></body></html>

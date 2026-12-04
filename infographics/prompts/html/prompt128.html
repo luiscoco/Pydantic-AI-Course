@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Prompt 128 Infographic</title>
+<link rel="stylesheet" href="../prompt.css">
+<script>
+// Scale the body so it fills the 16:9 canvas without overflowing (widening it as it shrinks).
+addEventListener('load', () => {
+  const main = document.querySelector('.main'), fit = document.querySelector('.fit');
+  const W = 1488, avail = main.clientHeight - 24;
+  let s = 1;
+  for (let i = 0; i < 8; i++) {
+    fit.style.width = (W / s) + 'px';
+    const next = Math.max(0.55, Math.min(1.18, avail / fit.offsetHeight));
+    if (Math.abs(next - s) < 0.003) break;
+    s = next;
+  }
+  fit.style.width = (W / s) + 'px';
+  while (fit.offsetHeight * s > avail && s > 0.55) { s -= 0.01; fit.style.width = (W / s) + 'px'; }
+  fit.style.transform = `scale(${s})`;
+  document.body.dataset.s = s.toFixed(3);
+  document.body.dataset.over = fit.offsetHeight * s > avail + 2 ? '1' : '0';
+});
+</script>
+</head><body><div class="page">
+<header class="hero">
+  <div>
+    <div class="kicker">Learn Pydantic AI in 250 Prompts · Module 6 · <b>Prompt 128</b></div>
+    <h1>RunContext: what&#x27;s inside ctx</h1>
+    <div class="hook"><code class="i">RunContext</code> is the <b>backpack</b> every tool, instruction and validator receives. It carries your deps plus live facts about the current run.</div>
+    <div class="badges"><span class="badge kind">Concept</span><span class="badge">Module 6 · Dependencies and RunContext</span></div>
+  </div>
+  <div class="ask"><div class="k"><span class="who">💬</span>Prompt #128 · send this to Claude</div>
+    <p>Explain RunContext and everything it holds: deps, usage, messages, retry, model.</p></div>
+</header>
+<div class="main"><div class="fit"><div class="cols two"><div class="col"><div class="blk"><div class="label"><div class="num">1</div><h2>The fields you&#x27;ll use most</h2></div><table class="t"><tr><th>Field</th><th>What it holds</th><th>Typical use</th></tr><tr><td><code class="i">ctx.deps</code></td><td>Your dependencies object</td><td>DB, user, HTTP client</td></tr><tr><td><code class="i">ctx.usage</code></td><td>Requests, tokens, tool calls so far</td><td>Budget checks</td></tr><tr><td><code class="i">ctx.messages</code></td><td>The conversation so far</td><td>Look at history</td></tr><tr><td><code class="i">ctx.retry</code> / <code class="i">ctx.max_retries</code></td><td>Retry count for this tool</td><td>Change strategy</td></tr><tr><td><code class="i">ctx.model</code></td><td>The model in use</td><td>Log or adapt</td></tr><tr><td><code class="i">ctx.tool_name</code></td><td>Name of the running tool</td><td>Shared helper code</td></tr></table></div><div class="takeaways"><h3>Key takeaways</h3><div class="tk">Tools get <code class="i">ctx</code> with <code class="i">@agent.tool</code>, not <code class="i">tool_plain</code>.</div><div class="tk"><code class="i">ctx.deps</code> is typed by <code class="i">RunContext[YourType]</code>.</div><div class="tk"><code class="i">ctx.usage</code> is live: it grows during the run.</div><div class="tk">The model never sees <code class="i">ctx</code>; it&#x27;s for your code.</div></div></div><div class="col"><div class="blk"><div class="label"><div class="num">2</div><h2>peek_ctx.py (no API key)</h2></div><div class="col" style="gap:12px"><pre class="code"><span class="kw">from</span> pydantic_ai <span class="kw">import</span> <span class="ty">Agent</span>, <span class="ty">RunContext</span>
+agent = <span class="ty">Agent</span>(<span class="st">&quot;test&quot;</span>, deps_type=<span class="ty">str</span>)
+
+<span class="fn">@agent.tool</span>
+<span class="kw">def</span> peek(ctx: <span class="ty">RunContext</span>[<span class="ty">str</span>]) -&gt; <span class="ty">str</span>:
+    print(<span class="st">&quot;deps    :&quot;</span>, ctx.deps)
+    print(<span class="st">&quot;model   :&quot;</span>, ctx.model.model_name)
+    print(<span class="st">&quot;requests:&quot;</span>, ctx.usage.requests)
+    print(<span class="st">&quot;messages:&quot;</span>, len(ctx.messages))
+    print(<span class="st">&quot;retry   :&quot;</span>, ctx.retry, <span class="st">&quot;of&quot;</span>, ctx.max_retries)
+    print(<span class="st">&quot;tool    :&quot;</span>, ctx.tool_name)
+    <span class="kw">return</span> <span class="st">&quot;ok&quot;</span>
+
+agent.run_sync(<span class="st">&quot;hi&quot;</span>, deps=<span class="st">&quot;ana&quot;</span>)</pre><pre class="out"><span class="p">&gt;</span> python peek_ctx.py
+deps    : ana
+model   : test
+requests: 1
+messages: 2
+retry   : 0 of 1
+tool    : peek</pre></div></div></div></div></div></div>
+<div class="foot"><span class="try"><b>Try it:</b> raise <code class="i">ModelRetry</code> once in <code class="i">peek</code> and watch <code class="i">ctx.retry</code> change to 1.</span><span class="brand">Pydantic AI · The 250-Prompt Method</span></div>
+</div></body></html>

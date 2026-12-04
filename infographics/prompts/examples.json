@@ -1,0 +1,54 @@
+[
+ {
+  "n": 28,
+  "title": "Your first agent in four lines",
+  "hook": "An **Agent** wraps a model. Give it a question with `run_sync()` and read the answer from `result.output`.",
+  "kind": "concept",
+  "visual": {
+   "title": "What happens when you call run_sync()",
+   "type": "flow",
+   "steps": [
+    {"k": "Your code", "v": "run_sync(\"…\")", "p": "you send a question"},
+    {"k": "Agent", "v": "builds a request", "p": "instructions + your prompt"},
+    {"k": "Model", "v": "provider:model", "p": "the LLM writes an answer"},
+    {"k": "Result", "v": "result.output", "p": "a plain Python str"}
+   ]
+  },
+  "code": "from pydantic_ai import Agent\n\n# 1. create the agent once\nagent = Agent(\"anthropic:claude-sonnet-5-5\")\n\n# 2. run it with a question\nresult = agent.run_sync(\"What is Pydantic AI in one line?\")\n\n# 3. read the answer\nprint(result.output)",
+  "codeLabel": "hello_agent.py",
+  "output": "> python hello_agent.py\nA Python framework for building\ntype-safe agents on top of LLMs.",
+  "callout": {"type": "warn", "title": "Needs an API key", "text": "Set `ANTHROPIC_API_KEY` first. Without it, creating the agent raises `UserError`."},
+  "takeaways": [
+   "`Agent(\"provider:model\")` picks the model.",
+   "`run_sync()` runs one question and waits.",
+   "`result.output` holds the answer.",
+   "Create the agent once and reuse it."
+  ],
+  "tryit": "change the question, then swap the model string for another provider and compare."
+ },
+ {
+  "n": 30,
+  "title": "Exercise: one question, two models",
+  "hook": "Run **the same prompt** on two models and compare the **answer**, the **tokens** and the **cost**.",
+  "kind": "exercise",
+  "visual": {
+   "title": "Your plan",
+   "type": "steps",
+   "items": [
+    {"h": "Pick two models", "p": "e.g. a small fast one and a larger one."},
+    {"h": "Loop over them", "p": "One `Agent` per model string, same question."},
+    {"h": "Print usage", "p": "`result.usage` shows input and output tokens."},
+    {"h": "Compare", "p": "Which answer is better? Which one was cheaper?"}
+   ]
+  },
+  "code": "from pydantic_ai import Agent\n\nquestion = \"Explain recursion to a 10-year-old.\"\nfor name in [\"anthropic:claude-haiku-5-5\",\n             \"anthropic:claude-sonnet-5-5\"]:\n    result = Agent(name).run_sync(question)\n    u = result.usage\n    print(name, u.input_tokens, u.output_tokens)\n    print(result.output[:80], \"\\n\")",
+  "output": "> python compare_models.py\nanthropic:claude-haiku-5-5 21 96\nImagine a set of nesting dolls…\n\nanthropic:claude-sonnet-5-5 21 142\nRecursion is when something is…",
+  "takeaways": [
+   "Same prompt, different models: different answers.",
+   "`result.usage` is a property, not a method.",
+   "Bigger models often use more output tokens.",
+   "Judge quality **and** cost together."
+  ],
+  "tryit": "add a third model and a word limit to the question; does the ranking change?"
+ }
+]

@@ -1,0 +1,1316 @@
+{
+ "modules": [
+  {
+   "n": 1,
+   "name": "Python and Pydantic foundations",
+   "first": 1,
+   "last": 25
+  },
+  {
+   "n": 2,
+   "name": "Setup and your first agent",
+   "first": 26,
+   "last": 50
+  },
+  {
+   "n": 3,
+   "name": "Instructions and system prompts",
+   "first": 51,
+   "last": 75
+  },
+  {
+   "n": 4,
+   "name": "Structured output",
+   "first": 76,
+   "last": 100
+  },
+  {
+   "n": 5,
+   "name": "Tools",
+   "first": 101,
+   "last": 125
+  },
+  {
+   "n": 6,
+   "name": "Dependencies and RunContext",
+   "first": 126,
+   "last": 150
+  },
+  {
+   "n": 7,
+   "name": "Conversations and message history",
+   "first": 151,
+   "last": 175
+  },
+  {
+   "n": 8,
+   "name": "Async, streaming, validation and retries",
+   "first": 176,
+   "last": 200
+  },
+  {
+   "n": 9,
+   "name": "Testing, evals and observability",
+   "first": 201,
+   "last": 225
+  },
+  {
+   "n": 10,
+   "name": "Multi-agent apps, MCP and capstone projects",
+   "first": 226,
+   "last": 250
+  }
+ ],
+ "prompts": [
+  {
+   "n": 1,
+   "module": 1,
+   "text": "What is Pydantic AI, what problem does it solve, and how does it differ from calling an LLM API directly? Keep it short and give me a mental model."
+  },
+  {
+   "n": 2,
+   "module": 1,
+   "text": "Help me set up a clean Python project for learning Pydantic AI: Python version, virtual environment with uv or venv, and folder layout."
+  },
+  {
+   "n": 3,
+   "module": 1,
+   "text": "Explain Python type hints from zero with a snippet: str, int, float, bool, list[str], dict[str, int]."
+  },
+  {
+   "n": 4,
+   "module": 1,
+   "text": "Explain Optional, X | None, Union and Literal with a small snippet for each."
+  },
+  {
+   "n": 5,
+   "module": 1,
+   "text": "Exercise: give me 5 functions without type hints and ask me to add them; then show the answers."
+  },
+  {
+   "n": 6,
+   "module": 1,
+   "text": "What is Pydantic and why does validation matter? Show me my first BaseModel with three fields."
+  },
+  {
+   "n": 7,
+   "module": 1,
+   "text": "Show me what happens when I pass wrong data to a Pydantic model, and how to read a ValidationError."
+  },
+  {
+   "n": 8,
+   "module": 1,
+   "text": "Explain type coercion in Pydantic (e.g. \"42\" becoming 42) and how strict mode turns it off."
+  },
+  {
+   "n": 9,
+   "module": 1,
+   "text": "Teach me default values and optional fields in Pydantic models with a snippet."
+  },
+  {
+   "n": 10,
+   "module": 1,
+   "text": "Exercise: I describe a \"Book\" object in words; I write the model, then you show a model solution."
+  },
+  {
+   "n": 11,
+   "module": 1,
+   "text": "Explain Field(): descriptions, defaults, gt, lt, min_length, max_length, with examples."
+  },
+  {
+   "n": 12,
+   "module": 1,
+   "text": "Why do field descriptions matter so much when an LLM fills a model? Show a before-and-after."
+  },
+  {
+   "n": 13,
+   "module": 1,
+   "text": "Teach me nested models: an Order containing a list of Item models."
+  },
+  {
+   "n": 14,
+   "module": 1,
+   "text": "Show me Enum and Literal fields in Pydantic and when to prefer each."
+  },
+  {
+   "n": 15,
+   "module": 1,
+   "text": "Exercise: build a nested model for a restaurant menu with categories, dishes and prices; then compare with your solution."
+  },
+  {
+   "n": 16,
+   "module": 1,
+   "text": "Teach me @field_validator with a snippet that rejects bad email-like strings."
+  },
+  {
+   "n": 17,
+   "module": 1,
+   "text": "Teach me @model_validator for checks across several fields, e.g. start_date before end_date."
+  },
+  {
+   "n": 18,
+   "module": 1,
+   "text": "Show me model_dump(), model_dump_json() and model_validate() for converting to and from dicts and JSON."
+  },
+  {
+   "n": 19,
+   "module": 1,
+   "text": "Show me model_json_schema() and explain why JSON Schema is how an LLM learns the shape of my data."
+  },
+  {
+   "n": 20,
+   "module": 1,
+   "text": "Exercise: write a model with two validators and five test inputs, and predict which ones fail before running."
+  },
+  {
+   "n": 21,
+   "module": 1,
+   "text": "Explain TypedDict and dataclasses and how they compare with BaseModel."
+  },
+  {
+   "n": 22,
+   "module": 1,
+   "text": "Explain Python generics (TypeVar, Generic) just enough to read Agent[DepsType, OutputType]."
+  },
+  {
+   "n": 23,
+   "module": 1,
+   "text": "Teach me async def, await and asyncio.run() from zero with a tiny snippet that runs two tasks at once."
+  },
+  {
+   "n": 24,
+   "module": 1,
+   "text": "Explain environment variables and .env files for storing API keys safely, using python-dotenv."
+  },
+  {
+   "n": 25,
+   "module": 1,
+   "text": "Module 1 review: quiz me with 10 questions on type hints and Pydantic, then explain my mistakes."
+  },
+  {
+   "n": 26,
+   "module": 2,
+   "text": "Walk me through installing pydantic-ai and pydantic-ai-slim with extras, and when I would pick each."
+  },
+  {
+   "n": 27,
+   "module": 2,
+   "text": "Show me how to get and set API keys for OpenAI, Anthropic and Google, and how Pydantic AI finds them."
+  },
+  {
+   "n": 28,
+   "module": 2,
+   "text": "Give me the smallest possible working agent with Agent(...) and run_sync(), and explain each line."
+  },
+  {
+   "n": 29,
+   "module": 2,
+   "text": "Explain the \"provider:model\" string format and list the main providers it supports."
+  },
+  {
+   "n": 30,
+   "module": 2,
+   "text": "Exercise: run the same question on two different models and compare the answers and token usage."
+  },
+  {
+   "n": 31,
+   "module": 2,
+   "text": "What is inside AgentRunResult? Show output, usage(), all_messages() and new_messages()."
+  },
+  {
+   "n": 32,
+   "module": 2,
+   "text": "Explain tokens, input vs output tokens, and how to estimate the cost of a run from usage()."
+  },
+  {
+   "n": 33,
+   "module": 2,
+   "text": "Show me TestModel so I can run agents with no API key and no cost. (no API key)"
+  },
+  {
+   "n": 34,
+   "module": 2,
+   "text": "Show me how to create a model object explicitly (e.g. OpenAIChatModel, AnthropicModel) instead of using a string."
+  },
+  {
+   "n": 35,
+   "module": 2,
+   "text": "Exercise: write a script that asks the user for a question in the terminal and prints the agent's answer."
+  },
+  {
+   "n": 36,
+   "module": 2,
+   "text": "Explain ModelSettings: temperature, max_tokens, top_p, with a snippet showing their effect."
+  },
+  {
+   "n": 37,
+   "module": 2,
+   "text": "Show me how to pass model settings at agent creation vs at run time, and which one wins."
+  },
+  {
+   "n": 38,
+   "module": 2,
+   "text": "How do I use a local model with Ollama, or any OpenAI-compatible server, in Pydantic AI?"
+  },
+  {
+   "n": 39,
+   "module": 2,
+   "text": "Show me FallbackModel so my agent switches to a second model if the first fails."
+  },
+  {
+   "n": 40,
+   "module": 2,
+   "text": "Exercise: build a \"model switcher\" script that runs a prompt on a model chosen by a command-line flag."
+  },
+  {
+   "n": 41,
+   "module": 2,
+   "text": "Explain the difference between run_sync(), run() and run_stream() at a high level, without the details yet."
+  },
+  {
+   "n": 42,
+   "module": 2,
+   "text": "What happens step by step inside one agent run? Draw the loop between my code, the agent and the model."
+  },
+  {
+   "n": 43,
+   "module": 2,
+   "text": "Explain UsageLimits and show how to cap tokens or requests so a run can't get expensive."
+  },
+  {
+   "n": 44,
+   "module": 2,
+   "text": "Show me how to catch errors from a run: UnexpectedModelBehavior, UsageLimitExceeded, and provider errors."
+  },
+  {
+   "n": 45,
+   "module": 2,
+   "text": "Exercise: write an agent with a usage limit so low it fails, catch the error, and print a friendly message."
+  },
+  {
+   "n": 46,
+   "module": 2,
+   "text": "Show me how to see the raw messages sent to and received from the model, to debug what really happened."
+  },
+  {
+   "n": 47,
+   "module": 2,
+   "text": "Explain why agents are meant to be created once and reused, like a FastAPI app, rather than per request."
+  },
+  {
+   "n": 48,
+   "module": 2,
+   "text": "Show me how to organise agent code in a small project: one file per agent, plus a main.py."
+  },
+  {
+   "n": 49,
+   "module": 2,
+   "text": "Mini-project: a command-line \"explain this word\" tool with model choice, usage printing and error handling."
+  },
+  {
+   "n": 50,
+   "module": 2,
+   "text": "Module 2 review: quiz me with 10 questions on agents, models and results."
+  },
+  {
+   "n": 51,
+   "module": 3,
+   "text": "Explain the instructions parameter of Agent and show the same question answered with and without it."
+  },
+  {
+   "n": 52,
+   "module": 3,
+   "text": "What is the difference between instructions and system_prompt in Pydantic AI, and when should I use each?"
+  },
+  {
+   "n": 53,
+   "module": 3,
+   "text": "Teach me the basics of writing good instructions: role, task, rules, format, with a before-and-after."
+  },
+  {
+   "n": 54,
+   "module": 3,
+   "text": "Show me how to make an agent always answer in a fixed format, such as three bullet points."
+  },
+  {
+   "n": 55,
+   "module": 3,
+   "text": "Exercise: write instructions for a \"strict Python tutor\" agent; then you review and improve them."
+  },
+  {
+   "n": 56,
+   "module": 3,
+   "text": "Teach me dynamic instructions with the @agent.instructions decorator, e.g. adding today's date."
+  },
+  {
+   "n": 57,
+   "module": 3,
+   "text": "Show me how to combine static instructions with several dynamic instruction functions, and in what order they're sent."
+  },
+  {
+   "n": 58,
+   "module": 3,
+   "text": "Show me how to pass instructions per run with run_sync(..., instructions=...)."
+  },
+  {
+   "n": 59,
+   "module": 3,
+   "text": "Explain how instructions behave across a conversation with message history, compared with system prompts."
+  },
+  {
+   "n": 60,
+   "module": 3,
+   "text": "Exercise: build a translator agent whose target language is added by a dynamic instruction."
+  },
+  {
+   "n": 61,
+   "module": 3,
+   "text": "Teach me few-shot prompting: putting examples in the instructions, with a snippet."
+  },
+  {
+   "n": 62,
+   "module": 3,
+   "text": "Show me how to load long instructions from a text or Markdown file instead of hard-coding them."
+  },
+  {
+   "n": 63,
+   "module": 3,
+   "text": "Explain how to make an agent say \"I don't know\" instead of guessing, with instruction wording that works."
+  },
+  {
+   "n": 64,
+   "module": 3,
+   "text": "How do I control tone and length (formal, casual, one sentence, 200 words) reliably?"
+  },
+  {
+   "n": 65,
+   "module": 3,
+   "text": "Exercise: write three instruction variants for a customer-support agent and compare outputs on the same five questions."
+  },
+  {
+   "n": 66,
+   "module": 3,
+   "text": "Show me how to template instructions with f-strings and variables safely."
+  },
+  {
+   "n": 67,
+   "module": 3,
+   "text": "Explain prompt injection: what it is, a harmless demo, and simple defences in my instructions and code."
+  },
+  {
+   "n": 68,
+   "module": 3,
+   "text": "How do I make an agent stay on topic and politely refuse unrelated requests?"
+  },
+  {
+   "n": 69,
+   "module": 3,
+   "text": "Show me how to give an agent a persona and keep it consistent over several turns."
+  },
+  {
+   "n": 70,
+   "module": 3,
+   "text": "Exercise: build a \"recipe assistant\" that only answers cooking questions and refuses others."
+  },
+  {
+   "n": 71,
+   "module": 3,
+   "text": "Teach me how to iterate on a prompt systematically: keep test questions, change one thing, compare."
+  },
+  {
+   "n": 72,
+   "module": 3,
+   "text": "Show me how to see exactly which instructions were sent in a run by inspecting the messages."
+  },
+  {
+   "n": 73,
+   "module": 3,
+   "text": "Explain how instructions interact with output_type and tools, so I don't repeat myself."
+  },
+  {
+   "n": 74,
+   "module": 3,
+   "text": "Mini-project: a study-buddy agent with a persona, the date as a dynamic instruction, and a fixed answer format."
+  },
+  {
+   "n": 75,
+   "module": 3,
+   "text": "Module 3 review: quiz me with 10 questions on instructions and prompting."
+  },
+  {
+   "n": 76,
+   "module": 4,
+   "text": "Explain output_type and show an agent that returns a CityLocation Pydantic model instead of a string."
+  },
+  {
+   "n": 77,
+   "module": 4,
+   "text": "Show me simple output types first: int, bool, list[str], and how the agent returns them."
+  },
+  {
+   "n": 78,
+   "module": 4,
+   "text": "Explain how Pydantic AI turns my model into a JSON schema the LLM must follow, and show me the schema it sends."
+  },
+  {
+   "n": 79,
+   "module": 4,
+   "text": "What happens when the LLM returns data that fails validation? Show the automatic retry in action."
+  },
+  {
+   "n": 80,
+   "module": 4,
+   "text": "Exercise: build an agent that extracts name, age and city from a free-text sentence into a model."
+  },
+  {
+   "n": 81,
+   "module": 4,
+   "text": "Show me how Field(description=...) improves extraction quality, with a side-by-side test."
+  },
+  {
+   "n": 82,
+   "module": 4,
+   "text": "Teach me nested output models: extract an invoice with a list of line items."
+  },
+  {
+   "n": 83,
+   "module": 4,
+   "text": "Show me union output types, e.g. Box | str, so the agent can return data or ask a clarifying question."
+  },
+  {
+   "n": 84,
+   "module": 4,
+   "text": "Show me how to use a list of output types, output_type=[Success, Failure], and handle each in code."
+  },
+  {
+   "n": 85,
+   "module": 4,
+   "text": "Exercise: build a sentiment classifier that returns Literal['positive', 'negative', 'neutral'] plus a confidence score."
+  },
+  {
+   "n": 86,
+   "module": 4,
+   "text": "Explain the output modes ToolOutput, NativeOutput and PromptedOutput, and when each is the right choice."
+  },
+  {
+   "n": 87,
+   "module": 4,
+   "text": "Show me TextOutput to post-process plain text with my own function."
+  },
+  {
+   "n": 88,
+   "module": 4,
+   "text": "Teach me output functions: an output type that is a function the model calls to finish the run."
+  },
+  {
+   "n": 89,
+   "module": 4,
+   "text": "Explain @agent.output_validator and show a validator that raises ModelRetry with feedback."
+  },
+  {
+   "n": 90,
+   "module": 4,
+   "text": "Exercise: build a SQL-query generator whose output validator rejects anything that isn't a SELECT."
+  },
+  {
+   "n": 91,
+   "module": 4,
+   "text": "Show me max_retries / output retries and what happens when the model keeps failing."
+  },
+  {
+   "n": 92,
+   "module": 4,
+   "text": "Show me how to add Pydantic validators (field_validator) inside an output model and how their errors reach the LLM."
+  },
+  {
+   "n": 93,
+   "module": 4,
+   "text": "Teach me how to extract a list of many items from a long text, e.g. every person mentioned in an article."
+  },
+  {
+   "n": 94,
+   "module": 4,
+   "text": "How do I keep output models small and clear so cheaper models still fill them reliably?"
+  },
+  {
+   "n": 95,
+   "module": 4,
+   "text": "Exercise: build a job-posting parser that returns title, salary range, skills list and remote yes/no."
+  },
+  {
+   "n": 96,
+   "module": 4,
+   "text": "Show me how to save structured outputs to JSON or CSV files after the run."
+  },
+  {
+   "n": 97,
+   "module": 4,
+   "text": "Explain how to type the agent correctly, Agent[None, MyModel], so my editor knows the output type."
+  },
+  {
+   "n": 98,
+   "module": 4,
+   "text": "Show me common structured-output mistakes beginners make, and how to fix each one."
+  },
+  {
+   "n": 99,
+   "module": 4,
+   "text": "Mini-project: a receipt-text extractor that returns a validated Receipt model and totals it in Python."
+  },
+  {
+   "n": 100,
+   "module": 4,
+   "text": "Module 4 review: quiz me with 10 questions on structured output."
+  },
+  {
+   "n": 101,
+   "module": 5,
+   "text": "Explain what a tool (function calling) is, from zero, and how the model decides to call one."
+  },
+  {
+   "n": 102,
+   "module": 5,
+   "text": "Show me my first tool with @agent.tool_plain: a function that returns the current time."
+  },
+  {
+   "n": 103,
+   "module": 5,
+   "text": "Explain how Pydantic AI builds the tool's schema from my type hints and docstring, and show the schema."
+  },
+  {
+   "n": 104,
+   "module": 5,
+   "text": "Show me a tool with several typed parameters, e.g. a calculator with a, b and operation."
+  },
+  {
+   "n": 105,
+   "module": 5,
+   "text": "Exercise: give an agent a dice-rolling tool and a coin-flip tool, and see which it picks for different prompts."
+  },
+  {
+   "n": 106,
+   "module": 5,
+   "text": "Explain the difference between @agent.tool and @agent.tool_plain, and what RunContext gives a tool."
+  },
+  {
+   "n": 107,
+   "module": 5,
+   "text": "Show me how to trace which tools were called, with which arguments, by reading the messages."
+  },
+  {
+   "n": 108,
+   "module": 5,
+   "text": "Show me how to register tools with tools=[...] on the Agent instead of decorators, and the Tool class."
+  },
+  {
+   "n": 109,
+   "module": 5,
+   "text": "Show me a tool that calls a real web API with httpx, such as a free weather or currency API."
+  },
+  {
+   "n": 110,
+   "module": 5,
+   "text": "Exercise: build a unit-converter agent with three tools (length, weight, temperature)."
+  },
+  {
+   "n": 111,
+   "module": 5,
+   "text": "Teach me ModelRetry inside a tool: tell the model its arguments were wrong so it tries again."
+  },
+  {
+   "n": 112,
+   "module": 5,
+   "text": "Show me how a tool should handle and report errors, e.g. \"city not found\", without crashing the run."
+  },
+  {
+   "n": 113,
+   "module": 5,
+   "text": "Explain how tool docstrings and parameter descriptions affect when and how the model calls the tool."
+  },
+  {
+   "n": 114,
+   "module": 5,
+   "text": "Show me async tools and when to make a tool async."
+  },
+  {
+   "n": 115,
+   "module": 5,
+   "text": "Exercise: build a to-do agent with add, list and complete tools that store items in a Python list."
+  },
+  {
+   "n": 116,
+   "module": 5,
+   "text": "Teach me tool prepare functions to hide or change a tool depending on the run."
+  },
+  {
+   "n": 117,
+   "module": 5,
+   "text": "Explain toolsets: FunctionToolset and how to group and reuse tools across agents."
+  },
+  {
+   "n": 118,
+   "module": 5,
+   "text": "Show me the built-in tools and common tools, such as web search, and how to enable them."
+  },
+  {
+   "n": 119,
+   "module": 5,
+   "text": "Teach me deferred tools and human-in-the-loop approval: pause before a tool runs and ask a person."
+  },
+  {
+   "n": 120,
+   "module": 5,
+   "text": "Exercise: build a \"send email\" tool that requires approval before it runs, and simulate the approval."
+  },
+  {
+   "n": 121,
+   "module": 5,
+   "text": "Show me how tools and structured output work together in one agent."
+  },
+  {
+   "n": 122,
+   "module": 5,
+   "text": "Explain parallel tool calls and how Pydantic AI runs several tools at once."
+  },
+  {
+   "n": 123,
+   "module": 5,
+   "text": "What are the safety rules for tools: what should never be a tool, and how to limit damage?"
+  },
+  {
+   "n": 124,
+   "module": 5,
+   "text": "Mini-project: a trip-planner agent with weather, currency and time-zone tools returning a structured plan."
+  },
+  {
+   "n": 125,
+   "module": 5,
+   "text": "Module 5 review: quiz me with 10 questions on tools."
+  },
+  {
+   "n": 126,
+   "module": 6,
+   "text": "Explain dependency injection from zero, without AI, using a plain Python example."
+  },
+  {
+   "n": 127,
+   "module": 6,
+   "text": "Show me deps_type and deps= with the simplest possible example: passing a user's name as a string."
+  },
+  {
+   "n": 128,
+   "module": 6,
+   "text": "Explain RunContext and everything it holds: deps, usage, messages, retry, model."
+  },
+  {
+   "n": 129,
+   "module": 6,
+   "text": "Show me a @dataclass as a dependency holding several things, such as a user ID and an API key."
+  },
+  {
+   "n": 130,
+   "module": 6,
+   "text": "Exercise: build a greeting agent that uses the user's name and language from deps in a dynamic instruction."
+  },
+  {
+   "n": 131,
+   "module": 6,
+   "text": "Show me how to use deps inside a tool, e.g. looking up the current user's orders in a dict."
+  },
+  {
+   "n": 132,
+   "module": 6,
+   "text": "Show me an httpx.AsyncClient passed as a dependency and shared by several tools."
+  },
+  {
+   "n": 133,
+   "module": 6,
+   "text": "Teach me how to pass a database connection (SQLite) as a dependency and query it from a tool."
+  },
+  {
+   "n": 134,
+   "module": 6,
+   "text": "Explain why type-checking matters for deps, and show the editor catching a wrong deps type."
+  },
+  {
+   "n": 135,
+   "module": 6,
+   "text": "Exercise: build a bank-support agent with a fake customer database in deps and a balance tool."
+  },
+  {
+   "n": 136,
+   "module": 6,
+   "text": "Show me how to swap dependencies in tests, e.g. replace the real database with a fake one."
+  },
+  {
+   "n": 137,
+   "module": 6,
+   "text": "Teach me agent.override(deps=...) and agent.override(model=...) for testing."
+  },
+  {
+   "n": 138,
+   "module": 6,
+   "text": "Show me how to use ctx.retry and ctx.usage inside a tool to change behaviour."
+  },
+  {
+   "n": 139,
+   "module": 6,
+   "text": "How do deps help with security, e.g. a tool can only see the logged-in user's data?"
+  },
+  {
+   "n": 140,
+   "module": 6,
+   "text": "Exercise: build a notes agent where each user can only read and write their own notes through deps."
+  },
+  {
+   "n": 141,
+   "module": 6,
+   "text": "Show me how deps flow into output validators and dynamic instructions, not just tools."
+  },
+  {
+   "n": 142,
+   "module": 6,
+   "text": "Teach me how to manage resources in deps with async with, e.g. opening and closing a client cleanly."
+  },
+  {
+   "n": 143,
+   "module": 6,
+   "text": "Show me how to load configuration (settings, keys) into deps with pydantic-settings."
+  },
+  {
+   "n": 144,
+   "module": 6,
+   "text": "Explain common mistakes with deps: mutable shared state, forgetting to pass deps, wrong types."
+  },
+  {
+   "n": 145,
+   "module": 6,
+   "text": "Exercise: refactor an agent that uses global variables into one that uses deps."
+  },
+  {
+   "n": 146,
+   "module": 6,
+   "text": "Show me how to put an agent with deps behind a FastAPI endpoint, one deps object per request."
+  },
+  {
+   "n": 147,
+   "module": 6,
+   "text": "Show me how to pass the request's user from FastAPI into the agent safely."
+  },
+  {
+   "n": 148,
+   "module": 6,
+   "text": "Explain how to structure deps in a bigger app: one deps class per agent or a shared one?"
+  },
+  {
+   "n": 149,
+   "module": 6,
+   "text": "Mini-project: a library-assistant API with FastAPI, SQLite deps, and search and borrow tools."
+  },
+  {
+   "n": 150,
+   "module": 6,
+   "text": "Module 6 review: quiz me with 10 questions on dependencies and RunContext."
+  },
+  {
+   "n": 151,
+   "module": 7,
+   "text": "Explain why an agent forgets everything between two run_sync() calls, with a demo."
+  },
+  {
+   "n": 152,
+   "module": 7,
+   "text": "Show me message_history=result.new_messages() to continue a conversation for a second turn."
+  },
+  {
+   "n": 153,
+   "module": 7,
+   "text": "Explain the message types: ModelRequest, ModelResponse and parts like UserPromptPart, TextPart, ToolCallPart."
+  },
+  {
+   "n": 154,
+   "module": 7,
+   "text": "Show me the difference between all_messages() and new_messages() and when to use each."
+  },
+  {
+   "n": 155,
+   "module": 7,
+   "text": "Exercise: build a terminal chat loop that keeps the conversation going until I type \"quit\"."
+  },
+  {
+   "n": 156,
+   "module": 7,
+   "text": "Show me how to serialise message history to JSON with ModelMessagesTypeAdapter and load it back."
+  },
+  {
+   "n": 157,
+   "module": 7,
+   "text": "Teach me how to store conversations in SQLite so a chat survives a restart."
+  },
+  {
+   "n": 158,
+   "module": 7,
+   "text": "Show me how to keep separate histories for several users or sessions."
+  },
+  {
+   "n": 159,
+   "module": 7,
+   "text": "Explain context windows and why long histories become slow and expensive."
+  },
+  {
+   "n": 160,
+   "module": 7,
+   "text": "Exercise: add a \"/history\" command to my chat loop that prints the conversation so far."
+  },
+  {
+   "n": 161,
+   "module": 7,
+   "text": "Teach me history_processors to trim history, e.g. keep only the last 10 messages."
+  },
+  {
+   "n": 162,
+   "module": 7,
+   "text": "Show me a history processor that summarises old messages with a cheaper model."
+  },
+  {
+   "n": 163,
+   "module": 7,
+   "text": "What must I be careful about when trimming history, such as splitting a tool call from its result?"
+  },
+  {
+   "n": 164,
+   "module": 7,
+   "text": "Show me how to pass history from one agent to a different agent."
+  },
+  {
+   "n": 165,
+   "module": 7,
+   "text": "Exercise: build a chat that switches between a cheap and a strong model mid-conversation, keeping history."
+  },
+  {
+   "n": 166,
+   "module": 7,
+   "text": "Show me how to filter sensitive data out of history before storing it."
+  },
+  {
+   "n": 167,
+   "module": 7,
+   "text": "Teach me how to give an agent long-term memory with a \"remember\" tool and a \"recall\" tool."
+  },
+  {
+   "n": 168,
+   "module": 7,
+   "text": "Explain the difference between chat history and long-term memory, and when to use each."
+  },
+  {
+   "n": 169,
+   "module": 7,
+   "text": "Show me how to send images or documents to an agent as part of a message (ImageUrl, BinaryContent)."
+  },
+  {
+   "n": 170,
+   "module": 7,
+   "text": "Exercise: build an agent that describes an image file and answers follow-up questions about it."
+  },
+  {
+   "n": 171,
+   "module": 7,
+   "text": "Show me how to build a chat web UI quickly for my agent (e.g. the built-in web chat or a simple FastAPI page)."
+  },
+  {
+   "n": 172,
+   "module": 7,
+   "text": "Explain how message history works with streaming, which comes in the next module."
+  },
+  {
+   "n": 173,
+   "module": 7,
+   "text": "Show me how to count tokens across a whole conversation and warn when it gets too long."
+  },
+  {
+   "n": 174,
+   "module": 7,
+   "text": "Mini-project: a persistent personal-assistant chat with SQLite history, trimming, and a memory tool."
+  },
+  {
+   "n": 175,
+   "module": 7,
+   "text": "Module 7 review: quiz me with 10 questions on conversations and history."
+  },
+  {
+   "n": 176,
+   "module": 8,
+   "text": "Rewrite my first agent with await agent.run() inside asyncio.run() and explain why async matters for web apps."
+  },
+  {
+   "n": 177,
+   "module": 8,
+   "text": "Show me how to run several agent calls at once with asyncio.gather() and compare the time with running them one by one."
+  },
+  {
+   "n": 178,
+   "module": 8,
+   "text": "Teach me text streaming with agent.run_stream() and stream_text() so words appear as they arrive."
+  },
+  {
+   "n": 179,
+   "module": 8,
+   "text": "Explain stream_text(delta=True) vs full text, and when to use each."
+  },
+  {
+   "n": 180,
+   "module": 8,
+   "text": "Exercise: build a terminal chat that streams every answer word by word."
+  },
+  {
+   "n": 181,
+   "module": 8,
+   "text": "Show me how to stream structured output with stream_output() and partial validation."
+  },
+  {
+   "n": 182,
+   "module": 8,
+   "text": "Teach me run_stream_events() / event stream handlers to see tool calls and results live."
+  },
+  {
+   "n": 183,
+   "module": 8,
+   "text": "Show me agent.iter() to step through each node of a run and inspect it."
+  },
+  {
+   "n": 184,
+   "module": 8,
+   "text": "Show me how to stream an agent's answer to a browser from FastAPI with server-sent events."
+  },
+  {
+   "n": 185,
+   "module": 8,
+   "text": "Exercise: add live \"calling tool X...\" status messages to a streaming chat."
+  },
+  {
+   "n": 186,
+   "module": 8,
+   "text": "Explain the full retry story: output validation retries, ModelRetry from tools, and retries= on the agent."
+  },
+  {
+   "n": 187,
+   "module": 8,
+   "text": "Show me how to set different retry limits for the agent, a single tool and the output."
+  },
+  {
+   "n": 188,
+   "module": 8,
+   "text": "Show me what UnexpectedModelBehavior looks like when retries run out, and how to recover."
+  },
+  {
+   "n": 189,
+   "module": 8,
+   "text": "Teach me how to retry on network or rate-limit errors (HTTP 429, timeouts) with backoff."
+  },
+  {
+   "n": 190,
+   "module": 8,
+   "text": "Exercise: simulate a flaky tool that fails twice then succeeds, and watch the retries in the messages."
+  },
+  {
+   "n": 191,
+   "module": 8,
+   "text": "Show me how to set timeouts on model requests and on tools."
+  },
+  {
+   "n": 192,
+   "module": 8,
+   "text": "Explain how to cancel a run or stop a stream early, and what happens to usage."
+  },
+  {
+   "n": 193,
+   "module": 8,
+   "text": "Teach me how to validate tool arguments with Pydantic models as parameters."
+  },
+  {
+   "n": 194,
+   "module": 8,
+   "text": "Show me how to give the model a helpful error message so it fixes its own mistake on retry."
+  },
+  {
+   "n": 195,
+   "module": 8,
+   "text": "Exercise: build an agent that must return a valid ISO date range, with validators and good retry messages."
+  },
+  {
+   "n": 196,
+   "module": 8,
+   "text": "Explain cost control: caching, cheaper models for easy steps, and usage limits combined."
+  },
+  {
+   "n": 197,
+   "module": 8,
+   "text": "Show me how to log every run's tokens and duration to a CSV file for later review."
+  },
+  {
+   "n": 198,
+   "module": 8,
+   "text": "Explain sync vs async pitfalls: calling run_sync() inside an event loop, blocking tools, and how to fix them."
+  },
+  {
+   "n": 199,
+   "module": 8,
+   "text": "Mini-project: a streaming FastAPI chat endpoint with tools, retries, timeouts and usage logging."
+  },
+  {
+   "n": 200,
+   "module": 8,
+   "text": "Module 8 review: quiz me with 10 questions on async, streaming and retries."
+  },
+  {
+   "n": 201,
+   "module": 9,
+   "text": "Explain why testing LLM apps is hard and the three layers: unit tests, evals, and monitoring."
+  },
+  {
+   "n": 202,
+   "module": 9,
+   "text": "Set up pytest for my agent project and write my first test with TestModel. (no API key)"
+  },
+  {
+   "n": 203,
+   "module": 9,
+   "text": "Show me how TestModel calls every tool and fills the output type with fake data, and how to control what it returns. (no API key)"
+  },
+  {
+   "n": 204,
+   "module": 9,
+   "text": "Teach me FunctionModel to script exactly what the fake model says and which tools it calls. (no API key)"
+  },
+  {
+   "n": 205,
+   "module": 9,
+   "text": "Exercise: write three tests for my to-do agent from prompt 115 using TestModel and FunctionModel. (no API key)"
+  },
+  {
+   "n": 206,
+   "module": 9,
+   "text": "Show me agent.override(model=TestModel()) inside a pytest fixture so app code stays unchanged. (no API key)"
+  },
+  {
+   "n": 207,
+   "module": 9,
+   "text": "Show me capture_run_messages() to assert which messages and tool calls happened. (no API key)"
+  },
+  {
+   "n": 208,
+   "module": 9,
+   "text": "Explain ALLOW_MODEL_REQUESTS = False and why it stops tests from accidentally calling a paid API."
+  },
+  {
+   "n": 209,
+   "module": 9,
+   "text": "Teach me how to test tools as plain functions, separately from the agent. (no API key)"
+  },
+  {
+   "n": 210,
+   "module": 9,
+   "text": "Exercise: test that my bank agent's tool never returns another customer's data. (no API key)"
+  },
+  {
+   "n": 211,
+   "module": 9,
+   "text": "Explain evals and introduce pydantic_evals: Case, Dataset and evaluators."
+  },
+  {
+   "n": 212,
+   "module": 9,
+   "text": "Show me how to write a small eval dataset of 10 cases for my sentiment classifier."
+  },
+  {
+   "n": 213,
+   "module": 9,
+   "text": "Teach me built-in evaluators like EqualsExpected, IsInstance and MaxDuration."
+  },
+  {
+   "n": 214,
+   "module": 9,
+   "text": "Show me LLMJudge to score free-text answers with a rubric."
+  },
+  {
+   "n": 215,
+   "module": 9,
+   "text": "Exercise: write a custom evaluator that checks an answer stays under 50 words."
+  },
+  {
+   "n": 216,
+   "module": 9,
+   "text": "Show me how to read an eval report and compare two prompt versions or two models."
+  },
+  {
+   "n": 217,
+   "module": 9,
+   "text": "Teach me how to save eval datasets to YAML or JSON and grow them from real failures."
+  },
+  {
+   "n": 218,
+   "module": 9,
+   "text": "Explain observability: traces, spans and logs, from zero."
+  },
+  {
+   "n": 219,
+   "module": 9,
+   "text": "Show me how to instrument an agent with Pydantic Logfire in a few lines and what I see in the dashboard."
+  },
+  {
+   "n": 220,
+   "module": 9,
+   "text": "Show me how to send traces to another OpenTelemetry backend instead of Logfire."
+  },
+  {
+   "n": 221,
+   "module": 9,
+   "text": "Teach me how to debug a slow or wrong run from its trace: which tool, which retry, how many tokens."
+  },
+  {
+   "n": 222,
+   "module": 9,
+   "text": "Show me how to avoid logging secrets and personal data in traces."
+  },
+  {
+   "n": 223,
+   "module": 9,
+   "text": "Explain a sensible testing routine before every change: unit tests, then evals, then a quick manual check."
+  },
+  {
+   "n": 224,
+   "module": 9,
+   "text": "Mini-project: add tests, a 15-case eval and Logfire tracing to my trip-planner agent from prompt 124."
+  },
+  {
+   "n": 225,
+   "module": 9,
+   "text": "Module 9 review: quiz me with 10 questions on testing, evals and observability."
+  },
+  {
+   "n": 226,
+   "module": 10,
+   "text": "Explain the multi-agent patterns in Pydantic AI: agent delegation, programmatic hand-off, and graphs. When is one agent enough?"
+  },
+  {
+   "n": 227,
+   "module": 10,
+   "text": "Show me agent delegation: a tool on agent A that calls agent B, passing usage=ctx.usage."
+  },
+  {
+   "n": 228,
+   "module": 10,
+   "text": "Show me programmatic hand-off: my code runs agent A, then decides whether to run agent B."
+  },
+  {
+   "n": 229,
+   "module": 10,
+   "text": "Teach me how to share deps and track total usage across several agents."
+  },
+  {
+   "n": 230,
+   "module": 10,
+   "text": "Exercise: build a router agent that sends questions to a \"math\" agent or a \"writing\" agent."
+  },
+  {
+   "n": 231,
+   "module": 10,
+   "text": "Explain pydantic_graph from zero: nodes, edges, state, and when a graph beats plain code."
+  },
+  {
+   "n": 232,
+   "module": 10,
+   "text": "Show me a small graph with three nodes, such as draft → review → revise, looping until approved."
+  },
+  {
+   "n": 233,
+   "module": 10,
+   "text": "Teach me graph state persistence so a long workflow can pause and resume."
+  },
+  {
+   "n": 234,
+   "module": 10,
+   "text": "Explain MCP (Model Context Protocol) from zero and why it matters for agents."
+  },
+  {
+   "n": 235,
+   "module": 10,
+   "text": "Show me how to connect an agent to an existing MCP server as a toolset (stdio and HTTP)."
+  },
+  {
+   "n": 236,
+   "module": 10,
+   "text": "Exercise: connect my agent to a filesystem or fetch MCP server and ask it to use the tools."
+  },
+  {
+   "n": 237,
+   "module": 10,
+   "text": "Show me how to build my own small MCP server in Python and use it from a Pydantic AI agent."
+  },
+  {
+   "n": 238,
+   "module": 10,
+   "text": "Teach me retrieval-augmented generation (RAG): embeddings, a vector store and a search tool, from zero."
+  },
+  {
+   "n": 239,
+   "module": 10,
+   "text": "Show me a minimal RAG agent over a folder of Markdown files with a search_docs tool."
+  },
+  {
+   "n": 240,
+   "module": 10,
+   "text": "Exercise: add source citations to my RAG agent's structured output."
+  },
+  {
+   "n": 241,
+   "module": 10,
+   "text": "Teach me durable execution for long-running agents (e.g. the Temporal or DBOS integrations) at a high level."
+  },
+  {
+   "n": 242,
+   "module": 10,
+   "text": "Explain the agent-to-agent (A2A) protocol and how to expose an agent with to_a2a()."
+  },
+  {
+   "n": 243,
+   "module": 10,
+   "text": "Show me how to deploy an agent API with Docker, environment variables and a health check."
+  },
+  {
+   "n": 244,
+   "module": 10,
+   "text": "Production checklist: security, cost limits, timeouts, logging, tests and evals. Review my last project against it."
+  },
+  {
+   "n": 245,
+   "module": 10,
+   "text": "Capstone 1: a customer-support agent with RAG over FAQs, an order-lookup tool, human approval for refunds, and evals."
+  },
+  {
+   "n": 246,
+   "module": 10,
+   "text": "Capstone 2: a research assistant with a planner agent, a search agent and a writer agent that returns a structured report."
+  },
+  {
+   "n": 247,
+   "module": 10,
+   "text": "Capstone 3: a personal finance helper that reads a CSV of transactions, categorises them and answers questions, with tests."
+  },
+  {
+   "n": 248,
+   "module": 10,
+   "text": "Review my capstone code like a senior engineer: structure, typing, error handling, and what to improve."
+  },
+  {
+   "n": 249,
+   "module": 10,
+   "text": "What should I learn next after Pydantic AI, and which parts of the official docs and examples should I read?"
+  },
+  {
+   "n": 250,
+   "module": 10,
+   "text": "Final review: give me a 20-question exam covering all ten modules, then grade my answers."
+  }
+ ]
+}

@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Prompt 65 Infographic</title>
+<link rel="stylesheet" href="../prompt.css">
+<script>
+// Scale the body so it fills the 16:9 canvas without overflowing (widening it as it shrinks).
+addEventListener('load', () => {
+  const main = document.querySelector('.main'), fit = document.querySelector('.fit');
+  const W = 1488, avail = main.clientHeight - 24;
+  let s = 1;
+  for (let i = 0; i < 8; i++) {
+    fit.style.width = (W / s) + 'px';
+    const next = Math.max(0.55, Math.min(1.18, avail / fit.offsetHeight));
+    if (Math.abs(next - s) < 0.003) break;
+    s = next;
+  }
+  fit.style.width = (W / s) + 'px';
+  while (fit.offsetHeight * s > avail && s > 0.55) { s -= 0.01; fit.style.width = (W / s) + 'px'; }
+  fit.style.transform = `scale(${s})`;
+  document.body.dataset.s = s.toFixed(3);
+  document.body.dataset.over = fit.offsetHeight * s > avail + 2 ? '1' : '0';
+});
+</script>
+</head><body><div class="page">
+<header class="hero">
+  <div>
+    <div class="kicker">Learn Pydantic AI in 250 Prompts · Module 3 · <b>Prompt 65</b></div>
+    <h1>Exercise: compare 3 support prompts</h1>
+    <div class="hook">Write three instruction variants for a support agent, run each on the <b>same five questions</b>, and pick a winner.</div>
+    <div class="badges"><span class="badge kind">Exercise</span><span class="badge">Module 3 · Instructions and system prompts</span></div>
+  </div>
+  <div class="ask"><div class="k"><span class="who">💬</span>Prompt #65 · send this to Claude</div>
+    <p>Exercise: write three instruction variants for a customer-support agent and compare outputs on the same five questions.</p></div>
+</header>
+<div class="main"><div class="fit"><div class="cols two"><div class="col"><div class="blk"><div class="label"><div class="num">1</div><h2>Your plan</h2></div><div class="steps n5"><div class="step"><div class="sn">1</div><h3>3 variants</h3><p>e.g. short, warm, policy-based.</p></div><div class="step"><div class="sn">2</div><h3>5 questions</h3><p>Easy, angry, off-topic, tricky, refund.</p></div><div class="step"><div class="sn">3</div><h3>Run the grid</h3><p>3 × 5 = 15 runs with a cheap model.</p></div><div class="step"><div class="sn">4</div><h3>Score</h3><p>Correct? Polite? Short? Note it in a table.</p></div><div class="step"><div class="sn">5</div><h3>Pick + refine</h3><p>Keep the winner and fix its weak spot.</p></div></div></div><div class="takeaways"><h3>Key takeaways</h3><div class="tk">Fixed questions make prompts comparable.</div><div class="tk">Include hard cases: angry and off-topic.</div><div class="tk">Use a small model to keep the test cheap.</div><div class="tk">Score with the same criteria every time.</div></div></div><div class="col"><div class="blk"><div class="label"><div class="num">2</div><h2>Starter: compare_support.py</h2></div><div class="col" style="gap:12px"><pre class="code"><span class="kw">from</span> pydantic_ai <span class="kw">import</span> <span class="ty">Agent</span>
+
+VARIANTS = {
+    <span class="st">&quot;short&quot;</span>:  <span class="st">&quot;You are ShopCo support. Be brief.&quot;</span>,
+    <span class="st">&quot;warm&quot;</span>:   <span class="st">&quot;You are ShopCo support. Be warm; apologise once.&quot;</span>,
+    <span class="st">&quot;policy&quot;</span>: <span class="st">&quot;You are ShopCo support. Refunds within 30 days only.&quot;</span>,
+}
+QUESTIONS = [<span class="st">&quot;Where is my order?&quot;</span>, <span class="st">&quot;Can I get a refund?&quot;</span>,
+             <span class="st">&quot;Do you ship to Spain?&quot;</span>, <span class="st">&quot;Your app crashed AGAIN!&quot;</span>,
+             <span class="st">&quot;Tell me a joke&quot;</span>]
+
+<span class="kw">for</span> name, text <span class="kw">in</span> VARIANTS.items():
+    agent = <span class="ty">Agent</span>(<span class="st">&quot;anthropic:claude-haiku-5-5&quot;</span>, instructions=text)
+    <span class="kw">for</span> q <span class="kw">in</span> QUESTIONS:
+        print(<span class="st">f&quot;[{name}] {q}\n  {agent.run_sync(q).output}&quot;</span>)</pre></div></div></div></div></div></div>
+<div class="foot"><span class="try"><b>Try it:</b> add a 4th variant that mixes the best rules of the other three.</span><span class="brand">Pydantic AI · The 250-Prompt Method</span></div>
+</div></body></html>

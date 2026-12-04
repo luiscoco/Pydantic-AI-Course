@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Prompt 121 Infographic</title>
+<link rel="stylesheet" href="../prompt.css">
+<script>
+// Scale the body so it fills the 16:9 canvas without overflowing (widening it as it shrinks).
+addEventListener('load', () => {
+  const main = document.querySelector('.main'), fit = document.querySelector('.fit');
+  const W = 1488, avail = main.clientHeight - 24;
+  let s = 1;
+  for (let i = 0; i < 8; i++) {
+    fit.style.width = (W / s) + 'px';
+    const next = Math.max(0.55, Math.min(1.18, avail / fit.offsetHeight));
+    if (Math.abs(next - s) < 0.003) break;
+    s = next;
+  }
+  fit.style.width = (W / s) + 'px';
+  while (fit.offsetHeight * s > avail && s > 0.55) { s -= 0.01; fit.style.width = (W / s) + 'px'; }
+  fit.style.transform = `scale(${s})`;
+  document.body.dataset.s = s.toFixed(3);
+  document.body.dataset.over = fit.offsetHeight * s > avail + 2 ? '1' : '0';
+});
+</script>
+</head><body><div class="page">
+<header class="hero">
+  <div>
+    <div class="kicker">Learn Pydantic AI in 250 Prompts · Module 5 · <b>Prompt 121</b></div>
+    <h1>Tools + structured output together</h1>
+    <div class="hook">Tools <b>gather</b> the data, <code class="i">output_type</code> <b>shapes</b> the final answer. The model calls tools as needed, then must return a valid Pydantic object.</div>
+    <div class="badges"><span class="badge kind">Concept</span><span class="badge">Module 5 · Tools</span></div>
+  </div>
+  <div class="ask"><div class="k"><span class="who">💬</span>Prompt #121 · send this to Claude</div>
+    <p>Show me how tools and structured output work together in one agent.</p></div>
+</header>
+<div class="main"><div class="fit"><div class="cols two"><div class="col"><div class="blk"><div class="label"><div class="num">1</div><h2>Inside one run</h2></div><div class="flow"><div class="fbox c-slate"><div class="k">Prompt</div><div class="v">&quot;Pack for Lisbon&quot;</div><p>a question</p></div><div class="sep">→</div><div class="fbox c-blue"><div class="k">Tool calls</div><div class="v">weather(&quot;Lisbon&quot;)</div><p>fetch real data</p></div><div class="sep">→</div><div class="fbox c-purple"><div class="k">Output tool</div><div class="v">final_result</div><p>model fills your model&#x27;s fields</p></div><div class="sep">→</div><div class="fbox c-teal"><div class="k">Validated</div><div class="v">PackingList</div><p>typed object in <code class="i">result.output</code></p></div></div></div><div class="takeaways"><h3>Key takeaways</h3><div class="tk">Tools and <code class="i">output_type</code> work in the same run.</div><div class="tk">The final answer is validated like any output.</div><div class="tk">Tool data flows into the typed fields.</div><div class="tk"><code class="i">result.output</code> is a <code class="i">PackingList</code>, not text.</div></div></div><div class="col"><div class="blk"><div class="label"><div class="num">2</div><h2>packing.py</h2></div><div class="col" style="gap:12px"><pre class="code"><span class="kw">from</span> pydantic <span class="kw">import</span> <span class="ty">BaseModel</span>
+<span class="kw">from</span> pydantic_ai <span class="kw">import</span> <span class="ty">Agent</span>
+<span class="kw">class</span> <span class="ty">PackingList</span>(<span class="ty">BaseModel</span>):
+    city: <span class="ty">str</span>
+    temp_c: <span class="ty">float</span>
+    items: <span class="ty">list</span>[<span class="ty">str</span>]
+
+agent = <span class="ty">Agent</span>(<span class="st">&quot;anthropic:claude-sonnet-5-5&quot;</span>,
+              output_type=<span class="ty">PackingList</span>)
+
+<span class="fn">@agent.tool_plain</span>
+<span class="kw">def</span> weather(city: <span class="ty">str</span>) -&gt; <span class="ty">dict</span>:
+    <span class="st">&quot;&quot;&quot;Forecast for a city.&quot;&quot;&quot;</span>
+    <span class="kw">return</span> {<span class="st">&quot;temp_c&quot;</span>: 21.0, <span class="st">&quot;rain&quot;</span>: <span class="kw">True</span>}
+
+print(agent.run_sync(<span class="st">&quot;Pack for Lisbon&quot;</span>).output)</pre><pre class="out"><span class="p">&gt;</span> python packing.py
+city=&#x27;Lisbon&#x27; temp_c=21.0
+items=[&#x27;umbrella&#x27;, &#x27;light jacket&#x27;,
+&#x27;sunglasses&#x27;, &#x27;walking shoes&#x27;]</pre></div></div></div></div></div></div>
+<div class="foot"><span class="try"><b>Try it:</b> add <code class="i">bring_umbrella: bool</code> to the model and check it matches <code class="i">rain</code>.</span><span class="brand">Pydantic AI · The 250-Prompt Method</span></div>
+</div></body></html>

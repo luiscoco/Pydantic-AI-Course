@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Prompt 19 Infographic</title>
+<link rel="stylesheet" href="../prompt.css">
+<script>
+// Scale the body so it fills the 16:9 canvas without overflowing (widening it as it shrinks).
+addEventListener('load', () => {
+  const main = document.querySelector('.main'), fit = document.querySelector('.fit');
+  const W = 1488, avail = main.clientHeight - 24;
+  let s = 1;
+  for (let i = 0; i < 8; i++) {
+    fit.style.width = (W / s) + 'px';
+    const next = Math.max(0.55, Math.min(1.18, avail / fit.offsetHeight));
+    if (Math.abs(next - s) < 0.003) break;
+    s = next;
+  }
+  fit.style.width = (W / s) + 'px';
+  while (fit.offsetHeight * s > avail && s > 0.55) { s -= 0.01; fit.style.width = (W / s) + 'px'; }
+  fit.style.transform = `scale(${s})`;
+  document.body.dataset.s = s.toFixed(3);
+  document.body.dataset.over = fit.offsetHeight * s > avail + 2 ? '1' : '0';
+});
+</script>
+</head><body><div class="page">
+<header class="hero">
+  <div>
+    <div class="kicker">Learn Pydantic AI in 250 Prompts · Module 1 · <b>Prompt 19</b></div>
+    <h1>JSON Schema: the shape an LLM sees</h1>
+    <div class="hook">An LLM can&#x27;t read your Python class. <code class="i">model_json_schema()</code> describes it in <b>JSON Schema</b>, a standard every major model understands. Pydantic AI sends it for you.</div>
+    <div class="badges"><span class="badge kind">Concept</span><span class="badge">Module 1 · Python and Pydantic foundations</span></div>
+  </div>
+  <div class="ask"><div class="k"><span class="who">💬</span>Prompt #19 · send this to Claude</div>
+    <p>Show me model_json_schema() and explain why JSON Schema is how an LLM learns the shape of my data.</p></div>
+</header>
+<div class="main"><div class="fit"><div class="cols two"><div class="col"><div class="blk"><div class="label"><div class="num">1</div><h2>From class to validated answer</h2></div><div class="flow"><div class="fbox c-slate"><div class="k">Your class</div><div class="v">class Trip(BaseModel)</div><p>types + descriptions</p></div><div class="sep">→</div><div class="fbox c-blue"><div class="k">Schema</div><div class="v">model_json_schema()</div><p>a JSON description</p></div><div class="sep">→</div><div class="fbox c-purple"><div class="k">LLM</div><div class="v">reads the schema</div><p>writes matching JSON</p></div><div class="sep">→</div><div class="fbox c-teal"><div class="k">Pydantic</div><div class="v">model_validate_json</div><p>checks the JSON</p></div><div class="sep">→</div><div class="fbox c-green"><div class="k">You</div><div class="v">Trip object</div><p>typed and safe</p></div></div></div><div class="takeaways"><h3>Key takeaways</h3><div class="tk">Types become <code class="i">&quot;type&quot;: &quot;string&quot;</code>, <code class="i">&quot;integer&quot;</code>…</div><div class="tk">Descriptions and limits go into the schema.</div><div class="tk">No default → listed in <code class="i">required</code>.</div><div class="tk">Better schema → better LLM answers.</div></div></div><div class="col"><div class="blk"><div class="label"><div class="num">2</div><h2>schema.py</h2></div><div class="col" style="gap:12px"><pre class="code"><span class="kw">from</span> pydantic <span class="kw">import</span> <span class="ty">BaseModel</span>, <span class="ty">Field</span>
+
+<span class="kw">class</span> <span class="ty">Trip</span>(<span class="ty">BaseModel</span>):
+    city: <span class="ty">str</span> = <span class="ty">Field</span>(description=<span class="st">&quot;City to visit&quot;</span>)
+    days: <span class="ty">int</span> = <span class="ty">Field</span>(gt=0, description=<span class="st">&quot;Length in days&quot;</span>)
+
+schema = <span class="ty">Trip</span>.model_json_schema()
+<span class="kw">for</span> name, prop <span class="kw">in</span> schema[<span class="st">&quot;properties&quot;</span>].items():
+    print(name, prop[<span class="st">&quot;type&quot;</span>], <span class="st">&quot;|&quot;</span>, prop[<span class="st">&quot;description&quot;</span>])
+print(<span class="st">&quot;required:&quot;</span>, schema[<span class="st">&quot;required&quot;</span>])</pre><pre class="out"><span class="p">&gt;</span> python schema.py
+city string | City to visit
+days integer | Length in days
+required: [&#x27;city&#x27;, &#x27;days&#x27;]</pre></div></div></div></div></div></div>
+<div class="foot"><span class="try"><b>Try it:</b> print the full schema of your nested Menu model with <code class="i">json.dumps(..., indent=2)</code>.</span><span class="brand">Pydantic AI · The 250-Prompt Method</span></div>
+</div></body></html>

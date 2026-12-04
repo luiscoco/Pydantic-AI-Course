@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Prompt 143 Infographic</title>
+<link rel="stylesheet" href="../prompt.css">
+<script>
+// Scale the body so it fills the 16:9 canvas without overflowing (widening it as it shrinks).
+addEventListener('load', () => {
+  const main = document.querySelector('.main'), fit = document.querySelector('.fit');
+  const W = 1488, avail = main.clientHeight - 24;
+  let s = 1;
+  for (let i = 0; i < 8; i++) {
+    fit.style.width = (W / s) + 'px';
+    const next = Math.max(0.55, Math.min(1.18, avail / fit.offsetHeight));
+    if (Math.abs(next - s) < 0.003) break;
+    s = next;
+  }
+  fit.style.width = (W / s) + 'px';
+  while (fit.offsetHeight * s > avail && s > 0.55) { s -= 0.01; fit.style.width = (W / s) + 'px'; }
+  fit.style.transform = `scale(${s})`;
+  document.body.dataset.s = s.toFixed(3);
+  document.body.dataset.over = fit.offsetHeight * s > avail + 2 ? '1' : '0';
+});
+</script>
+</head><body><div class="page">
+<header class="hero">
+  <div>
+    <div class="kicker">Learn Pydantic AI in 250 Prompts · Module 6 · <b>Prompt 143</b></div>
+    <h1>Load settings into deps</h1>
+    <div class="hook">Read keys and settings from the environment or a <code class="i">.env</code> file with <b>pydantic-settings</b>. Missing or wrong values fail <b>at startup</b>, not mid-conversation.</div>
+    <div class="badges"><span class="badge kind">Concept</span><span class="badge">Module 6 · Dependencies and RunContext</span></div>
+  </div>
+  <div class="ask"><div class="k"><span class="who">💬</span>Prompt #143 · send this to Claude</div>
+    <p>Show me how to load configuration (settings, keys) into deps with pydantic-settings.</p></div>
+</header>
+<div class="main"><div class="fit"><div class="cols two"><div class="col"><div class="blk"><div class="label"><div class="num">1</div><h2>From .env to your tools</h2></div><div class="flow"><div class="fbox c-slate"><div class="k">.env / env vars</div><div class="v">WEATHER_API_KEY=…</div><p>kept out of your code</p></div><div class="sep">→</div><div class="fbox c-blue"><div class="k">Settings()</div><div class="v">validated</div><p>types checked, defaults filled</p></div><div class="sep">→</div><div class="fbox c-purple"><div class="k">Deps</div><div class="v">Deps(settings=…)</div><p>built once at startup</p></div><div class="sep">→</div><div class="fbox c-teal"><div class="k">Tools</div><div class="v">ctx.deps.settings</div><p>read the key when needed</p></div></div></div><div class="takeaways"><h3>Key takeaways</h3><div class="tk"><code class="i">BaseSettings</code> reads env vars by field name.</div><div class="tk"><code class="i">env_file=&quot;.env&quot;</code> loads a local file too.</div><div class="tk">Fail fast: validate config before any run.</div><div class="tk">Never commit <code class="i">.env</code> to git.</div></div></div><div class="col"><div class="blk"><div class="label"><div class="num">2</div><h2>settings.py (pip install pydantic-settings)</h2></div><div class="col" style="gap:12px"><pre class="code"><span class="kw">from</span> dataclasses <span class="kw">import</span> dataclass
+<span class="kw">from</span> pydantic_settings <span class="kw">import</span> <span class="ty">BaseSettings</span>, <span class="ty">SettingsConfigDict</span>
+
+<span class="kw">class</span> <span class="ty">Settings</span>(<span class="ty">BaseSettings</span>):
+    model_config = <span class="ty">SettingsConfigDict</span>(env_file=<span class="st">&quot;.env&quot;</span>)
+    weather_api_key: <span class="ty">str</span>              <span class="cm"># required</span>
+    db_path: <span class="ty">str</span> = <span class="st">&quot;app.db&quot;</span>           <span class="cm"># optional</span>
+
+<span class="fn">@dataclass</span>
+<span class="kw">class</span> <span class="ty">Deps</span>:
+    settings: <span class="ty">Settings</span>
+
+deps = <span class="ty">Deps</span>(settings=<span class="ty">Settings</span>())   <span class="cm"># fails here if no key</span></pre><pre class="out"><span class="p">&gt;</span> python settings.py   # no key set
+1 validation error for Settings
+weather_api_key
+  Field required [type=missing,
+  input_value={}, input_type=dict]</pre></div></div></div></div></div></div>
+<div class="foot"><span class="try"><b>Try it:</b> set <code class="i">WEATHER_API_KEY</code> in <code class="i">.env</code> and print <code class="i">Settings()</code>.</span><span class="brand">Pydantic AI · The 250-Prompt Method</span></div>
+</div></body></html>

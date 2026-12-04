@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Prompt 166 Infographic</title>
+<link rel="stylesheet" href="../prompt.css">
+<script>
+// Scale the body so it fills the 16:9 canvas without overflowing (widening it as it shrinks).
+addEventListener('load', () => {
+  const main = document.querySelector('.main'), fit = document.querySelector('.fit');
+  const W = 1488, avail = main.clientHeight - 24;
+  let s = 1;
+  for (let i = 0; i < 8; i++) {
+    fit.style.width = (W / s) + 'px';
+    const next = Math.max(0.55, Math.min(1.18, avail / fit.offsetHeight));
+    if (Math.abs(next - s) < 0.003) break;
+    s = next;
+  }
+  fit.style.width = (W / s) + 'px';
+  while (fit.offsetHeight * s > avail && s > 0.55) { s -= 0.01; fit.style.width = (W / s) + 'px'; }
+  fit.style.transform = `scale(${s})`;
+  document.body.dataset.s = s.toFixed(3);
+  document.body.dataset.over = fit.offsetHeight * s > avail + 2 ? '1' : '0';
+});
+</script>
+</head><body><div class="page">
+<header class="hero">
+  <div>
+    <div class="kicker">Learn Pydantic AI in 250 Prompts · Module 7 · <b>Prompt 166</b></div>
+    <h1>Redact sensitive data before storing</h1>
+    <div class="hook">Copy the messages, replace secrets like <b>emails</b> with a placeholder, and save the clean copy. Use <code class="i">dataclasses.replace</code>: never edit messages in place.</div>
+    <div class="badges"><span class="badge kind">Concept</span><span class="badge">Module 7 · Conversations and message history</span></div>
+  </div>
+  <div class="ask"><div class="k"><span class="who">💬</span>Prompt #166 · send this to Claude</div>
+    <p>Show me how to filter sensitive data out of history before storing it.</p></div>
+</header>
+<div class="main"><div class="fit"><div class="cols two"><div class="col"><div class="blk"><div class="label"><div class="num">1</div><h2>Clean before you save</h2></div><div class="flow"><div class="fbox c-slate"><div class="k">Run</div><div class="v">all_messages()</div><p>contains ana@mail.com</p></div><div class="sep">→</div><div class="fbox c-blue"><div class="k">Redact</div><div class="v">redact(msgs)</div><p>regex → [EMAIL]</p></div><div class="sep">→</div><div class="fbox c-purple"><div class="k">Save</div><div class="v">save(id, clean)</div><p>DB never sees the secret</p></div></div></div><div class="takeaways"><h3>Key takeaways</h3><div class="tk">Build new messages with <code class="i">dataclasses.replace</code>.</div><div class="tk">Redact user prompts <b>and</b> model replies.</div><div class="tk">Regex for emails, phones, card numbers…</div><div class="tk">Storage and provider are two separate leaks.</div></div></div><div class="col"><div class="blk"><div class="label"><div class="num">2</div><h2>redact.py</h2></div><div class="col" style="gap:12px"><pre class="code"><span class="kw">import</span> re
+<span class="kw">from</span> dataclasses <span class="kw">import</span> replace
+<span class="kw">from</span> pydantic_ai.messages <span class="kw">import</span> <span class="ty">ModelRequest</span>, <span class="ty">UserPromptPart</span>
+
+EMAIL = re.compile(<span class="st">r&quot;[\w.+-]+@[\w-]+\.[\w.]+&quot;</span>)
+
+<span class="kw">def</span> clean(p):
+    <span class="kw">if</span> isinstance(p, <span class="ty">UserPromptPart</span>) <span class="kw">and</span> isinstance(p.content, <span class="ty">str</span>):
+        <span class="kw">return</span> replace(p, content=EMAIL.sub(<span class="st">&quot;[EMAIL]&quot;</span>, p.content))
+    <span class="kw">return</span> p
+
+<span class="kw">def</span> redact(messages):
+    <span class="kw">return</span> [replace(m, parts=[clean(p) <span class="kw">for</span> p <span class="kw">in</span> m.parts])
+            <span class="kw">if</span> isinstance(m, <span class="ty">ModelRequest</span>) <span class="kw">else</span> m <span class="kw">for</span> m <span class="kw">in</span> messages]
+
+save(<span class="st">&quot;ana&quot;</span>, redact(result.all_messages()))</pre></div></div><div class="callout tip"><div class="ct">Hide it from the model too</div>Wrap <code class="i">redact</code> in <code class="i">ProcessHistory(redact)</code> to clean messages before they are sent to the provider, not just before storage.</div></div></div></div></div>
+<div class="foot"><span class="try"><b>Try it:</b> add a phone-number regex and test <code class="i">redact()</code> on a fake chat.</span><span class="brand">Pydantic AI · The 250-Prompt Method</span></div>
+</div></body></html>

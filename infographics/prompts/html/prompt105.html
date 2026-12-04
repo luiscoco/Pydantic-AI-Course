@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Prompt 105 Infographic</title>
+<link rel="stylesheet" href="../prompt.css">
+<script>
+// Scale the body so it fills the 16:9 canvas without overflowing (widening it as it shrinks).
+addEventListener('load', () => {
+  const main = document.querySelector('.main'), fit = document.querySelector('.fit');
+  const W = 1488, avail = main.clientHeight - 24;
+  let s = 1;
+  for (let i = 0; i < 8; i++) {
+    fit.style.width = (W / s) + 'px';
+    const next = Math.max(0.55, Math.min(1.18, avail / fit.offsetHeight));
+    if (Math.abs(next - s) < 0.003) break;
+    s = next;
+  }
+  fit.style.width = (W / s) + 'px';
+  while (fit.offsetHeight * s > avail && s > 0.55) { s -= 0.01; fit.style.width = (W / s) + 'px'; }
+  fit.style.transform = `scale(${s})`;
+  document.body.dataset.s = s.toFixed(3);
+  document.body.dataset.over = fit.offsetHeight * s > avail + 2 ? '1' : '0';
+});
+</script>
+</head><body><div class="page">
+<header class="hero">
+  <div>
+    <div class="kicker">Learn Pydantic AI in 250 Prompts · Module 5 · <b>Prompt 105</b></div>
+    <h1>Exercise: dice or coin?</h1>
+    <div class="hook">Give the agent <b>two tools</b> and watch which one it picks for each prompt. The choice comes from the tool names and descriptions.</div>
+    <div class="badges"><span class="badge kind">Exercise</span><span class="badge">Module 5 · Tools</span></div>
+  </div>
+  <div class="ask"><div class="k"><span class="who">💬</span>Prompt #105 · send this to Claude</div>
+    <p>Exercise: give an agent a dice-rolling tool and a coin-flip tool, and see which it picks for different prompts.</p></div>
+</header>
+<div class="main"><div class="fit"><div class="cols two"><div class="col"><div class="blk"><div class="label"><div class="num">1</div><h2>Your plan</h2></div><div class="steps n4"><div class="step"><div class="sn">1</div><h3>Write two tools</h3><p><code class="i">roll_die(sides)</code> and <code class="i">flip_coin()</code> with clear docstrings.</p></div><div class="step"><div class="sn">2</div><h3>Ask 3 questions</h3><p>One for dice, one for coin, one that is neither.</p></div><div class="step"><div class="sn">3</div><h3>Check the choice</h3><p>Look for <code class="i">ToolCallPart</code> in <code class="i">result.new_messages()</code>.</p></div><div class="step"><div class="sn">4</div><h3>Break it</h3><p>Rename a tool to <code class="i">f1</code> with no docstring. Does it still choose well?</p></div></div></div><div class="takeaways"><h3>Key takeaways</h3><div class="tk">The model picks a tool by matching the question.</div><div class="tk">No tool fits? It simply answers on its own.</div><div class="tk">Good names and docstrings = right choices.</div><div class="tk"><code class="i">sides</code> is filled in by the model (20 for a d20).</div></div></div><div class="col"><div class="blk"><div class="label"><div class="num">2</div><h2>In code</h2></div><div class="col" style="gap:12px"><pre class="code"><span class="kw">import</span> random
+<span class="kw">from</span> pydantic_ai <span class="kw">import</span> <span class="ty">Agent</span>
+agent = <span class="ty">Agent</span>(<span class="st">&quot;anthropic:claude-haiku-5-5&quot;</span>)
+
+<span class="fn">@agent.tool_plain</span>
+<span class="kw">def</span> roll_die(sides: <span class="ty">int</span> = 6) -&gt; <span class="ty">int</span>:
+    <span class="st">&quot;&quot;&quot;Roll one die with the given number of sides.&quot;&quot;&quot;</span>
+    <span class="kw">return</span> random.randint(1, sides)
+
+<span class="fn">@agent.tool_plain</span>
+<span class="kw">def</span> flip_coin() -&gt; <span class="ty">str</span>:
+    <span class="st">&quot;&quot;&quot;Flip a coin. Returns heads or tails.&quot;&quot;&quot;</span>
+    <span class="kw">return</span> random.choice([<span class="st">&quot;heads&quot;</span>, <span class="st">&quot;tails&quot;</span>])
+
+<span class="kw">for</span> q <span class="kw">in</span> [<span class="st">&quot;Roll a d20&quot;</span>, <span class="st">&quot;Heads or tails?&quot;</span>, <span class="st">&quot;Peru capital?&quot;</span>]:
+    print(q, <span class="st">&quot;→&quot;</span>, agent.run_sync(q).output)</pre><pre class="out"><span class="p">&gt;</span> python dice_coin.py
+Roll a d20 → You rolled a 17!
+Heads or tails? → It&#x27;s tails.
+Peru capital? → Lima.</pre></div></div></div></div></div></div>
+<div class="foot"><span class="try"><b>Try it:</b> ask &quot;roll two dice and flip a coin&quot; and count how many tool calls happen.</span><span class="brand">Pydantic AI · The 250-Prompt Method</span></div>
+</div></body></html>

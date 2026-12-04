@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Lecture 16 Infographic</title>
+<link rel="stylesheet" href="infographic.css">
+<script>addEventListener('load',()=>{document.body.dataset.h=Math.ceil(document.querySelector('.page').getBoundingClientRect().height)})</script>
+</head><body><div class="page">
+
+<header class="hero">
+  <div class="kicker">Pydantic AI Masterclass · Section 2 · Lecture 16</div>
+  <h1>JSON Schema and serialization</h1>
+  <div class="hook">Models travel: to files, APIs and back. Pydantic converts <b>model ⇄ JSON</b> in both directions, and describes any model as a <b>JSON Schema</b>, the exact "form" Pydantic AI asks the LLM to fill in.</div>
+  <div class="badges"><span class="badge">Prompt #29 · model_dump / model_dump_json</span><span class="badge">Prompt #30 · model_validate_json</span><span class="badge">Prompt #31 · model_json_schema</span></div>
+</header>
+
+<section>
+  <div class="label"><div class="num">1</div><h2>Two directions</h2><span class="ptag">PROMPTS #29 · #30</span></div>
+  <div class="flow">
+    <div class="fbox c-blue"><div class="k">Model</div><div class="v">Invoice(...)</div><p>Python object</p></div><div class="sep">→</div>
+    <div class="fbox c-slate"><div class="k">model_dump()</div><div class="v">dict</div><p>Python types kept (date, None)</p></div><div class="sep">→</div>
+    <div class="fbox c-teal"><div class="k">model_dump_json()</div><div class="v">JSON text</div><p>date → "2027-01-15", None → null</p></div><div class="sep">→</div>
+    <div class="fbox c-green"><div class="k">model_validate_json()</div><div class="v">Model again</div><p>parse + validate in one step</p></div>
+  </div>
+  <div class="grid2 mt" style="grid-template-columns: 1fr 1fr;">
+    <div>
+      <div class="filelabel">p029_model_dump.py</div>
+<pre class="code">invoice.model_dump(exclude={<span class="st">"notes"</span>})
+invoice.model_dump_json(
+    exclude_none=<span class="kw">True</span>, indent=2)</pre>
+<pre class="out mt-s"><span class="p">&gt;</span> output
+{
+  "number": "F-001", "customer": "ACME",
+  "total": 1210.0, <span class="ok">"issued": "2027-01-15"</span>
+}</pre>
+    </div>
+    <div>
+      <div class="filelabel">p030_model_validate_json.py</div>
+<pre class="code">raw = <span class="st">'{"city": "Seville", "celsius": "31.5",</span>
+<span class="st">        "sunny": true}'</span>
+Weather.model_validate_json(raw)</pre>
+<pre class="out mt-s"><span class="p">&gt;</span> output
+city='Seville' <span class="ok">celsius=31.5</span> sunny=True
+<span class="err">Invalid JSON: EOF while parsing an
+object at line 1 column 29</span></pre>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="label"><div class="num">2</div><h2>The schema: everything from Section 2</h2><span class="ptag">PROMPT #31</span></div>
+  <div class="grid2" style="grid-template-columns: 1fr 1.05fr;">
+<pre class="code"><span class="kw">class</span> <span class="ty">Recipe</span>(BaseModel):
+    <span class="st">"""A simple cooking recipe."""</span>
+
+    name: <span class="ty">str</span> = Field(
+        description=<span class="st">"Name of the dish"</span>)
+    minutes: <span class="ty">int</span> = Field(gt=0,
+        description=<span class="st">"Total cooking time"</span>)
+    level: <span class="ty">Literal</span>[<span class="st">"easy"</span>, <span class="st">"medium"</span>,
+                   <span class="st">"hard"</span>] = <span class="st">"easy"</span>
+
+Recipe.model_json_schema()</pre>
+<pre class="out"><span class="p">&gt;</span> output (shortened)
+{ <span class="ok">"description": "A simple cooking recipe."</span>,
+  "properties": {
+    "name": { "type": "string",
+      <span class="ok">"description": "Name of the dish"</span> },
+    "minutes": { "type": "integer",
+      <span class="ok">"exclusiveMinimum": 0</span>, ... },
+    "level": { "default": "easy",
+      <span class="ok">"enum": ["easy","medium","hard"]</span> } },
+  <span class="ok">"required": ["name", "minutes"]</span> }</pre>
+  </div>
+  <div class="grid5 mt">
+    <div class="card center"><div class="tag">L10</div><p>docstring → <b>description</b></p></div>
+    <div class="card center"><div class="tag">L9 · L10</div><p>str, int → <b>type</b></p></div>
+    <div class="card center"><div class="tag">L12</div><p>gt=0 → <b>exclusiveMinimum</b></p></div>
+    <div class="card center"><div class="tag">L14</div><p>Literal / Enum → <b>enum</b></p></div>
+    <div class="card center"><div class="tag">L10</div><p>no default → <b>required</b></p></div>
+  </div>
+  <div class="callout idea"><div class="ct">This is what the LLM sees</div>With <code class="i">output_type=Recipe</code>, Pydantic AI sends this schema to the model and validates the answer against it. Validators (Lecture 15) are not in the schema: the model sees their messages only when it breaks them.</div>
+</section>
+
+<section>
+  <div class="takeaways"><h3>Key takeaways</h3>
+    <div class="tk"><code class="i">model_dump()</code> → dict · <code class="i">model_dump_json()</code> → JSON text.</div>
+    <div class="tk"><code class="i">model_validate_json()</code> parses and validates in one step.</div>
+    <div class="tk"><code class="i">model_json_schema()</code> holds types, rules, descriptions, choices.</div>
+    <div class="tk">Pydantic AI sends the schema and <b>validates the answer</b>.</div>
+  </div>
+</section>
+
+<div class="run"><h3>Run it<small>No API key needed</small></h3><ol>
+  <li><b>1 · Prompt #29</b><code>python course_code\s02_pydantic\<br>p029_model_dump.py</code></li>
+  <li><b>2 · Prompt #30</b><code>python course_code\s02_pydantic\<br>p030_model_validate_json.py</code></li>
+  <li><b>3 · Prompt #31</b><code>python course_code\s02_pydantic\<br>p031_model_json_schema.py</code></li></ol></div>
+
+<div class="foot"><span>End of Section 2 · Next: <b>your first real agents</b>.</span><span>Pydantic AI Masterclass · The 250-Prompt Method</span></div>
+</div></body></html>

@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Prompt 182 Infographic</title>
+<link rel="stylesheet" href="../prompt.css">
+<script>
+// Scale the body so it fills the 16:9 canvas without overflowing (widening it as it shrinks).
+addEventListener('load', () => {
+  const main = document.querySelector('.main'), fit = document.querySelector('.fit');
+  const W = 1488, avail = main.clientHeight - 24;
+  let s = 1;
+  for (let i = 0; i < 8; i++) {
+    fit.style.width = (W / s) + 'px';
+    const next = Math.max(0.55, Math.min(1.18, avail / fit.offsetHeight));
+    if (Math.abs(next - s) < 0.003) break;
+    s = next;
+  }
+  fit.style.width = (W / s) + 'px';
+  while (fit.offsetHeight * s > avail && s > 0.55) { s -= 0.01; fit.style.width = (W / s) + 'px'; }
+  fit.style.transform = `scale(${s})`;
+  document.body.dataset.s = s.toFixed(3);
+  document.body.dataset.over = fit.offsetHeight * s > avail + 2 ? '1' : '0';
+});
+</script>
+</head><body><div class="page">
+<header class="hero">
+  <div>
+    <div class="kicker">Learn Pydantic AI in 250 Prompts · Module 8 · <b>Prompt 182</b></div>
+    <h1>See tool calls live with events</h1>
+    <div class="hook"><code class="i">run_stream_events()</code> gives you <b>every event</b> of a run: text pieces, tool calls, tool results and the final result, in order.</div>
+    <div class="badges"><span class="badge kind">Concept</span><span class="badge">Module 8 · Async, streaming, validation and retries</span></div>
+  </div>
+  <div class="ask"><div class="k"><span class="who">💬</span>Prompt #182 · send this to Claude</div>
+    <p>Teach me run_stream_events() / event stream handlers to see tool calls and results live.</p></div>
+</header>
+<div class="main"><div class="fit"><div class="cols two"><div class="col"><div class="blk"><div class="label"><div class="num">1</div><h2>Events you&#x27;ll use</h2></div><table class="t"><tr><th>Event</th><th>When</th><th>Read</th></tr><tr><td><code class="i">PartDeltaEvent</code></td><td>a piece of text arrives</td><td><code class="i">e.delta.content_delta</code></td></tr><tr><td><code class="i">FunctionToolCallEvent</code></td><td>the model calls a tool</td><td><code class="i">e.part.tool_name</code>, <code class="i">e.part.args</code></td></tr><tr><td><code class="i">FunctionToolResultEvent</code></td><td>the tool returned</td><td><code class="i">e.part.content</code></td></tr><tr><td><code class="i">AgentRunResultEvent</code></td><td>the run is finished</td><td><code class="i">e.result.output</code></td></tr></table></div><div class="takeaways"><h3>Key takeaways</h3><div class="tk"><code class="i">run_stream_events()</code> = everything, live.</div><div class="tk">Filter with <code class="i">isinstance</code> on event classes.</div><div class="tk">Or <code class="i">agent.run(q, event_stream_handler=fn)</code>.</div><div class="tk">Ideal for progress messages in a UI.</div></div></div><div class="col"><div class="blk"><div class="label"><div class="num">2</div><h2>events.py</h2></div><div class="col" style="gap:12px"><pre class="code"><span class="kw">from</span> pydantic_ai <span class="kw">import</span> (<span class="ty">Agent</span>, <span class="ty">AgentRunResultEvent</span>,
+    <span class="ty">FunctionToolCallEvent</span>, <span class="ty">FunctionToolResultEvent</span>)
+
+agent = <span class="ty">Agent</span>(<span class="st">&quot;anthropic:claude-haiku-5-5&quot;</span>)
+
+<span class="fn">@agent.tool_plain</span>
+<span class="kw">def</span> get_weather(city: <span class="ty">str</span>) -&gt; <span class="ty">str</span>:
+    <span class="kw">return</span> <span class="st">&quot;sunny, 22°C&quot;</span>
+
+<span class="kw">async</span> <span class="kw">def</span> main():
+    <span class="kw">async</span> <span class="kw">with</span> agent.run_stream_events(<span class="st">&quot;Rome weather?&quot;</span>) <span class="kw">as</span> ev:
+        <span class="kw">async</span> <span class="kw">for</span> e <span class="kw">in</span> ev:
+            <span class="kw">if</span> isinstance(e, <span class="ty">FunctionToolCallEvent</span>):
+                print(<span class="st">&quot;call:&quot;</span>, e.part.tool_name, e.part.args)
+            <span class="kw">elif</span> isinstance(e, <span class="ty">FunctionToolResultEvent</span>):
+                print(<span class="st">&quot;result:&quot;</span>, e.part.content)</pre><pre class="out"><span class="p">&gt;</span> python events.py
+call: get_weather {&quot;city&quot;: &quot;Rome&quot;}
+result: sunny, 22°C</pre></div></div></div></div></div></div>
+<div class="foot"><span class="try"><b>Try it:</b> also handle <code class="i">AgentRunResultEvent</code> and print the final answer.</span><span class="brand">Pydantic AI · The 250-Prompt Method</span></div>
+</div></body></html>

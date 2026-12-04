@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Prompt 85 Infographic</title>
+<link rel="stylesheet" href="../prompt.css">
+<script>
+// Scale the body so it fills the 16:9 canvas without overflowing (widening it as it shrinks).
+addEventListener('load', () => {
+  const main = document.querySelector('.main'), fit = document.querySelector('.fit');
+  const W = 1488, avail = main.clientHeight - 24;
+  let s = 1;
+  for (let i = 0; i < 8; i++) {
+    fit.style.width = (W / s) + 'px';
+    const next = Math.max(0.55, Math.min(1.18, avail / fit.offsetHeight));
+    if (Math.abs(next - s) < 0.003) break;
+    s = next;
+  }
+  fit.style.width = (W / s) + 'px';
+  while (fit.offsetHeight * s > avail && s > 0.55) { s -= 0.01; fit.style.width = (W / s) + 'px'; }
+  fit.style.transform = `scale(${s})`;
+  document.body.dataset.s = s.toFixed(3);
+  document.body.dataset.over = fit.offsetHeight * s > avail + 2 ? '1' : '0';
+});
+</script>
+</head><body><div class="page">
+<header class="hero">
+  <div>
+    <div class="kicker">Learn Pydantic AI in 250 Prompts · Module 4 · <b>Prompt 85</b></div>
+    <h1>Exercise: a sentiment classifier</h1>
+    <div class="hook">Return a <b>fixed label</b> with <code class="i">Literal</code> plus a <b>confidence</b> between 0 and 1. Pydantic rejects anything else.</div>
+    <div class="badges"><span class="badge kind">Exercise</span><span class="badge">Module 4 · Structured output</span></div>
+  </div>
+  <div class="ask"><div class="k"><span class="who">💬</span>Prompt #85 · send this to Claude</div>
+    <p>Exercise: build a sentiment classifier that returns Literal[&#x27;positive&#x27;, &#x27;negative&#x27;, &#x27;neutral&#x27;] plus a confidence score.</p></div>
+</header>
+<div class="main"><div class="fit"><div class="cols two"><div class="col"><div class="blk"><div class="label"><div class="num">1</div><h2>Your plan</h2></div><div class="steps n4"><div class="step"><div class="sn">1</div><h3>Labels</h3><p><code class="i">Literal[&#x27;positive&#x27;, &#x27;negative&#x27;, &#x27;neutral&#x27;]</code>.</p></div><div class="step"><div class="sn">2</div><h3>Confidence</h3><p><code class="i">float = Field(ge=0, le=1)</code>.</p></div><div class="step"><div class="sn">3</div><h3>Run</h3><p>Loop over 5 reviews, one is sarcastic.</p></div><div class="step"><div class="sn">4</div><h3>Report</h3><p>Print label and confidence; flag low scores.</p></div></div></div><div class="takeaways"><h3>Key takeaways</h3><div class="tk"><code class="i">Literal</code> limits the answer to your labels.</div><div class="tk"><code class="i">Field(ge=0, le=1)</code> keeps scores in range.</div><div class="tk">Out-of-range values trigger a retry.</div><div class="tk">Low confidence = a case for a human to check.</div></div></div><div class="col"><div class="blk"><div class="label"><div class="num">2</div><h2>sentiment.py</h2></div><div class="col" style="gap:12px"><pre class="code"><span class="kw">from</span> typing <span class="kw">import</span> <span class="ty">Literal</span>
+<span class="kw">from</span> pydantic <span class="kw">import</span> <span class="ty">BaseModel</span>, <span class="ty">Field</span>
+<span class="kw">from</span> pydantic_ai <span class="kw">import</span> <span class="ty">Agent</span>
+
+<span class="kw">class</span> <span class="ty">Sentiment</span>(<span class="ty">BaseModel</span>):
+    label: <span class="ty">Literal</span>[<span class="st">&quot;positive&quot;</span>, <span class="st">&quot;negative&quot;</span>, <span class="st">&quot;neutral&quot;</span>]
+    confidence: <span class="ty">float</span> = <span class="ty">Field</span>(ge=0, le=1)
+
+agent = <span class="ty">Agent</span>(<span class="st">&quot;anthropic:claude-haiku-5-5&quot;</span>,
+              output_type=<span class="ty">Sentiment</span>)
+<span class="kw">for</span> text <span class="kw">in</span> [<span class="st">&quot;Love it!&quot;</span>, <span class="st">&quot;Oh great, broken again.&quot;</span>]:
+    s = agent.run_sync(text).output
+    print(<span class="st">f&quot;{text:26} {s.label:9} {s.confidence:.2f}&quot;</span>)</pre><pre class="out"><span class="p">&gt;</span> python sentiment.py
+Love it!                   positive  0.97
+Oh great, broken again.    negative  0.88</pre></div></div></div></div></div></div>
+<div class="foot"><span class="try"><b>Try it:</b> add the label &quot;mixed&quot; and see which reviews move to it.</span><span class="brand">Pydantic AI · The 250-Prompt Method</span></div>
+</div></body></html>

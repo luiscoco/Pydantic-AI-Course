@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Prompt 58 Infographic</title>
+<link rel="stylesheet" href="../prompt.css">
+<script>
+// Scale the body so it fills the 16:9 canvas without overflowing (widening it as it shrinks).
+addEventListener('load', () => {
+  const main = document.querySelector('.main'), fit = document.querySelector('.fit');
+  const W = 1488, avail = main.clientHeight - 24;
+  let s = 1;
+  for (let i = 0; i < 8; i++) {
+    fit.style.width = (W / s) + 'px';
+    const next = Math.max(0.55, Math.min(1.18, avail / fit.offsetHeight));
+    if (Math.abs(next - s) < 0.003) break;
+    s = next;
+  }
+  fit.style.width = (W / s) + 'px';
+  while (fit.offsetHeight * s > avail && s > 0.55) { s -= 0.01; fit.style.width = (W / s) + 'px'; }
+  fit.style.transform = `scale(${s})`;
+  document.body.dataset.s = s.toFixed(3);
+  document.body.dataset.over = fit.offsetHeight * s > avail + 2 ? '1' : '0';
+});
+</script>
+</head><body><div class="page">
+<header class="hero">
+  <div>
+    <div class="kicker">Learn Pydantic AI in 250 Prompts · Module 3 · <b>Prompt 58</b></div>
+    <h1>Instructions for one run only</h1>
+    <div class="hook">Pass <code class="i">instructions=</code> to <code class="i">run_sync()</code> to add rules for <b>this run only</b>. The agent&#x27;s own instructions stay as they are.</div>
+    <div class="badges"><span class="badge kind">Concept</span><span class="badge">Module 3 · Instructions and system prompts</span></div>
+  </div>
+  <div class="ask"><div class="k"><span class="who">💬</span>Prompt #58 · send this to Claude</div>
+    <p>Show me how to pass instructions per run with run_sync(..., instructions=...).</p></div>
+</header>
+<div class="main"><div class="fit"><div class="cols two"><div class="col"><div class="blk"><div class="label"><div class="num">1</div><h2>Three places to put instructions</h2></div><table class="t"><tr><th>Where</th><th>Applies to</th><th>Good for</th></tr><tr><td><code class="i">Agent(instructions=...)</code></td><td>every run</td><td>role and fixed rules</td></tr><tr><td><code class="i">@agent.instructions</code></td><td>every run, computed</td><td>dates, user data, settings</td></tr><tr><td><code class="i">run_sync(..., instructions=...)</code></td><td>this run only</td><td>one-off tweaks: audience, length</td></tr></table></div><div class="takeaways"><h3>Key takeaways</h3><div class="tk">Per-run instructions are <b>added</b>, not replacing.</div><div class="tk">They come right after the agent&#x27;s static text.</div><div class="tk">The next run without them is back to normal.</div><div class="tk">Handy for A/B tests of one extra rule.</div></div></div><div class="col"><div class="blk"><div class="label"><div class="num">2</div><h2>per_run.py (offline, free)</h2></div><div class="col" style="gap:12px"><pre class="code"><span class="kw">from</span> pydantic_ai <span class="kw">import</span> <span class="ty">Agent</span>
+
+agent = <span class="ty">Agent</span>(<span class="st">&quot;test&quot;</span>, instructions=<span class="st">&quot;You are a travel guide.&quot;</span>)
+
+r = agent.run_sync(<span class="st">&quot;Tell me about Rome&quot;</span>,
+                   instructions=<span class="st">&quot;Answer for a 7-year-old.&quot;</span>)
+print(r.all_messages()[0].instructions)
+r = agent.run_sync(<span class="st">&quot;Tell me about Rome&quot;</span>)
+print(r.all_messages()[0].instructions)</pre><pre class="out"><span class="p">&gt;</span> python per_run.py
+You are a travel guide.
+
+Answer for a 7-year-old.
+You are a travel guide.</pre></div></div></div></div></div></div>
+<div class="foot"><span class="try"><b>Try it:</b> run the same question with <code class="i">instructions=&quot;Answer in French.&quot;</code> and without it.</span><span class="brand">Pydantic AI · The 250-Prompt Method</span></div>
+</div></body></html>

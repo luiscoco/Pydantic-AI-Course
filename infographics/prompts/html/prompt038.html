@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Prompt 38 Infographic</title>
+<link rel="stylesheet" href="../prompt.css">
+<script>
+// Scale the body so it fills the 16:9 canvas without overflowing (widening it as it shrinks).
+addEventListener('load', () => {
+  const main = document.querySelector('.main'), fit = document.querySelector('.fit');
+  const W = 1488, avail = main.clientHeight - 24;
+  let s = 1;
+  for (let i = 0; i < 8; i++) {
+    fit.style.width = (W / s) + 'px';
+    const next = Math.max(0.55, Math.min(1.18, avail / fit.offsetHeight));
+    if (Math.abs(next - s) < 0.003) break;
+    s = next;
+  }
+  fit.style.width = (W / s) + 'px';
+  while (fit.offsetHeight * s > avail && s > 0.55) { s -= 0.01; fit.style.width = (W / s) + 'px'; }
+  fit.style.transform = `scale(${s})`;
+  document.body.dataset.s = s.toFixed(3);
+  document.body.dataset.over = fit.offsetHeight * s > avail + 2 ? '1' : '0';
+});
+</script>
+</head><body><div class="page">
+<header class="hero">
+  <div>
+    <div class="kicker">Learn Pydantic AI in 250 Prompts · Module 2 · <b>Prompt 38</b></div>
+    <h1>Local models: Ollama and friends</h1>
+    <div class="hook">Run models on your own machine with <b>Ollama</b>, or point Pydantic AI at <b>any OpenAI-compatible server</b> (vLLM, LM Studio…) by giving it a <b>base URL</b>.</div>
+    <div class="badges"><span class="badge kind">Concept</span><span class="badge">Module 2 · Setup and your first agent</span></div>
+  </div>
+  <div class="ask"><div class="k"><span class="who">💬</span>Prompt #38 · send this to Claude</div>
+    <p>How do I use a local model with Ollama, or any OpenAI-compatible server, in Pydantic AI?</p></div>
+</header>
+<div class="main"><div class="fit"><div class="cols two"><div class="col"><div class="blk"><div class="label"><div class="num">1</div><h2>Three ways in</h2></div><div class="grid3"><div class="card"><div class="tag">string</div><h3>&quot;ollama:llama3.2&quot;</h3><p>Reads <code class="i">OLLAMA_BASE_URL</code>, e.g. <code class="i">http://localhost:11434/v1</code>.</p></div><div class="card"><div class="tag">object</div><h3>OllamaModel</h3><p>Pass an <code class="i">OllamaProvider(base_url=…)</code> explicitly.</p></div><div class="card"><div class="tag">any server</div><h3>OpenAIChatModel</h3><p>With <code class="i">OpenAIProvider(base_url=…, api_key=…)</code>.</p></div></div></div><div class="takeaways"><h3>Key takeaways</h3><div class="tk">Local = free and private, but smaller models.</div><div class="tk">Note the <code class="i">/v1</code> at the end of the URL.</div><div class="tk">Tool calling depends on the local model.</div><div class="tk">The rest of your agent code stays the same.</div></div></div><div class="col"><div class="blk"><div class="label"><div class="num">2</div><h2>local_model.py</h2></div><div class="col" style="gap:12px"><pre class="code"><span class="kw">from</span> pydantic_ai <span class="kw">import</span> <span class="ty">Agent</span>
+<span class="kw">from</span> pydantic_ai.models.ollama <span class="kw">import</span> <span class="ty">OllamaModel</span>
+<span class="kw">from</span> pydantic_ai.models.openai <span class="kw">import</span> <span class="ty">OpenAIChatModel</span>
+<span class="kw">from</span> pydantic_ai.providers.ollama <span class="kw">import</span> <span class="ty">OllamaProvider</span>
+<span class="kw">from</span> pydantic_ai.providers.openai <span class="kw">import</span> <span class="ty">OpenAIProvider</span>
+
+<span class="cm"># after: ollama pull llama3.2</span>
+local = <span class="ty">OllamaModel</span>(<span class="st">&quot;llama3.2&quot;</span>, provider=<span class="ty">OllamaProvider</span>(
+    base_url=<span class="st">&quot;http://localhost:11434/v1&quot;</span>))
+
+<span class="cm"># any OpenAI-compatible server</span>
+other = <span class="ty">OpenAIChatModel</span>(<span class="st">&quot;my-model&quot;</span>, provider=<span class="ty">OpenAIProvider</span>(
+    base_url=<span class="st">&quot;http://localhost:8000/v1&quot;</span>, api_key=<span class="st">&quot;unused&quot;</span>))
+
+agent = <span class="ty">Agent</span>(local)
+print(agent.run_sync(<span class="st">&quot;Say hi in French&quot;</span>).output)</pre></div></div></div></div></div></div>
+<div class="foot"><span class="try"><b>Try it:</b> install Ollama, pull a small model and rerun prompt #28&#x27;s agent on it.</span><span class="brand">Pydantic AI · The 250-Prompt Method</span></div>
+</div></body></html>

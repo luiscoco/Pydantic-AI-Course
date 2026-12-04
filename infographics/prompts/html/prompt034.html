@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Prompt 34 Infographic</title>
+<link rel="stylesheet" href="../prompt.css">
+<script>
+// Scale the body so it fills the 16:9 canvas without overflowing (widening it as it shrinks).
+addEventListener('load', () => {
+  const main = document.querySelector('.main'), fit = document.querySelector('.fit');
+  const W = 1488, avail = main.clientHeight - 24;
+  let s = 1;
+  for (let i = 0; i < 8; i++) {
+    fit.style.width = (W / s) + 'px';
+    const next = Math.max(0.55, Math.min(1.18, avail / fit.offsetHeight));
+    if (Math.abs(next - s) < 0.003) break;
+    s = next;
+  }
+  fit.style.width = (W / s) + 'px';
+  while (fit.offsetHeight * s > avail && s > 0.55) { s -= 0.01; fit.style.width = (W / s) + 'px'; }
+  fit.style.transform = `scale(${s})`;
+  document.body.dataset.s = s.toFixed(3);
+  document.body.dataset.over = fit.offsetHeight * s > avail + 2 ? '1' : '0';
+});
+</script>
+</head><body><div class="page">
+<header class="hero">
+  <div>
+    <div class="kicker">Learn Pydantic AI in 250 Prompts · Module 2 · <b>Prompt 34</b></div>
+    <h1>Model objects instead of strings</h1>
+    <div class="hook">A string like <code class="i">&quot;anthropic:claude-sonnet-5-5&quot;</code> is a shortcut. Building the <b>model object</b> yourself lets you choose the <b>provider</b>: its key, base URL or HTTP client.</div>
+    <div class="badges"><span class="badge kind">Concept</span><span class="badge">Module 2 · Setup and your first agent</span></div>
+  </div>
+  <div class="ask"><div class="k"><span class="who">💬</span>Prompt #34 · send this to Claude</div>
+    <p>Show me how to create a model object explicitly (e.g. OpenAIChatModel, AnthropicModel) instead of using a string.</p></div>
+</header>
+<div class="main"><div class="fit"><div class="cols two"><div class="col"><div class="blk"><div class="label"><div class="num">1</div><h2>String vs object</h2></div><div class="compare neutral"><div class="col left"><h3>Model string</h3><ul><li>Short and readable</li><li>Key from the environment</li><li>Default provider settings</li><li>Perfect for most scripts</li></ul></div><div class="col right"><h3>Model object + Provider</h3><ul><li><code class="i">AnthropicModel(name, provider=…)</code></li><li>Your own <code class="i">api_key=</code> or <code class="i">base_url=</code></li><li>Model-level <code class="i">settings=</code></li><li>Proxies, gateways, local servers</li></ul></div></div></div><div class="takeaways"><h3>Key takeaways</h3><div class="tk">Model = which model; Provider = how to reach it.</div><div class="tk">Pass the object where you&#x27;d pass a string.</div><div class="tk">Read keys from env vars, not literals.</div><div class="tk">Needed for local and compatible servers.</div></div></div><div class="col"><div class="blk"><div class="label"><div class="num">2</div><h2>explicit_models.py</h2></div><div class="col" style="gap:12px"><pre class="code"><span class="kw">from</span> pydantic_ai <span class="kw">import</span> <span class="ty">Agent</span>
+<span class="kw">from</span> pydantic_ai.models.anthropic <span class="kw">import</span> <span class="ty">AnthropicModel</span>
+<span class="kw">from</span> pydantic_ai.models.openai <span class="kw">import</span> <span class="ty">OpenAIChatModel</span>
+<span class="kw">from</span> pydantic_ai.providers.anthropic <span class="kw">import</span> <span class="ty">AnthropicProvider</span>
+<span class="kw">from</span> pydantic_ai.providers.openai <span class="kw">import</span> <span class="ty">OpenAIProvider</span>
+
+claude = <span class="ty">AnthropicModel</span>(
+    <span class="st">&quot;claude-sonnet-5-5&quot;</span>,
+    provider=<span class="ty">AnthropicProvider</span>(api_key=<span class="st">&quot;sk-ant-...&quot;</span>),
+)
+gpt = <span class="ty">OpenAIChatModel</span>(
+    <span class="st">&quot;gpt-5&quot;</span>, provider=<span class="ty">OpenAIProvider</span>(api_key=<span class="st">&quot;sk-...&quot;</span>),
+)
+agent = <span class="ty">Agent</span>(claude)   <span class="cm"># or Agent(gpt)</span></pre></div></div><div class="callout tip"><div class="ct">OpenAI has two model classes</div>The <code class="i">openai:</code> string gives <code class="i">OpenAIResponsesModel</code> (Responses API). <code class="i">OpenAIChatModel</code> uses Chat Completions, which most OpenAI-compatible servers speak.</div></div></div></div></div>
+<div class="foot"><span class="try"><b>Try it:</b> print <code class="i">type(Agent(&quot;openai:gpt-5&quot;).model).__name__</code> (with a dummy key set).</span><span class="brand">Pydantic AI · The 250-Prompt Method</span></div>
+</div></body></html>

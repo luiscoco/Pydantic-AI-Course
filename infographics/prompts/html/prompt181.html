@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Prompt 181 Infographic</title>
+<link rel="stylesheet" href="../prompt.css">
+<script>
+// Scale the body so it fills the 16:9 canvas without overflowing (widening it as it shrinks).
+addEventListener('load', () => {
+  const main = document.querySelector('.main'), fit = document.querySelector('.fit');
+  const W = 1488, avail = main.clientHeight - 24;
+  let s = 1;
+  for (let i = 0; i < 8; i++) {
+    fit.style.width = (W / s) + 'px';
+    const next = Math.max(0.55, Math.min(1.18, avail / fit.offsetHeight));
+    if (Math.abs(next - s) < 0.003) break;
+    s = next;
+  }
+  fit.style.width = (W / s) + 'px';
+  while (fit.offsetHeight * s > avail && s > 0.55) { s -= 0.01; fit.style.width = (W / s) + 'px'; }
+  fit.style.transform = `scale(${s})`;
+  document.body.dataset.s = s.toFixed(3);
+  document.body.dataset.over = fit.offsetHeight * s > avail + 2 ? '1' : '0';
+});
+</script>
+</head><body><div class="page">
+<header class="hero">
+  <div>
+    <div class="kicker">Learn Pydantic AI in 250 Prompts · Module 8 · <b>Prompt 181</b></div>
+    <h1>Stream structured output</h1>
+    <div class="hook">With an <code class="i">output_type</code>, <code class="i">stream_output()</code> yields <b>partially filled models</b> as the JSON arrives, each one already validated by Pydantic.</div>
+    <div class="badges"><span class="badge kind">Concept</span><span class="badge">Module 8 · Async, streaming, validation and retries</span></div>
+  </div>
+  <div class="ask"><div class="k"><span class="who">💬</span>Prompt #181 · send this to Claude</div>
+    <p>Show me how to stream structured output with stream_output() and partial validation.</p></div>
+</header>
+<div class="main"><div class="fit"><div class="cols two"><div class="col"><div class="blk"><div class="label"><div class="num">1</div><h2>How partial validation works</h2></div><div class="flow"><div class="fbox c-slate"><div class="k">Model</div><div class="v">streams JSON</div><p>{&quot;name&quot;: &quot;Panc…</p></div><div class="sep">→</div><div class="fbox c-blue"><div class="k">Pydantic</div><div class="v">partial validation</div><p>accepts unfinished JSON</p></div><div class="sep">→</div><div class="fbox c-purple"><div class="k">You get</div><div class="v">Recipe(…)</div><p>growing step by step</p></div><div class="sep">→</div><div class="fbox c-teal"><div class="k">Last item</div><div class="v">fully valid</div><p>the final output</p></div></div></div><div class="takeaways"><h3>Key takeaways</h3><div class="tk"><code class="i">stream_output()</code> yields typed partial objects.</div><div class="tk">Strings and lists may be unfinished (&#x27;Ea&#x27;).</div><div class="tk">Only the last item is guaranteed complete.</div><div class="tk">Great for filling a form or table live.</div></div></div><div class="col"><div class="blk"><div class="label"><div class="num">2</div><h2>recipe_stream.py</h2></div><div class="col" style="gap:12px"><pre class="code"><span class="kw">import</span> asyncio
+<span class="kw">from</span> pydantic <span class="kw">import</span> <span class="ty">BaseModel</span>
+<span class="kw">from</span> pydantic_ai <span class="kw">import</span> <span class="ty">Agent</span>
+
+<span class="kw">class</span> <span class="ty">Recipe</span>(<span class="ty">BaseModel</span>):
+    name: <span class="ty">str</span>
+    steps: <span class="ty">list</span>[<span class="ty">str</span>]
+
+agent = <span class="ty">Agent</span>(<span class="st">&quot;anthropic:claude-haiku-5-5&quot;</span>,
+              output_type=<span class="ty">Recipe</span>)
+<span class="kw">async</span> <span class="kw">def</span> main():
+    <span class="kw">async</span> <span class="kw">with</span> agent.run_stream(<span class="st">&quot;3-step pancakes&quot;</span>) <span class="kw">as</span> res:
+        <span class="kw">async</span> <span class="kw">for</span> partial <span class="kw">in</span> res.stream_output():
+            print(partial)
+
+asyncio.run(main())</pre><pre class="out"><span class="p">&gt;</span> python recipe_stream.py
+name=&#x27;Pancakes&#x27; steps=[&#x27;Mix&#x27;]
+name=&#x27;Pancakes&#x27; steps=[&#x27;Mix&#x27;, &#x27;Fry&#x27;]
+name=&#x27;Pancakes&#x27; steps=[&#x27;Mix&#x27;, &#x27;Fry&#x27;, &#x27;Ea&#x27;]
+name=&#x27;Pancakes&#x27; steps=[&#x27;Mix&#x27;, &#x27;Fry&#x27;, &#x27;Eat&#x27;]</pre></div></div><div class="callout tip"><div class="ct">Why no early items?</div>A partial only passes once every <b>required</b> field has started. Give fields defaults (e.g. <code class="i">steps: list[str] = []</code>) to see items sooner.</div></div></div></div></div>
+<div class="foot"><span class="try"><b>Try it:</b> add <code class="i">calories: int = 0</code> and watch when it appears in the stream.</span><span class="brand">Pydantic AI · The 250-Prompt Method</span></div>
+</div></body></html>

@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Prompt 177 Infographic</title>
+<link rel="stylesheet" href="../prompt.css">
+<script>
+// Scale the body so it fills the 16:9 canvas without overflowing (widening it as it shrinks).
+addEventListener('load', () => {
+  const main = document.querySelector('.main'), fit = document.querySelector('.fit');
+  const W = 1488, avail = main.clientHeight - 24;
+  let s = 1;
+  for (let i = 0; i < 8; i++) {
+    fit.style.width = (W / s) + 'px';
+    const next = Math.max(0.55, Math.min(1.18, avail / fit.offsetHeight));
+    if (Math.abs(next - s) < 0.003) break;
+    s = next;
+  }
+  fit.style.width = (W / s) + 'px';
+  while (fit.offsetHeight * s > avail && s > 0.55) { s -= 0.01; fit.style.width = (W / s) + 'px'; }
+  fit.style.transform = `scale(${s})`;
+  document.body.dataset.s = s.toFixed(3);
+  document.body.dataset.over = fit.offsetHeight * s > avail + 2 ? '1' : '0';
+});
+</script>
+</head><body><div class="page">
+<header class="hero">
+  <div>
+    <div class="kicker">Learn Pydantic AI in 250 Prompts · Module 8 · <b>Prompt 177</b></div>
+    <h1>Many calls at once with gather()</h1>
+    <div class="hook"><code class="i">asyncio.gather()</code> starts several runs <b>together</b> and waits for all of them. Total time ≈ the <b>slowest</b> call, not the sum.</div>
+    <div class="badges"><span class="badge kind">Concept</span><span class="badge">Module 8 · Async, streaming, validation and retries</span></div>
+  </div>
+  <div class="ask"><div class="k"><span class="who">💬</span>Prompt #177 · send this to Claude</div>
+    <p>Show me how to run several agent calls at once with asyncio.gather() and compare the time with running them one by one.</p></div>
+</header>
+<div class="main"><div class="fit"><div class="cols two"><div class="col"><div class="blk"><div class="label"><div class="num">1</div><h2>Three questions, two strategies</h2></div><div class="compare neutral"><div class="col left"><h3>One by one</h3><ul><li>ask 1 → wait → ask 2 → wait …</li><li>time = 1.1 + 1.2 + 1.1 s</li><li>≈ 3.4 s</li></ul></div><div class="col right"><h3><code class="i">asyncio.gather()</code></h3><ul><li>ask 1, 2, 3 → wait once</li><li>time = slowest call</li><li>≈ 1.2 s</li></ul></div></div></div><div class="takeaways"><h3>Key takeaways</h3><div class="tk"><code class="i">gather()</code> runs coroutines concurrently.</div><div class="tk">Results come back in the same order.</div><div class="tk">Total time ≈ the slowest single call.</div><div class="tk">Limit concurrency to respect rate limits.</div></div></div><div class="col"><div class="blk"><div class="label"><div class="num">2</div><h2>gather.py  (+ asyncio.run(main()))</h2></div><div class="col" style="gap:12px"><pre class="code"><span class="kw">import</span> asyncio, time
+<span class="kw">from</span> pydantic_ai <span class="kw">import</span> <span class="ty">Agent</span>
+
+agent = <span class="ty">Agent</span>(<span class="st">&quot;anthropic:claude-haiku-5-5&quot;</span>)
+countries = [<span class="st">&quot;France&quot;</span>, <span class="st">&quot;Peru&quot;</span>, <span class="st">&quot;Japan&quot;</span>]
+ask = <span class="kw">lambda</span> c: agent.run(<span class="st">f&quot;Capital of {c}? One word.&quot;</span>)
+
+<span class="kw">async</span> <span class="kw">def</span> main():
+    t = time.perf_counter()
+    <span class="kw">for</span> c <span class="kw">in</span> countries:                       <span class="cm"># one by one</span>
+        <span class="kw">await</span> ask(c)
+    print(<span class="st">f&quot;sequential: {time.perf_counter() - t:.1f}s&quot;</span>)
+    t = time.perf_counter()
+    results = <span class="kw">await</span> asyncio.gather(*map(ask, countries))
+    print(<span class="st">f&quot;gather:     {time.perf_counter() - t:.1f}s&quot;</span>)
+    print([r.output <span class="kw">for</span> r <span class="kw">in</span> results])</pre><pre class="out"><span class="p">&gt;</span> python gather.py
+sequential: 3.4s
+gather:     1.2s
+[&#x27;Paris&#x27;, &#x27;Lima&#x27;, &#x27;Tokyo&#x27;]</pre></div></div><div class="callout warn"><div class="ct">Mind the rate limit</div>100 calls at once can trigger HTTP 429. Cap it with an <code class="i">asyncio.Semaphore</code>, or <code class="i">Agent(..., max_concurrency=5)</code>.</div></div></div></div></div>
+<div class="foot"><span class="try"><b>Try it:</b> gather 10 questions, then add <code class="i">max_concurrency=3</code> and compare the time.</span><span class="brand">Pydantic AI · The 250-Prompt Method</span></div>
+</div></body></html>

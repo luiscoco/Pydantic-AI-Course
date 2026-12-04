@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Prompt 236 Infographic</title>
+<link rel="stylesheet" href="../prompt.css">
+<script>
+// Scale the body so it fills the 16:9 canvas without overflowing (widening it as it shrinks).
+addEventListener('load', () => {
+  const main = document.querySelector('.main'), fit = document.querySelector('.fit');
+  const W = 1488, avail = main.clientHeight - 24;
+  let s = 1;
+  for (let i = 0; i < 8; i++) {
+    fit.style.width = (W / s) + 'px';
+    const next = Math.max(0.55, Math.min(1.18, avail / fit.offsetHeight));
+    if (Math.abs(next - s) < 0.003) break;
+    s = next;
+  }
+  fit.style.width = (W / s) + 'px';
+  while (fit.offsetHeight * s > avail && s > 0.55) { s -= 0.01; fit.style.width = (W / s) + 'px'; }
+  fit.style.transform = `scale(${s})`;
+  document.body.dataset.s = s.toFixed(3);
+  document.body.dataset.over = fit.offsetHeight * s > avail + 2 ? '1' : '0';
+});
+</script>
+</head><body><div class="page">
+<header class="hero">
+  <div>
+    <div class="kicker">Learn Pydantic AI in 250 Prompts · Module 10 · <b>Prompt 236</b></div>
+    <h1>Exercise: a filesystem MCP server</h1>
+    <div class="hook">Give your agent the official <b>filesystem MCP server</b>, limited to one folder, and ask it to list and summarise your notes.</div>
+    <div class="badges"><span class="badge kind">Exercise</span><span class="badge">Module 10 · Multi-agent apps, MCP and capstone projects</span></div>
+  </div>
+  <div class="ask"><div class="k"><span class="who">💬</span>Prompt #236 · send this to Claude</div>
+    <p>Exercise: connect my agent to a filesystem or fetch MCP server and ask it to use the tools.</p></div>
+</header>
+<div class="main"><div class="fit"><div class="cols two"><div class="col"><div class="blk"><div class="label"><div class="num">1</div><h2>Your plan</h2></div><div class="steps n4"><div class="step"><div class="sn">1</div><h3>Install Node.js</h3><p>The server runs with <code class="i">npx</code>, no global install needed.</p></div><div class="step"><div class="sn">2</div><h3>Pick a folder</h3><p>e.g. <code class="i">./notes</code>, the <b>only</b> place the server may read.</p></div><div class="step"><div class="sn">3</div><h3>Connect</h3><p><code class="i">MCPToolset(StdioTransport(&#x27;npx&#x27;, [...]))</code></p></div><div class="step"><div class="sn">4</div><h3>Ask and check</h3><p>Ask a question; look at the tool calls in the messages.</p></div></div></div><div class="takeaways"><h3>Key takeaways</h3><div class="tk">Ready-made servers save you writing tools.</div><div class="tk">Scope the server to one folder.</div><div class="tk">Check <code class="i">new_messages()</code> to see which tools ran.</div></div></div><div class="col"><div class="blk"><div class="label"><div class="num">2</div><h2>In code</h2></div><div class="col" style="gap:12px"><pre class="code"><span class="kw">from</span> fastmcp.client.transports <span class="kw">import</span> <span class="ty">StdioTransport</span>
+<span class="kw">from</span> pydantic_ai <span class="kw">import</span> <span class="ty">Agent</span>
+<span class="kw">from</span> pydantic_ai.mcp <span class="kw">import</span> <span class="ty">MCPToolset</span>
+
+files = <span class="ty">MCPToolset</span>(<span class="ty">StdioTransport</span>(
+    command=<span class="st">&quot;npx&quot;</span>,
+    args=[<span class="st">&quot;-y&quot;</span>, <span class="st">&quot;@modelcontextprotocol/server-filesystem&quot;</span>,
+          <span class="st">&quot;./notes&quot;</span>],             <span class="cm"># the only allowed folder</span>
+))
+agent = <span class="ty">Agent</span>(<span class="st">&quot;anthropic:claude-sonnet-5-5&quot;</span>, toolsets=[files])
+
+result = agent.run_sync(<span class="st">&quot;List my notes and summarise the newest one.&quot;</span>)
+print(result.output)
+<span class="kw">for</span> m <span class="kw">in</span> result.new_messages():
+    print([p.part_kind <span class="kw">for</span> p <span class="kw">in</span> m.parts])</pre></div></div><div class="callout warn"><div class="ct">Least privilege</div>Give MCP servers the smallest scope that works: one folder, read-only keys. The model decides which tools to call.</div></div></div></div></div>
+<div class="foot"><span class="try"><b>Try it:</b> swap in a fetch MCP server and ask the agent to summarise a web page.</span><span class="brand">Pydantic AI · The 250-Prompt Method</span></div>
+</div></body></html>

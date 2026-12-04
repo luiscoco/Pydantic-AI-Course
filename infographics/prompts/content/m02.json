@@ -1,0 +1,679 @@
+[
+ {
+  "n": 26,
+  "title": "pydantic-ai vs pydantic-ai-slim",
+  "hook": "Same library, two packages. **pydantic-ai** installs everything; **pydantic-ai-slim** installs only the core, and you add the providers you need as **extras**.",
+  "kind": "concept",
+  "visual": {
+   "title": "Which install command?",
+   "type": "table",
+   "head": ["Command", "You get", "Pick it when"],
+   "rows": [
+    ["`pip install pydantic-ai`", "core + all providers + extras", "learning, trying things"],
+    ["`pip install \"pydantic-ai-slim[anthropic]\"`", "core + Anthropic SDK only", "production, small images"],
+    ["`\"pydantic-ai-slim[openai,google]\"`", "core + several providers", "you know your providers"],
+    ["`uv add pydantic-ai`", "same as pip, recorded in `pyproject.toml`", "uv projects"]
+   ]
+  },
+  "codeLabel": "Install and check",
+  "output": "> uv add pydantic-ai\n> python -c \"import pydantic_ai; print(pydantic_ai.__version__)\"\n2.78.0",
+  "callout": {"type": "tip", "title": "Extras = optional dependencies", "text": "Other extras add features, e.g. `logfire`, `mcp`, `evals`, `cli`. With slim, using a provider whose extra you didn't install fails with an import error."},
+  "takeaways": [
+   "Both packages give you `import pydantic_ai`.",
+   "Full package: simplest for this course.",
+   "Slim + extras: fewer dependencies to ship.",
+   "Quote the brackets in your shell: `\"...[x]\"`."
+  ],
+  "tryit": "in a fresh venv install only `pydantic-ai-slim[anthropic]` and run your first agent."
+ },
+ {
+  "n": 27,
+  "title": "API keys for each provider",
+  "hook": "Get a key from the provider's console, store it as an **environment variable** with the expected name, and Pydantic AI finds it when you create the agent.",
+  "kind": "concept",
+  "visual": {
+   "title": "Where each key goes",
+   "type": "table",
+   "head": ["Provider", "Get the key at", "Environment variable", "Model prefix"],
+   "rows": [
+    ["Anthropic", "console.anthropic.com", "`ANTHROPIC_API_KEY`", "`anthropic:`"],
+    ["OpenAI", "platform.openai.com", "`OPENAI_API_KEY`", "`openai:`"],
+    ["Google", "aistudio.google.com", "`GOOGLE_API_KEY` (or `GEMINI_API_KEY`)", "`google:`"]
+   ]
+  },
+  "code": "import os\nfrom pydantic_ai import Agent\nfrom pydantic_ai.models.anthropic import AnthropicModel\nfrom pydantic_ai.providers.anthropic import AnthropicProvider\n\n# 1. automatic: the provider reads ANTHROPIC_API_KEY\nagent = Agent(\"anthropic:claude-sonnet-5-5\")\n\n# 2. explicit: pass a key from anywhere you like\nmodel = AnthropicModel(\n    \"claude-sonnet-5-5\",\n    provider=AnthropicProvider(api_key=os.environ[\"MY_CLAUDE_KEY\"]),\n)\nagent = Agent(model)",
+  "codeLabel": "Two ways to give the key",
+  "callout": {"type": "warn", "title": "Checked at creation", "text": "If the variable is missing, `Agent(\"anthropic:…\")` raises `UserError` right away, before any request is sent."},
+  "takeaways": [
+   "Each provider looks for its own variable name.",
+   "Set keys in `.env` + `load_dotenv()`.",
+   "Pass `api_key=` to a Provider for full control.",
+   "Older code uses `google-gla:`; 2.78 uses `google:`."
+  ],
+  "tryit": "unset your key, create an agent, and read the `UserError` message carefully."
+ },
+ {
+  "n": 28,
+  "title": "Your first agent in four lines",
+  "hook": "An **Agent** wraps a model. Give it a question with `run_sync()` and read the answer from `result.output`.",
+  "kind": "concept",
+  "visual": {
+   "title": "What happens when you call run_sync()",
+   "type": "flow",
+   "steps": [
+    {"k": "Your code", "v": "run_sync(\"…\")", "p": "you send a question"},
+    {"k": "Agent", "v": "builds a request", "p": "instructions + your prompt"},
+    {"k": "Model", "v": "provider:model", "p": "the LLM writes an answer"},
+    {"k": "Result", "v": "result.output", "p": "a plain Python str"}
+   ]
+  },
+  "code": "from pydantic_ai import Agent\n\n# 1. create the agent once\nagent = Agent(\"anthropic:claude-sonnet-5-5\")\n\n# 2. run it with a question\nresult = agent.run_sync(\"What is Pydantic AI in one line?\")\n\n# 3. read the answer\nprint(result.output)",
+  "codeLabel": "hello_agent.py",
+  "output": "> python hello_agent.py\nA Python framework for building\ntype-safe agents on top of LLMs.",
+  "callout": {"type": "warn", "title": "Needs an API key", "text": "Set `ANTHROPIC_API_KEY` first. Without it, creating the agent raises `UserError`. No key yet? `Agent(\"test\")` runs offline."},
+  "takeaways": [
+   "`Agent(\"provider:model\")` picks the model.",
+   "`run_sync()` runs one question and waits.",
+   "`result.output` holds the answer.",
+   "Create the agent once and reuse it."
+  ],
+  "tryit": "change the question, then swap the model string for another provider and compare."
+ },
+ {
+  "n": 29,
+  "title": "The \"provider:model\" string",
+  "hook": "One string picks **who** runs the model and **which** model: the part before the colon is the provider, the part after is that provider's model name.",
+  "kind": "concept",
+  "visual": {
+   "title": "Main providers",
+   "type": "table",
+   "head": ["Provider", "Example string", "Note"],
+   "rows": [
+    ["Anthropic", "`anthropic:claude-sonnet-5-5`", "Claude models"],
+    ["OpenAI", "`openai:gpt-5`", "`openai-chat:` for the Chat Completions API"],
+    ["Google", "`google:gemini-2.5-flash`", "was `google-gla:` in older versions"],
+    ["Groq / Mistral", "`groq:…`, `mistral:mistral-large-latest`", "more hosted providers"],
+    ["Ollama (local)", "`ollama:llama3.2`", "needs `OLLAMA_BASE_URL`"],
+    ["Test", "`test`", "fake model, no key, no cost"]
+   ]
+  },
+  "code": "from pydantic_ai import Agent\n\nagent = Agent(\"antropic:claude-sonnet-5-5\")  # typo!",
+  "codeLabel": "A typo in the provider",
+  "output": "> python typo.py\nUserError: Unknown model:\nantropic:claude-sonnet-5-5. Did you mean\n'anthropic:claude-sonnet-5-5'?",
+  "takeaways": [
+   "Format: `provider:model-name`.",
+   "Unknown provider → `UserError` with a hint.",
+   "Model names are passed on to the provider.",
+   "Changing models = changing one string."
+  ],
+  "tryit": "list a few names with `from pydantic_ai.models import known_model_names`."
+ },
+ {
+  "n": 30,
+  "title": "Exercise: one question, two models",
+  "hook": "Run **the same prompt** on two models and compare the **answer**, the **tokens** and the **cost**.",
+  "kind": "exercise",
+  "visual": {
+   "title": "Your plan",
+   "type": "steps",
+   "items": [
+    {"h": "Pick two models", "p": "e.g. a small fast one and a larger one."},
+    {"h": "Loop over them", "p": "One `Agent` per model string, same question."},
+    {"h": "Print usage", "p": "`result.usage` shows input and output tokens."},
+    {"h": "Compare", "p": "Which answer is better? Which one was cheaper?"}
+   ]
+  },
+  "code": "from pydantic_ai import Agent\n\nquestion = \"Explain recursion to a 10-year-old.\"\nfor name in [\"anthropic:claude-haiku-5-5\",\n             \"anthropic:claude-sonnet-5-5\"]:\n    result = Agent(name).run_sync(question)\n    u = result.usage\n    print(name, u.input_tokens, u.output_tokens)\n    print(result.output[:80], \"\\n\")",
+  "output": "> python compare_models.py\nanthropic:claude-haiku-5-5 21 96\nImagine a set of nesting dolls…\n\nanthropic:claude-sonnet-5-5 21 142\nRecursion is when something is…",
+  "takeaways": [
+   "Same prompt, different models: different answers.",
+   "`result.usage` is a property, not a method.",
+   "Bigger models often use more output tokens.",
+   "Judge quality **and** cost together."
+  ],
+  "tryit": "add a third model and a word limit to the question; does the ranking change?"
+ },
+ {
+  "n": 31,
+  "title": "Inside AgentRunResult",
+  "hook": "`run_sync()` returns an **AgentRunResult**. Four members cover almost everything: the answer, the token usage, and the conversation messages.",
+  "kind": "concept",
+  "visual": {
+   "title": "The four you'll use most",
+   "type": "cards",
+   "items": [
+    {"tag": "result.output", "h": "The answer", "p": "A `str`, or your `output_type` object."},
+    {"tag": "result.usage", "h": "Token counts", "p": "A **property** (no `()` in 2.x): tokens and requests."},
+    {"tag": "all_messages()", "h": "Whole history", "p": "Every request and response, incl. earlier turns."},
+    {"tag": "new_messages()", "h": "This run only", "p": "Just the messages created by this run."}
+   ]
+  },
+  "code": "from pydantic_ai import Agent\n\nagent = Agent(\"test\")          # offline fake model\nresult = agent.run_sync(\"Hello!\")\n\nprint(result.output)\nu = result.usage\nprint(u.requests, u.input_tokens, u.output_tokens)\nprint(len(result.all_messages()))\nprint([m.kind for m in result.new_messages()])",
+  "codeLabel": "result_tour.py",
+  "output": "> python result_tour.py\nsuccess (no tool calls)\n1 51 4\n2\n['request', 'response']",
+  "takeaways": [
+   "Use `result.usage`, not `result.usage()`.",
+   "`all_messages()` / `new_messages()` are methods.",
+   "Pass messages back as `message_history=`.",
+   "`Agent(\"test\")` is great for exploring."
+  ],
+  "tryit": "print `result.all_messages_json()` to see the history as JSON."
+ },
+ {
+  "n": 32,
+  "title": "Tokens and the cost of a run",
+  "hook": "Models read and write **tokens** (word pieces, about 4 characters of English each). You pay per token, and **output tokens usually cost several times more** than input.",
+  "kind": "concept",
+  "visual": {
+   "title": "Where the tokens come from",
+   "type": "flow",
+   "steps": [
+    {"k": "Input tokens", "v": "what you send", "p": "instructions + history + prompt + tools"},
+    {"k": "Model", "v": "reads, then writes", "p": "one request (or more with tools)"},
+    {"k": "Output tokens", "v": "what it writes", "p": "the answer (+ tool calls)"},
+    {"k": "Cost", "v": "in × price + out × price", "p": "prices are per million tokens"}
+   ]
+  },
+  "code": "# example prices in $ per million tokens: check yours\nPRICE_IN, PRICE_OUT = 3.00, 15.00\n\nresult = agent.run_sync(\"Summarise this article: ...\")\nu = result.usage\ncost = (u.input_tokens * PRICE_IN\n        + u.output_tokens * PRICE_OUT) / 1_000_000\nprint(u.input_tokens, \"in,\", u.output_tokens, \"out\")\nprint(f\"about ${cost:.4f}\")",
+  "codeLabel": "cost.py",
+  "output": "> python cost.py\n1200 in, 400 out\nabout $0.0096",
+  "takeaways": [
+   "Long prompts and history raise input tokens.",
+   "Tool calls add extra requests and tokens.",
+   "Short answers save the expensive side.",
+   "Look up current prices on the provider's page."
+  ],
+  "tryit": "add \"answer in one sentence\" to the prompt and compare the cost."
+ },
+ {
+  "n": 33,
+  "title": "TestModel: agents with no key, no cost",
+  "hook": "**TestModel** is a fake model built into Pydantic AI. It answers instantly, calls your tools and fills your `output_type` with **valid dummy data**, all offline.",
+  "kind": "concept",
+  "visual": {
+   "title": "Two ways to use it",
+   "type": "compare",
+   "mode": "neutral",
+   "left": {"h": "Build the agent on it", "items": [
+    "`Agent(TestModel())` or `Agent(\"test\")`",
+    "No API key at all",
+    "Great for learning the API",
+    "Text output: `success (no tool calls)`"
+   ]},
+   "right": {"h": "Swap it in for tests", "items": [
+    "`with agent.override(model=TestModel()):`",
+    "Your real agent, a fake model",
+    "Perfect for unit tests",
+    "Creating the agent still needs a key (a dummy works)"
+   ]}
+  },
+  "code": "from pydantic import BaseModel\nfrom pydantic_ai import Agent\nfrom pydantic_ai.models.test import TestModel\n\nclass City(BaseModel):\n    name: str\n    population: int\n\nagent = Agent(TestModel(), output_type=City)\nresult = agent.run_sync(\"Biggest city in Spain?\")\nprint(result.output)",
+  "codeLabel": "offline.py",
+  "output": "> python offline.py\nname='a' population=0",
+  "takeaways": [
+   "The data is fake but always schema-valid.",
+   "TestModel calls every tool once by default.",
+   "Zero cost: run it as often as you like.",
+   "Use a real model to judge answer **quality**."
+  ],
+  "tryit": "add a tool to the agent and check `result.all_messages()` to see it was called."
+ },
+ {
+  "n": 34,
+  "title": "Model objects instead of strings",
+  "hook": "A string like `\"anthropic:claude-sonnet-5-5\"` is a shortcut. Building the **model object** yourself lets you choose the **provider**: its key, base URL or HTTP client.",
+  "kind": "concept",
+  "visual": {
+   "title": "String vs object",
+   "type": "compare",
+   "mode": "neutral",
+   "left": {"h": "Model string", "items": [
+    "Short and readable",
+    "Key from the environment",
+    "Default provider settings",
+    "Perfect for most scripts"
+   ]},
+   "right": {"h": "Model object + Provider", "items": [
+    "`AnthropicModel(name, provider=…)`",
+    "Your own `api_key=` or `base_url=`",
+    "Model-level `settings=`",
+    "Proxies, gateways, local servers"
+   ]}
+  },
+  "code": "from pydantic_ai import Agent\nfrom pydantic_ai.models.anthropic import AnthropicModel\nfrom pydantic_ai.models.openai import OpenAIChatModel\nfrom pydantic_ai.providers.anthropic import AnthropicProvider\nfrom pydantic_ai.providers.openai import OpenAIProvider\n\nclaude = AnthropicModel(\n    \"claude-sonnet-5-5\",\n    provider=AnthropicProvider(api_key=\"sk-ant-...\"),\n)\ngpt = OpenAIChatModel(\n    \"gpt-5\", provider=OpenAIProvider(api_key=\"sk-...\"),\n)\nagent = Agent(claude)   # or Agent(gpt)",
+  "codeLabel": "explicit_models.py",
+  "callout": {"type": "tip", "title": "OpenAI has two model classes", "text": "The `openai:` string gives `OpenAIResponsesModel` (Responses API). `OpenAIChatModel` uses Chat Completions, which most OpenAI-compatible servers speak."},
+  "takeaways": [
+   "Model = which model; Provider = how to reach it.",
+   "Pass the object where you'd pass a string.",
+   "Read keys from env vars, not literals.",
+   "Needed for local and compatible servers."
+  ],
+  "tryit": "print `type(Agent(\"openai:gpt-5\").model).__name__` (with a dummy key set)."
+ },
+ {
+  "n": 35,
+  "title": "Exercise: ask from the terminal",
+  "hook": "Build a tiny chat loop: read a question with `input()`, run the agent, print the answer, repeat until the user types **quit**.",
+  "kind": "exercise",
+  "visual": {
+   "title": "Your plan",
+   "type": "steps",
+   "items": [
+    {"h": "Create the agent", "p": "Once, at the top, with short instructions."},
+    {"h": "Loop", "p": "`while True:` read `input(\"You: \")`."},
+    {"h": "Exit cleanly", "p": "Stop on `quit`, `exit` or an empty line."},
+    {"h": "Answer", "p": "`run_sync()` and print `result.output`."}
+   ]
+  },
+  "code": "from pydantic_ai import Agent\n\nagent = Agent(\"anthropic:claude-sonnet-5-5\",\n              instructions=\"Answer in 1-2 sentences.\")\n\nwhile True:\n    question = input(\"You: \").strip()\n    if question.lower() in {\"\", \"quit\", \"exit\"}:\n        break\n    result = agent.run_sync(question)\n    print(\"AI:\", result.output, \"\\n\")",
+  "codeLabel": "ask.py",
+  "output": "> python ask.py\nYou: What is a token?\nAI: A small chunk of text, often part\nof a word, that a model reads or writes.\n\nYou: quit",
+  "takeaways": [
+   "Create the agent outside the loop.",
+   "Each run is independent: no memory yet.",
+   "`instructions=` shapes every answer.",
+   "Memory comes later with `message_history`."
+  ],
+  "tryit": "ask \"what did I just ask?\" and notice the agent doesn't remember."
+ },
+ {
+  "n": 36,
+  "title": "ModelSettings: tuning the model",
+  "hook": "**ModelSettings** are knobs sent with each request. The three classics control **randomness** and **length** of the answer.",
+  "kind": "concept",
+  "visual": {
+   "title": "The three classic settings",
+   "type": "table",
+   "head": ["Setting", "Controls", "Typical values"],
+   "rows": [
+    ["`temperature`", "randomness: low = focused, high = creative", "`0.0` facts · `0.7` default-ish · `1.0` ideas"],
+    ["`max_tokens`", "hard cap on output length (may cut the answer)", "`200`, `1000`"],
+    ["`top_p`", "only pick from the most likely words", "`0.9`; change this **or** temperature"]
+   ]
+  },
+  "code": "from pydantic_ai import Agent, ModelSettings\n\nagent = Agent(\"anthropic:claude-sonnet-5-5\")\nq = \"Name a fruit. One word only.\"\nfor t in (0.0, 1.0):\n    s = ModelSettings(temperature=t, max_tokens=20)\n    answers = [agent.run_sync(q, model_settings=s).output\n               for _ in range(3)]\n    print(t, answers)",
+  "codeLabel": "temperature.py",
+  "output": "> python temperature.py\n0.0 ['Apple', 'Apple', 'Apple']\n1.0 ['Mango', 'Kiwi', 'Apple']",
+  "takeaways": [
+   "`ModelSettings` is a typed dict: `{...}` works too.",
+   "Low temperature for extraction and facts.",
+   "`max_tokens` limits cost but can truncate.",
+   "Unsupported knobs are ignored by some models."
+  ],
+  "tryit": "set `max_tokens=5` and ask for a long story; see where it gets cut."
+ },
+ {
+  "n": 37,
+  "title": "Settings: agent vs run, who wins?",
+  "hook": "You can set `model_settings` on the **model**, the **agent** and each **run**. They are **merged key by key**, and the most specific one wins.",
+  "kind": "concept",
+  "visual": {
+   "title": "Merge order (later wins)",
+   "type": "flow",
+   "steps": [
+    {"k": "Model", "v": "AnthropicModel(settings=…)", "p": "lowest priority"},
+    {"k": "Agent", "v": "Agent(model_settings=…)", "p": "defaults for every run"},
+    {"k": "Run", "v": "run_sync(model_settings=…)", "p": "this call only: wins"},
+    {"k": "Sent", "v": "merged dict", "p": "unchanged keys are kept"}
+   ]
+  },
+  "code": "agent = Agent(\n    \"anthropic:claude-sonnet-5-5\",\n    model_settings={\"temperature\": 0.2, \"max_tokens\": 500},\n)\n\n# override temperature for this run only\nresult = agent.run_sync(\n    \"Write a slogan for a bakery.\",\n    model_settings={\"temperature\": 0.9},\n)",
+  "codeLabel": "settings_merge.py",
+  "output": "> python settings_merge.py\n# settings sent with this request:\n{'temperature': 0.9, 'max_tokens': 500}",
+  "takeaways": [
+   "Agent settings = sensible defaults.",
+   "Run settings = per-call exceptions.",
+   "Merging is per key, not all-or-nothing.",
+   "The agent's own settings never change."
+  ],
+  "tryit": "check it offline with a `FunctionModel` that returns `str(info.model_settings)`."
+ },
+ {
+  "n": 38,
+  "title": "Local models: Ollama and friends",
+  "hook": "Run models on your own machine with **Ollama**, or point Pydantic AI at **any OpenAI-compatible server** (vLLM, LM Studio…) by giving it a **base URL**.",
+  "kind": "concept",
+  "visual": {
+   "title": "Three ways in",
+   "type": "cards",
+   "items": [
+    {"tag": "string", "h": "\"ollama:llama3.2\"", "p": "Reads `OLLAMA_BASE_URL`, e.g. `http://localhost:11434/v1`."},
+    {"tag": "object", "h": "OllamaModel", "p": "Pass an `OllamaProvider(base_url=…)` explicitly."},
+    {"tag": "any server", "h": "OpenAIChatModel", "p": "With `OpenAIProvider(base_url=…, api_key=…)`."}
+   ]
+  },
+  "code": "from pydantic_ai import Agent\nfrom pydantic_ai.models.ollama import OllamaModel\nfrom pydantic_ai.models.openai import OpenAIChatModel\nfrom pydantic_ai.providers.ollama import OllamaProvider\nfrom pydantic_ai.providers.openai import OpenAIProvider\n\n# after: ollama pull llama3.2\nlocal = OllamaModel(\"llama3.2\", provider=OllamaProvider(\n    base_url=\"http://localhost:11434/v1\"))\n\n# any OpenAI-compatible server\nother = OpenAIChatModel(\"my-model\", provider=OpenAIProvider(\n    base_url=\"http://localhost:8000/v1\", api_key=\"unused\"))\n\nagent = Agent(local)\nprint(agent.run_sync(\"Say hi in French\").output)",
+  "codeLabel": "local_model.py",
+  "takeaways": [
+   "Local = free and private, but smaller models.",
+   "Note the `/v1` at the end of the URL.",
+   "Tool calling depends on the local model.",
+   "The rest of your agent code stays the same."
+  ],
+  "tryit": "install Ollama, pull a small model and rerun prompt #28's agent on it."
+ },
+ {
+  "n": 39,
+  "title": "FallbackModel: a backup model",
+  "hook": "**FallbackModel** tries models in order. If the first one fails with an API error (outage, rate limit, 5xx), the **next one** answers instead.",
+  "kind": "concept",
+  "visual": {
+   "title": "What happens on failure",
+   "type": "flow",
+   "steps": [
+    {"k": "Try 1st", "v": "claude-sonnet-5-5", "p": "normal case: it answers"},
+    {"k": "Fails?", "v": "ModelAPIError", "p": "e.g. HTTP 503 or 429"},
+    {"k": "Try 2nd", "v": "openai:gpt-5", "p": "same request"},
+    {"k": "All failed?", "v": "FallbackExceptionGroup", "p": "contains every error"}
+   ]
+  },
+  "code": "from pydantic_ai import Agent\nfrom pydantic_ai.models.fallback import FallbackModel\n\nmodel = FallbackModel(\n    \"anthropic:claude-sonnet-5-5\",   # tried first\n    \"openai:gpt-5\",                  # if the first fails\n)\nagent = Agent(model)\nresult = agent.run_sync(\"Say hi\")\nprint(result.response.model_name)",
+  "codeLabel": "fallback.py",
+  "output": "> python fallback.py\n# Anthropic down: the backup answered\ngpt-5",
+  "takeaways": [
+   "Accepts model strings or model objects.",
+   "Default trigger: `ModelAPIError` only.",
+   "Change it with `fallback_on=`.",
+   "Every model needs its own API key."
+  ],
+  "tryit": "test it offline: a `FunctionModel` that raises `ModelHTTPError(503, \"x\")`, then `TestModel()`."
+ },
+ {
+  "n": 40,
+  "title": "Exercise: a model-switcher script",
+  "hook": "Pick the model from the command line: `--model fast`, `--model smart` or `--model test`. Same prompt, any model, no code changes.",
+  "kind": "exercise",
+  "visual": {
+   "title": "Your plan",
+   "type": "steps",
+   "items": [
+    {"h": "Map names", "p": "A dict of nicknames → model strings."},
+    {"h": "Parse args", "p": "`argparse`: a prompt plus `--model` with `choices=`."},
+    {"h": "Run", "p": "Build the agent from the chosen string."},
+    {"h": "Show it", "p": "Print the model name with the answer."}
+   ]
+  },
+  "code": "import argparse\nfrom pydantic_ai import Agent\n\nMODELS = {\n    \"fast\": \"anthropic:claude-haiku-5-5\",\n    \"smart\": \"anthropic:claude-sonnet-5-5\",\n    \"test\": \"test\",\n}\nparser = argparse.ArgumentParser()\nparser.add_argument(\"prompt\")\nparser.add_argument(\"--model\", choices=MODELS, default=\"test\")\nargs = parser.parse_args()\n\nresult = Agent(MODELS[args.model]).run_sync(args.prompt)\nprint(f\"[{args.model}] {result.output}\")",
+  "codeLabel": "switch.py",
+  "output": "> python switch.py \"Hi\" --model test\n[test] success (no tool calls)\n> python switch.py \"Hi\" --model fast\n[fast] Hello! How can I help you today?",
+  "takeaways": [
+   "`choices=` rejects unknown names for you.",
+   "Defaulting to `test` keeps runs free.",
+   "Nicknames hide long model strings.",
+   "The agent code doesn't care which model."
+  ],
+  "tryit": "add a `--temperature` flag and pass it as `model_settings`."
+ },
+ {
+  "n": 41,
+  "title": "run_sync, run and run_stream",
+  "hook": "Three ways to run the same agent. They differ in **how you wait** for the answer, not in what the agent does.",
+  "kind": "concept",
+  "visual": {
+   "title": "Pick by situation",
+   "type": "table",
+   "head": ["Method", "How you call it", "You get", "Use it in"],
+   "rows": [
+    ["`run_sync()`", "plain call", "the full result", "scripts, notebooks, learning"],
+    ["`run()`", "`await` (async code)", "the full result", "web apps, many runs at once"],
+    ["`run_stream()`", "`async with … as stream`", "text as it's written", "chat UIs, long answers"]
+   ]
+  },
+  "code": "result = agent.run_sync(\"Hi\")        # waits, then returns\n\nresult = await agent.run(\"Hi\")       # inside async def\n\nasync with agent.run_stream(\"Hi\") as stream:\n    async for text in stream.stream_text(delta=True):\n        print(text, end=\"\")          # pieces as they arrive",
+  "codeLabel": "Same agent, three styles",
+  "takeaways": [
+   "`run_sync()` is `run()` wrapped for you.",
+   "`run()` lets you `gather` many runs.",
+   "Streaming improves perceived speed.",
+   "Details come in the streaming module."
+  ],
+  "tryit": "rewrite prompt #28 with `asyncio.run()` and `await agent.run(...)`."
+ },
+ {
+  "n": 42,
+  "title": "Inside one agent run",
+  "hook": "A run is a **loop**: the agent sends a request, the model either **answers** or **asks for a tool**; tool results go back to the model until it gives a final answer.",
+  "kind": "concept",
+  "visual": {
+   "title": "The agent loop",
+   "type": "flow",
+   "steps": [
+    {"k": "Your code", "v": "run_sync(prompt)", "p": "starts the run"},
+    {"k": "Request", "v": "ModelRequest", "p": "instructions + prompt + tool list"},
+    {"k": "Model", "v": "ModelResponse", "p": "text, or a tool call"},
+    {"k": "Tool?", "v": "run it, send result", "p": "loop back to the model"},
+    {"k": "Final", "v": "result.output", "p": "validated answer"}
+   ]
+  },
+  "code": "from pydantic_ai import Agent\n\nagent = Agent(\"test\")\n\n@agent.tool_plain\ndef roll_dice() -> int:\n    return 4\n\nresult = agent.run_sync(\"Roll a die\")\nfor m in result.all_messages():\n    print(m.kind, [p.part_kind for p in m.parts])",
+  "codeLabel": "Watch the loop (offline)",
+  "output": "> python loop.py\nrequest ['user-prompt']\nresponse ['tool-call']\nrequest ['tool-return']\nresponse ['text']",
+  "takeaways": [
+   "One run can make several model requests.",
+   "Your code waits until the loop ends.",
+   "Invalid output also loops: it's sent back.",
+   "Every step is a message you can inspect."
+  ],
+  "tryit": "add a second tool and count how many requests `result.usage.requests` reports."
+ },
+ {
+  "n": 43,
+  "title": "UsageLimits: a spending cap",
+  "hook": "Pass **UsageLimits** to a run to stop it when it uses too many requests or tokens. The run raises **UsageLimitExceeded** instead of quietly spending more.",
+  "kind": "concept",
+  "visual": {
+   "title": "Limits you can set",
+   "type": "table",
+   "head": ["Parameter", "Stops when…"],
+   "rows": [
+    ["`request_limit` (default **50**)", "too many model requests"],
+    ["`input_tokens_limit`", "too many tokens sent"],
+    ["`output_tokens_limit`", "too many tokens generated"],
+    ["`total_tokens_limit`", "input + output too high"],
+    ["`tool_calls_limit`", "too many tool calls"]
+   ]
+  },
+  "code": "from pydantic_ai import Agent, UsageLimits\nfrom pydantic_ai.exceptions import UsageLimitExceeded\n\nagent = Agent(\"test\")\nlimits = UsageLimits(request_limit=3, output_tokens_limit=2)\ntry:\n    agent.run_sync(\"Write a poem\", usage_limits=limits)\nexcept UsageLimitExceeded as e:\n    print(\"Stopped:\", e)",
+  "codeLabel": "limits.py",
+  "output": "> python limits.py\nStopped: Exceeded the output_tokens_limit\nof 2 (output_tokens=4). Consider raising\nthe limit, or see the docs on usage limits…",
+  "takeaways": [
+   "Limits apply per run via `usage_limits=`.",
+   "Token limits are checked after each response.",
+   "`request_limit` stops runaway tool loops.",
+   "Always set limits in production."
+  ],
+  "tryit": "set `request_limit=1` on an agent with a tool and see which limit trips."
+ },
+ {
+  "n": 44,
+  "title": "Catching errors from a run",
+  "hook": "A run can fail for different reasons. Catch **specific** exceptions so you can react sensibly: retry, apologise, or fix your code.",
+  "kind": "concept",
+  "visual": {
+   "title": "Common exceptions (pydantic_ai.exceptions)",
+   "type": "table",
+   "head": ["Exception", "Means", "Typical reaction"],
+   "rows": [
+    ["`UsageLimitExceeded`", "a `UsageLimits` cap was hit", "tell the user, raise the limit"],
+    ["`ModelHTTPError`", "provider replied 4xx/5xx (`.status_code`)", "retry later, use a fallback"],
+    ["`ModelAPIError`", "parent of provider/connection errors", "catch-all for provider trouble"],
+    ["`UnexpectedModelBehavior`", "model kept giving invalid output", "simplify output, raise retries"],
+    ["`UserError`", "your setup is wrong (e.g. missing key)", "fix the code; don't catch it"]
+   ]
+  },
+  "code": "from pydantic_ai.exceptions import (\n    ModelHTTPError, UnexpectedModelBehavior, UsageLimitExceeded,\n)\n\ntry:\n    result = agent.run_sync(question, usage_limits=limits)\n    print(result.output)\nexcept UsageLimitExceeded:\n    print(\"That request was too big. Try a shorter one.\")\nexcept ModelHTTPError as e:\n    print(f\"Provider error {e.status_code}, try again soon.\")\nexcept UnexpectedModelBehavior as e:\n    print(\"The model's answer was unusable:\", e)",
+  "codeLabel": "safe_run.py",
+  "takeaways": [
+   "Catch the narrowest exception first.",
+   "`ModelHTTPError` has `.status_code` and `.body`.",
+   "A 429 means rate-limited: wait and retry.",
+   "Let `UserError` crash: it's a bug to fix."
+  ],
+  "tryit": "set a wrong API key and see which exception and status code you get."
+ },
+ {
+  "n": 45,
+  "title": "Exercise: fail on purpose, nicely",
+  "hook": "Give an agent a usage limit **so small it must fail**, catch the error, and show the user a **friendly message** instead of a traceback.",
+  "kind": "exercise",
+  "visual": {
+   "title": "Your plan",
+   "type": "steps",
+   "items": [
+    {"h": "Tiny limit", "p": "`UsageLimits(output_tokens_limit=1)`."},
+    {"h": "Run it", "p": "Pass it as `usage_limits=` to `run_sync()`."},
+    {"h": "Catch", "p": "`except UsageLimitExceeded:`"},
+    {"h": "Be kind", "p": "Print what happened and what to try next."}
+   ]
+  },
+  "code": "from pydantic_ai import Agent, UsageLimits\nfrom pydantic_ai.exceptions import UsageLimitExceeded\n\nagent = Agent(\"test\")                 # free, offline\ntiny = UsageLimits(output_tokens_limit=1)\n\ntry:\n    result = agent.run_sync(\"Tell me a long story\",\n                            usage_limits=tiny)\n    print(result.output)\nexcept UsageLimitExceeded:\n    print(\"Sorry! That answer would be too long.\")\n    print(\"Try a shorter question.\")",
+  "codeLabel": "friendly_limit.py",
+  "output": "> python friendly_limit.py\nSorry! That answer would be too long.\nTry a shorter question.",
+  "takeaways": [
+   "Testing failure paths is part of the job.",
+   "`Agent(\"test\")` makes this free to try.",
+   "Users see a message, not a traceback.",
+   "Log the real error `e` for yourself."
+  ],
+  "tryit": "switch to `request_limit=0` and change the message to match."
+ },
+ {
+  "n": 46,
+  "title": "See the raw messages",
+  "hook": "When an answer looks wrong, look at **what was really sent and received**. Every run keeps a list of messages, made of typed **parts**.",
+  "kind": "concept",
+  "visual": {
+   "title": "Three ways to look",
+   "type": "cards",
+   "items": [
+    {"tag": "result.all_messages()", "h": "After a run", "p": "The full list of `ModelRequest` / `ModelResponse`."},
+    {"tag": "capture_run_messages()", "h": "Even when it fails", "p": "Captures messages if the run raises."},
+    {"tag": "Logfire", "h": "Visual traces", "p": "Every request and tool call in a UI."}
+   ]
+  },
+  "code": "from pydantic_ai import Agent, capture_run_messages\n\nagent = Agent(\"test\", instructions=\"Be brief.\")\nwith capture_run_messages() as messages:\n    agent.run_sync(\"Hello!\")\n\nprint(messages[0].instructions)\nfor m in messages:\n    for part in m.parts:\n        print(m.kind, part.part_kind, part.content)",
+  "codeLabel": "debug_messages.py",
+  "output": "> python debug_messages.py\nBe brief.\nrequest user-prompt Hello!\nresponse text success (no tool calls)",
+  "takeaways": [
+   "Requests hold user prompts and tool returns.",
+   "Responses hold text and tool calls.",
+   "Instructions sit on the request.",
+   "`all_messages_json()` gives a JSON dump."
+  ],
+  "tryit": "wrap a failing run in `capture_run_messages()` and print what got that far."
+ },
+ {
+  "n": 47,
+  "title": "Create agents once, reuse them",
+  "hook": "An agent is a **configuration**, like a FastAPI `app`: define it once at module level and call it many times. It keeps **no conversation state** between runs.",
+  "kind": "concept",
+  "visual": {
+   "title": "Per request vs once",
+   "type": "compare",
+   "mode": "good-bad",
+   "left": {"h": "New Agent per request", "items": [
+    "Rebuilds model, tools and schema every time",
+    "Config scattered inside functions",
+    "Harder to test and to override",
+    "No benefit: runs don't share state anyway"
+   ]},
+   "right": {"h": "One module-level Agent", "items": [
+    "Built once at import",
+    "Tools registered with `@agent.tool`",
+    "Easy to `override()` in tests",
+    "Safe to share across requests"
+   ]}
+  },
+  "code": "# agents.py: created once, at import time\nfrom pydantic_ai import Agent\n\nsupport_agent = Agent(\n    \"anthropic:claude-sonnet-5-5\",\n    instructions=\"You are a friendly support agent.\",\n)\n\n# api.py: reused for every request\nfrom fastapi import FastAPI\nfrom agents import support_agent\n\napp = FastAPI()\n@app.get(\"/ask\")\nasync def ask(q: str):\n    return {\"answer\": (await support_agent.run(q)).output}",
+  "codeLabel": "agents.py + api.py",
+  "takeaways": [
+   "Agents are stateless: history is passed in.",
+   "Per-run data goes in `deps` and arguments.",
+   "Use `await agent.run()` in async web apps.",
+   "Same pattern as a FastAPI `app` object."
+  ],
+  "tryit": "time 100 `Agent(\"test\")` creations vs 100 runs of one agent."
+ },
+ {
+  "n": 48,
+  "title": "Organise a small agent project",
+  "hook": "Give each agent **its own file**, keep model names and settings in **one config place**, and let **main.py** wire them together.",
+  "kind": "concept",
+  "visual": {
+   "title": "Who does what",
+   "type": "cards",
+   "items": [
+    {"icon": "🤖", "h": "agents/*.py", "p": "One agent per file: model, instructions, tools, output type."},
+    {"icon": "⚙️", "h": "config.py", "p": "Model strings, settings, limits. Loads `.env`."},
+    {"icon": "▶️", "h": "main.py", "p": "Entry point: reads input, calls agents, prints."},
+    {"icon": "🧪", "h": "tests/", "p": "Each agent tested with `TestModel`."}
+   ]
+  },
+  "code": "# main.py\nfrom agents.summarizer import summarizer_agent\nfrom agents.translator import translator_agent\n\ndef main() -> None:\n    text = input(\"Text: \")\n    summary = summarizer_agent.run_sync(text).output\n    spanish = translator_agent.run_sync(summary).output\n    print(spanish)\n\nif __name__ == \"__main__\":\n    main()",
+  "codeLabel": "main.py and the folder",
+  "output": "my_project/\n├── agents/\n│   ├── __init__.py\n│   ├── summarizer.py\n│   └── translator.py\n├── tests/\n├── config.py\n├── main.py\n└── .env",
+  "takeaways": [
+   "One file per agent keeps changes small.",
+   "Import agents; don't rebuild them.",
+   "Central config makes switching models easy.",
+   "main.py stays short and readable."
+  ],
+  "tryit": "split your terminal Q&A script from prompt #35 into this layout."
+ },
+ {
+  "n": 49,
+  "title": "Mini-project: explain-a-word CLI",
+  "hook": "Combine Module 2 into one tool: `python explain.py serendipity --model …` prints a **simple explanation**, the **tokens used**, and a **friendly error** if anything fails.",
+  "kind": "project",
+  "visual": {
+   "title": "Build it in five steps",
+   "type": "steps",
+   "items": [
+    {"h": "Arguments", "p": "A word and a model flag, read with `argparse`."},
+    {"h": "Agent", "p": "Instructions: explain simply, with one example."},
+    {"h": "Limits", "p": "Cap the run at 2,000 tokens with `UsageLimits`."},
+    {"h": "Usage", "p": "Print input/output tokens from `result.usage`."},
+    {"h": "Errors", "p": "Catch limit and provider errors politely."}
+   ]
+  },
+  "code": "import argparse\nfrom pydantic_ai import Agent, UsageLimits\nfrom pydantic_ai.exceptions import ModelAPIError, UsageLimitExceeded\n\np = argparse.ArgumentParser(description=\"Explain a word simply\")\np.add_argument(\"word\")\np.add_argument(\"--model\", default=\"anthropic:claude-haiku-5-5\")\nargs = p.parse_args()\n\nagent = Agent(args.model, instructions=\"Explain the word simply, with one example.\")\ntry:\n    r = agent.run_sync(args.word, usage_limits=UsageLimits(total_tokens_limit=2000))\n    print(r.output)\n    print(f\"tokens: {r.usage.input_tokens} in / {r.usage.output_tokens} out\")\nexcept (UsageLimitExceeded, ModelAPIError) as e:\n    print(\"Sorry, that didn't work:\", e)",
+  "codeLabel": "explain.py",
+  "takeaways": [
+   "Small CLI = all Module 2 skills in one file.",
+   "`ModelAPIError` also covers `ModelHTTPError`.",
+   "`--model test` lets you try it for free.",
+   "A bad model string fails early with `UserError`."
+  ],
+  "tryit": "add `--lang es` so the explanation comes back in Spanish."
+ },
+ {
+  "n": 50,
+  "title": "Module 2 review quiz",
+  "hook": "Ten questions on **agents**, **models** and **results**. Answer from memory, then ask Claude to explain each mistake.",
+  "kind": "review",
+  "visual": {
+   "title": "What the quiz covers",
+   "type": "table",
+   "head": ["Topic", "Sample question"],
+   "rows": [
+    ["Setup", "When would you pick `pydantic-ai-slim`?"],
+    ["Model strings", "What goes before and after the colon?"],
+    ["Results", "Is it `result.usage` or `result.usage()`?"],
+    ["Settings", "Agent says 0.2, run says 0.9: which is used?"],
+    ["Safety", "Which exception does a `UsageLimits` cap raise?"],
+    ["Testing", "How do you run an agent with no API key?"]
+   ]
+  },
+  "code": "from pydantic_ai import Agent\n\nagent = Agent(\"test\")\nresult = agent.run_sync(\"Hi\")\nprint(type(result.output).__name__)\nprint(result.usage.requests)",
+  "codeLabel": "Sample question: what does this print?",
+  "output": "> python quiz.py\nstr\n1",
+  "takeaways": [
+   "Answer first, then check.",
+   "Rerun the prompt behind each mistake.",
+   "Use `Agent(\"test\")` to verify answers for free.",
+   "Aim for 8/10 before Module 3."
+  ],
+  "tryit": "ask Claude for 3 \"what does this print?\" questions using `TestModel`."
+ }
+]

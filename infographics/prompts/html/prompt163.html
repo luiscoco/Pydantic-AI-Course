@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Prompt 163 Infographic</title>
+<link rel="stylesheet" href="../prompt.css">
+<script>
+// Scale the body so it fills the 16:9 canvas without overflowing (widening it as it shrinks).
+addEventListener('load', () => {
+  const main = document.querySelector('.main'), fit = document.querySelector('.fit');
+  const W = 1488, avail = main.clientHeight - 24;
+  let s = 1;
+  for (let i = 0; i < 8; i++) {
+    fit.style.width = (W / s) + 'px';
+    const next = Math.max(0.55, Math.min(1.18, avail / fit.offsetHeight));
+    if (Math.abs(next - s) < 0.003) break;
+    s = next;
+  }
+  fit.style.width = (W / s) + 'px';
+  while (fit.offsetHeight * s > avail && s > 0.55) { s -= 0.01; fit.style.width = (W / s) + 'px'; }
+  fit.style.transform = `scale(${s})`;
+  document.body.dataset.s = s.toFixed(3);
+  document.body.dataset.over = fit.offsetHeight * s > avail + 2 ? '1' : '0';
+});
+</script>
+</head><body><div class="page">
+<header class="hero">
+  <div>
+    <div class="kicker">Learn Pydantic AI in 250 Prompts · Module 7 · <b>Prompt 163</b></div>
+    <h1>Trim safely: don&#x27;t break the pairs</h1>
+    <div class="hook">A blind <code class="i">messages[-10:]</code> can cut a <b>tool call away from its result</b> or start in the middle of a turn. Cut only where a <b>user turn begins</b>.</div>
+    <div class="badges"><span class="badge kind">Concept</span><span class="badge">Module 7 · Conversations and message history</span></div>
+  </div>
+  <div class="ask"><div class="k"><span class="who">💬</span>Prompt #163 · send this to Claude</div>
+    <p>What must I be careful about when trimming history, such as splitting a tool call from its result?</p></div>
+</header>
+<div class="main"><div class="fit"><div class="cols two"><div class="col"><div class="blk"><div class="label"><div class="num">1</div><h2>Bad cut vs safe cut</h2></div><div class="compare"><div class="col left"><h3>Risky trimming</h3><ul><li>starts on a <code class="i">ToolReturnPart</code> with no call</li><li>starts with a model reply</li><li>drops the first message holding <code class="i">system_prompt</code> parts</li></ul></div><div class="col right"><h3>Safe trimming</h3><ul><li>start at a request with a <code class="i">UserPromptPart</code></li><li>keep each <code class="i">ToolCallPart</code> with its result</li><li>put key rules in <code class="i">instructions</code> (re-sent each run)</li></ul></div></div></div><div class="takeaways"><h3>Key takeaways</h3><div class="tk">Tool call + tool result must stay together.</div><div class="tk">Cut only before a user prompt.</div><div class="tk"><code class="i">system_prompt</code> lives in history; <code class="i">instructions</code> don&#x27;t.</div><div class="tk">Test trimming with a tool-using <code class="i">TestModel</code>.</div></div></div><div class="col"><div class="blk"><div class="label"><div class="num">2</div><h2>safe_trim.py</h2></div><div class="col" style="gap:12px"><pre class="code"><span class="kw">from</span> pydantic_ai.messages <span class="kw">import</span> <span class="ty">ModelRequest</span>, <span class="ty">UserPromptPart</span>
+
+MAX = 10
+
+<span class="kw">def</span> starts_turn(msg) -&gt; <span class="ty">bool</span>:
+    <span class="kw">return</span> isinstance(msg, <span class="ty">ModelRequest</span>) <span class="kw">and</span> any(
+        isinstance(p, <span class="ty">UserPromptPart</span>) <span class="kw">for</span> p <span class="kw">in</span> msg.parts)
+
+<span class="kw">def</span> keep_recent_turns(messages):
+    cut = max(0, len(messages) - MAX)
+    <span class="kw">while</span> cut &gt; 0 <span class="kw">and</span> <span class="kw">not</span> starts_turn(messages[cut]):
+        cut -= 1          <span class="cm"># step back to the start of a user turn</span>
+    <span class="kw">return</span> messages[cut:]</pre></div></div><div class="callout idea"><div class="ct">2.x has a safety net</div>Before each request Pydantic AI repairs a dangling tool call or drops an orphan result, so the API won&#x27;t reject it. But the model still loses that context, so cut on turn boundaries anyway.</div></div></div></div></div>
+<div class="foot"><span class="try"><b>Try it:</b> feed <code class="i">keep_recent_turns</code> a history with tool calls and print the first kept message.</span><span class="brand">Pydantic AI · The 250-Prompt Method</span></div>
+</div></body></html>

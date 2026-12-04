@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Prompt 75 Infographic</title>
+<link rel="stylesheet" href="../prompt.css">
+<script>
+// Scale the body so it fills the 16:9 canvas without overflowing (widening it as it shrinks).
+addEventListener('load', () => {
+  const main = document.querySelector('.main'), fit = document.querySelector('.fit');
+  const W = 1488, avail = main.clientHeight - 24;
+  let s = 1;
+  for (let i = 0; i < 8; i++) {
+    fit.style.width = (W / s) + 'px';
+    const next = Math.max(0.55, Math.min(1.18, avail / fit.offsetHeight));
+    if (Math.abs(next - s) < 0.003) break;
+    s = next;
+  }
+  fit.style.width = (W / s) + 'px';
+  while (fit.offsetHeight * s > avail && s > 0.55) { s -= 0.01; fit.style.width = (W / s) + 'px'; }
+  fit.style.transform = `scale(${s})`;
+  document.body.dataset.s = s.toFixed(3);
+  document.body.dataset.over = fit.offsetHeight * s > avail + 2 ? '1' : '0';
+});
+</script>
+</head><body><div class="page">
+<header class="hero">
+  <div>
+    <div class="kicker">Learn Pydantic AI in 250 Prompts · Module 3 · <b>Prompt 75</b></div>
+    <h1>Module 3 review: instructions &amp; prompting</h1>
+    <div class="hook">Ten questions on everything about <b>instructions</b>. Answer each one before you look, then ask Claude to grade you.</div>
+    <div class="badges"><span class="badge kind">Review</span><span class="badge">Module 3 · Instructions and system prompts</span></div>
+  </div>
+  <div class="ask"><div class="k"><span class="who">💬</span>Prompt #75 · send this to Claude</div>
+    <p>Module 3 review: quiz me with 10 questions on instructions and prompting.</p></div>
+</header>
+<div class="main"><div class="fit"><div class="cols two"><div class="col"><div class="blk"><div class="label"><div class="num">1</div><h2>What the quiz covers</h2></div><table class="t"><tr><th>Topic</th><th>Sample question</th></tr><tr><td>instructions vs system_prompt</td><td>Which one is re-sent from message history?</td></tr><tr><td>Dynamic instructions</td><td>When does an <code class="i">@agent.instructions</code> function run?</td></tr><tr><td>Order and per-run text</td><td>In what order are the parts joined?</td></tr><tr><td>Writing good prompts</td><td>Name the four building blocks.</td></tr><tr><td>Few-shot, tone, length</td><td>Why is <code class="i">max_tokens</code> not a length instruction?</td></tr><tr><td>Safety</td><td>What is prompt injection, and one defence?</td></tr></table></div><div class="takeaways"><h3>Key takeaways</h3><div class="tk">Answer from memory first, then check.</div><div class="tk">Re-read the prompts you missed.</div><div class="tk">Run the offline <code class="i">&quot;test&quot;</code> snippets again.</div><div class="tk">Aim for 8 out of 10 before Module 4.</div></div></div><div class="col"><div class="blk"><div class="label"><div class="num">2</div><h2>Sample question</h2></div><div class="col" style="gap:12px"><pre class="code"><span class="cm"># Q3. Which instructions does the model receive?</span>
+agent = <span class="ty">Agent</span>(<span class="st">&quot;test&quot;</span>, instructions=<span class="st">&quot;A.&quot;</span>)
+
+<span class="fn">@agent.instructions</span>
+<span class="kw">def</span> b() -&gt; <span class="ty">str</span>:
+    <span class="kw">return</span> <span class="st">&quot;B.&quot;</span>
+
+agent.run_sync(<span class="st">&quot;hi&quot;</span>, instructions=<span class="st">&quot;C.&quot;</span>)</pre><pre class="out"><span class="p">&gt;</span> your answer?
+(a) A. B. C.
+(b) A. C. B.
+(c) C. only
+<span class="p">&gt;</span> correct: (b) static, per-run, dynamic</pre></div></div></div></div></div></div>
+<div class="foot"><span class="try"><b>Try it:</b> after the quiz, ask Claude for 3 extra questions on your weakest topic.</span><span class="brand">Pydantic AI · The 250-Prompt Method</span></div>
+</div></body></html>

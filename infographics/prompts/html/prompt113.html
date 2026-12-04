@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Prompt 113 Infographic</title>
+<link rel="stylesheet" href="../prompt.css">
+<script>
+// Scale the body so it fills the 16:9 canvas without overflowing (widening it as it shrinks).
+addEventListener('load', () => {
+  const main = document.querySelector('.main'), fit = document.querySelector('.fit');
+  const W = 1488, avail = main.clientHeight - 24;
+  let s = 1;
+  for (let i = 0; i < 8; i++) {
+    fit.style.width = (W / s) + 'px';
+    const next = Math.max(0.55, Math.min(1.18, avail / fit.offsetHeight));
+    if (Math.abs(next - s) < 0.003) break;
+    s = next;
+  }
+  fit.style.width = (W / s) + 'px';
+  while (fit.offsetHeight * s > avail && s > 0.55) { s -= 0.01; fit.style.width = (W / s) + 'px'; }
+  fit.style.transform = `scale(${s})`;
+  document.body.dataset.s = s.toFixed(3);
+  document.body.dataset.over = fit.offsetHeight * s > avail + 2 ? '1' : '0';
+});
+</script>
+</head><body><div class="page">
+<header class="hero">
+  <div>
+    <div class="kicker">Learn Pydantic AI in 250 Prompts · Module 5 · <b>Prompt 113</b></div>
+    <h1>Docstrings steer the model</h1>
+    <div class="hook">The model chooses tools only from their <b>name, description and parameter docs</b>. Vague docs give wrong or missing calls; precise docs give the right ones.</div>
+    <div class="badges"><span class="badge kind">Concept</span><span class="badge">Module 5 · Tools</span></div>
+  </div>
+  <div class="ask"><div class="k"><span class="who">💬</span>Prompt #113 · send this to Claude</div>
+    <p>Explain how tool docstrings and parameter descriptions affect when and how the model calls the tool.</p></div>
+</header>
+<div class="main"><div class="fit"><div class="cols two"><div class="col"><div class="blk"><div class="label"><div class="num">1</div><h2>Same function, different docs</h2></div><div class="compare"><div class="col left"><h3><code class="i">def search(q, n):</code></h3><ul><li>No docstring: the model must guess</li><li>Is <code class="i">q</code> a name, an ID, a sentence?</li><li>Called at the wrong time, or never</li></ul></div><div class="col right"><h3>Documented tool</h3><ul><li>Says <b>when</b> to use it</li><li>Each argument explained, with an example</li><li>Says what it <b>returns</b></li></ul></div></div></div><div class="takeaways"><h3>Key takeaways</h3><div class="tk">The first docstring line is the tool description.</div><div class="tk">The <code class="i">Args:</code> section documents each parameter.</div><div class="tk"><code class="i">require_parameter_descriptions=True</code> enforces docs.</div><div class="tk">Tell the model <b>when</b> to use the tool.</div></div></div><div class="col"><div class="blk"><div class="label"><div class="num">2</div><h2>A tool the model understands</h2></div><div class="col" style="gap:12px"><pre class="code"><span class="fn">@agent.tool_plain</span>(require_parameter_descriptions=<span class="kw">True</span>)
+<span class="kw">def</span> search_products(query: <span class="ty">str</span>, max_results: <span class="ty">int</span> = 5) -&gt; <span class="ty">list</span>[<span class="ty">str</span>]:
+    <span class="st">&quot;&quot;&quot;Search the shop catalog. Use for any product question.
+
+    Args:
+        query: Short keywords, e.g. &quot;red running shoes&quot;.
+        max_results: How many product names to return (1-20).
+
+    Returns:
+        Matching product names, best match first.
+    &quot;&quot;&quot;</span>
+    ...</pre></div></div></div></div></div></div>
+<div class="foot"><span class="try"><b>Try it:</b> remove the docstring, ask a product question and compare the tool calls.</span><span class="brand">Pydantic AI · The 250-Prompt Method</span></div>
+</div></body></html>

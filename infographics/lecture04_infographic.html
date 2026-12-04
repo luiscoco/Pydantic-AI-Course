@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Lecture 4 Infographic</title>
+<link rel="stylesheet" href="infographic.css">
+<script>addEventListener('load',()=>{document.body.dataset.h=Math.ceil(document.querySelector('.page').getBoundingClientRect().height)})</script>
+</head><body><div class="page">
+
+<header class="hero">
+  <div class="kicker">Pydantic AI Masterclass · Lecture 4</div>
+  <h1>Pydantic AI compared with other frameworks</h1>
+  <div class="hook">The best way to see the difference: do <b>the same task twice</b>, once with the raw provider SDK and once with Pydantic AI.</div>
+  <div class="badges"><span class="badge">Prompt #6 · Raw SDK vs Pydantic AI</span><span class="badge">Task: "Tell me about Lisbon." → a City object</span></div>
+</header>
+
+<section>
+  <div class="label"><div class="num">1</div><h2>The same task, two ways</h2><span class="ptag">PROMPT #6</span></div>
+  <div class="grid2">
+    <div class="card bad"><div class="tag" style="color:#B42318">Part A · Raw anthropic SDK</div><h3>You do all the work</h3>
+<pre class="code">client = anthropic.Anthropic()
+response = client.messages.create(
+    model=<span class="st">"claude-sonnet-5-5"</span>,
+    max_tokens=300,
+    system=<span class="st">"Reply ONLY with JSON: ..."</span>,
+    messages=[{<span class="st">"role"</span>: <span class="st">"user"</span>,
+               <span class="st">"content"</span>: PROMPT}],
+)
+text = response.content[0].text
+city = City.model_validate_json(text)
+<span class="cm"># crashes if the model adds a sentence</span></pre></div>
+    <div class="card good"><div class="tag" style="color:var(--green)">Part B · Pydantic AI</div><h3>Describe the output once</h3>
+<pre class="code">agent = Agent(
+    <span class="st">"anthropic:claude-sonnet-5-5"</span>,
+    output_type=<span class="ty">City</span>,
+)
+city = agent.run_sync(PROMPT).output
+<span class="cm"># already a City</span></pre>
+<pre class="out" style="margin-top:14px"><span class="p">&gt;</span> both parts print:
+name='Lisbon' country='Portugal'
+population=545000</pre>
+      <p class="mt-s">Same answer, <b>very different amount of work</b>.</p></div>
+  </div>
+</section>
+
+<section>
+  <div class="label"><div class="num">2</div><h2>What you had to do yourself in Part A</h2></div>
+  <div class="compare">
+    <div class="col left"><h3>Raw SDK</h3><ul>
+      <li>Describe the JSON shape in words and keep it in sync with <code class="i">City</code></li>
+      <li>Set <code class="i">max_tokens</code> and build the messages list</li>
+      <li>Dig the text out: <code class="i">response.content[0].text</code></li>
+      <li>Extra text or a code block → parsing <b>crashes</b></li>
+      <li>A wrong field → you retry by hand</li>
+      <li>Another provider → a new SDK and new code</li></ul></div>
+    <div class="col right"><h3>Pydantic AI</h3><ul>
+      <li>The shape comes from <code class="i">City</code> itself</li>
+      <li>Sensible defaults: you only send the prompt</li>
+      <li><code class="i">result.output</code> is already a <code class="i">City</code></li>
+      <li>Structured output uses a tool call: no free text to parse</li>
+      <li>The error goes back to the model, which <b>fixes its answer</b></li>
+      <li>Change the model string; the rest stays the same</li></ul></div>
+  </div>
+  <div class="callout warn"><div class="ct">Show the crash</div>Remove the word <b>ONLY</b> from the system prompt in Part A and run it a few times. Sooner or later: <code class="i">ValidationError: Invalid JSON</code>. Part B keeps working.</div>
+</section>
+
+<section>
+  <div class="label"><div class="num">3</div><h2>Your options</h2></div>
+  <table class="t">
+    <tr><th style="width:24%">Option</th><th>Good at</th><th>Watch out for</th></tr>
+    <tr><td>Raw provider SDK</td><td>Full control, newest provider features first</td><td>You write parsing, retries, the tool loop and testing. One provider only.</td></tr>
+    <tr><td>Big frameworks<br><span style="font-weight:400;color:var(--muted)">LangChain, LlamaIndex…</span></td><td>Many ready-made integrations and examples</td><td>Many concepts and layers. Loose types: errors appear at run time.</td></tr>
+    <tr><td>Pydantic AI</td><td>Plain Python and types, validated output, many providers, built-in testing</td><td>Fewer ready-made integrations: you write normal Python instead.</td></tr>
+  </table>
+</section>
+
+<section>
+  <div class="takeaways"><h3>Key takeaways</h3>
+    <div class="tk">With a raw SDK you write the request, the parsing and the retries yourself.</div>
+    <div class="tk">With Pydantic AI the <b>output type is the contract</b>: built, validated, fixed.</div>
+    <div class="tk">Use the raw SDK for a brand-new provider feature.</div>
+    <div class="tk">Use Pydantic AI for everything else in this course.</div>
+  </div>
+</section>
+
+<div class="run"><h3>Run it<small>Makes two model calls</small></h3><ol>
+  <li><b>1 · Activate</b><code>.venv\Scripts\Activate.ps1</code></li>
+  <li><b>2 · API key</b><code>$env:ANTHROPIC_API_KEY =<br>"sk-ant-…your key…"</code></li>
+  <li><b>3 · Run</b><code>python course_code\s01_welcome\<br>p006_raw_sdk_vs_pydantic_ai.py</code></li></ol></div>
+
+<div class="foot"><span>Try it: add <b>famous_for: list[str]</b>. What changes in Part A? And in Part B?</span><span>Pydantic AI Masterclass · The 250-Prompt Method</span></div>
+</div></body></html>

@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Prompt 136 Infographic</title>
+<link rel="stylesheet" href="../prompt.css">
+<script>
+// Scale the body so it fills the 16:9 canvas without overflowing (widening it as it shrinks).
+addEventListener('load', () => {
+  const main = document.querySelector('.main'), fit = document.querySelector('.fit');
+  const W = 1488, avail = main.clientHeight - 24;
+  let s = 1;
+  for (let i = 0; i < 8; i++) {
+    fit.style.width = (W / s) + 'px';
+    const next = Math.max(0.55, Math.min(1.18, avail / fit.offsetHeight));
+    if (Math.abs(next - s) < 0.003) break;
+    s = next;
+  }
+  fit.style.width = (W / s) + 'px';
+  while (fit.offsetHeight * s > avail && s > 0.55) { s -= 0.01; fit.style.width = (W / s) + 'px'; }
+  fit.style.transform = `scale(${s})`;
+  document.body.dataset.s = s.toFixed(3);
+  document.body.dataset.over = fit.offsetHeight * s > avail + 2 ? '1' : '0';
+});
+</script>
+</head><body><div class="page">
+<header class="hero">
+  <div>
+    <div class="kicker">Learn Pydantic AI in 250 Prompts · Module 6 · <b>Prompt 136</b></div>
+    <h1>Swap dependencies in tests</h1>
+    <div class="hook">In tests, pass a <b>fake</b> dependency (and a fake model). The agent code stays the same; only what you inject changes.</div>
+    <div class="badges"><span class="badge kind">Concept</span><span class="badge">Module 6 · Dependencies and RunContext</span></div>
+  </div>
+  <div class="ask"><div class="k"><span class="who">💬</span>Prompt #136 · send this to Claude</div>
+    <p>Show me how to swap dependencies in tests, e.g. replace the real database with a fake one.</p></div>
+</header>
+<div class="main"><div class="fit"><div class="cols two"><div class="col"><div class="blk"><div class="label"><div class="num">1</div><h2>Production vs test</h2></div><div class="compare neutral"><div class="col left"><h3>Production</h3><ul><li><code class="i">deps=Deps(db=RealDatabase())</code></li><li>Real model: costs tokens</li><li>Slow, needs network</li></ul></div><div class="col right"><h3>Test</h3><ul><li><code class="i">deps=Deps(db=FakeDB({...}))</code></li><li><code class="i">TestModel()</code>: free, offline</li><li>Fast and repeatable</li></ul></div></div></div><div class="takeaways"><h3>Key takeaways</h3><div class="tk">Fake deps = no real DB, no network.</div><div class="tk"><code class="i">TestModel</code> calls every tool and costs nothing.</div><div class="tk">Assert on what your tools returned.</div><div class="tk">Same agent object in prod and tests.</div></div></div><div class="col"><div class="blk"><div class="label"><div class="num">2</div><h2>test_bank.py</h2></div><div class="col" style="gap:12px"><pre class="code"><span class="kw">from</span> pydantic_ai.models.test <span class="kw">import</span> <span class="ty">TestModel</span>
+<span class="kw">from</span> bank_agent <span class="kw">import</span> agent, <span class="ty">BankDeps</span>
+
+<span class="kw">def</span> test_balance_reads_logged_in_customer():
+    db = {<span class="st">&quot;c1&quot;</span>: {<span class="st">&quot;balance&quot;</span>: 99.0}, <span class="st">&quot;c2&quot;</span>: {<span class="st">&quot;balance&quot;</span>: 5.0}}
+    deps = <span class="ty">BankDeps</span>(customer_id=<span class="st">&quot;c1&quot;</span>, db=db)
+
+    <span class="kw">with</span> agent.override(model=<span class="ty">TestModel</span>()):
+        result = agent.run_sync(<span class="st">&quot;Balance?&quot;</span>, deps=deps)
+
+    <span class="kw">assert</span> <span class="st">&quot;99.0&quot;</span> <span class="kw">in</span> result.output      <span class="cm"># c1&#x27;s money only</span>
+    <span class="kw">assert</span> <span class="st">&quot;5.0&quot;</span> <span class="kw">not</span> <span class="kw">in</span> result.output</pre><pre class="out"><span class="p">&gt;</span> pytest test_bank.py -q
+.
+1 passed in 0.42s</pre></div></div></div></div></div></div>
+<div class="foot"><span class="try"><b>Try it:</b> add a test for customer c2 and one for an unknown customer ID.</span><span class="brand">Pydantic AI · The 250-Prompt Method</span></div>
+</div></body></html>
