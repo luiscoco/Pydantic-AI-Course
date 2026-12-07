@@ -25,7 +25,7 @@ addEventListener('load', () => {
   <div>
     <div class="kicker">Learn Pydantic AI in 250 Prompts · Module 2 · <b>Prompt 34</b></div>
     <h1>Model objects instead of strings</h1>
-    <div class="hook">A string like <code class="i">&quot;anthropic:claude-sonnet-5-5&quot;</code> is a shortcut. Building the <b>model object</b> yourself lets you choose the <b>provider</b>: its key, base URL or HTTP client.</div>
+    <div class="hook">A string like <code class="i">&quot;anthropic:claude-haiku-5-5&quot;</code> is a shortcut. Building the <b>model object</b> yourself lets you choose the <b>provider</b>: its key, base URL or HTTP client.</div>
     <div class="badges"><span class="badge kind">Concept</span><span class="badge">Module 2 · Setup and your first agent</span></div>
   </div>
   <div class="ask"><div class="k"><span class="who">💬</span>Prompt #34 · send this to Claude</div>
@@ -38,7 +38,7 @@ addEventListener('load', () => {
 <span class="kw">from</span> pydantic_ai.providers.openai <span class="kw">import</span> <span class="ty">OpenAIProvider</span>
 
 claude = <span class="ty">AnthropicModel</span>(
-    <span class="st">&quot;claude-sonnet-5-5&quot;</span>,
+    <span class="st">&quot;claude-haiku-5-5&quot;</span>,
     provider=<span class="ty">AnthropicProvider</span>(api_key=<span class="st">&quot;sk-ant-...&quot;</span>),
 )
 gpt = <span class="ty">OpenAIChatModel</span>(

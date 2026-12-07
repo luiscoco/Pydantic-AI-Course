@@ -1,9 +1,12 @@
 # Prompt #33 - run_sync and result.output
 # Run prompts: "Write a haiku about Python." and "Now one about Java."
 
+from dotenv import load_dotenv
 from pydantic_ai import Agent
 
-agent = Agent("anthropic:claude-sonnet-5-5")
+load_dotenv()  # reads ANTHROPIC_API_KEY from the .env file in the course folder
+
+agent = Agent("anthropic:claude-haiku-5-5")
 
 result = agent.run_sync("Write a haiku about Python.")  # waits for the answer
 print(result.output)        # the answer

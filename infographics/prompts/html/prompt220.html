@@ -39,7 +39,7 @@ addEventListener('load', () => {
 logfire.configure(send_to_logfire=<span class="kw">False</span>)   <span class="cm"># OTel only</span>
 logfire.instrument_pydantic_ai()
 
-agent = <span class="ty">Agent</span>(<span class="st">&quot;anthropic:claude-sonnet-5-5&quot;</span>, name=<span class="st">&quot;support_agent&quot;</span>)
+agent = <span class="ty">Agent</span>(<span class="st">&quot;anthropic:claude-haiku-5-5&quot;</span>, name=<span class="st">&quot;support_agent&quot;</span>)
 agent.run_sync(<span class="st">&quot;hi&quot;</span>)</pre></div></div><div class="callout idea"><div class="ct">Already have an OTel SDK set up?</div>Skip Logfire and call <code class="i">Agent.instrument_all()</code>: agents then use your global tracer provider.</div></div></div></div></div>
 <div class="foot"><span class="try"><b>Try it:</b> run Jaeger in Docker, set the endpoint, and find your agent&#x27;s trace.</span><span class="brand">Pydantic AI · The 250-Prompt Method</span></div>
 </div></body></html>

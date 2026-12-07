@@ -38,7 +38,7 @@ PROMPTS = <span class="ty">Path</span>(__file__).parent / <span class="st">&quot
 
 <span class="cm"># read once, when the program starts</span>
 text = (PROMPTS / <span class="st">&quot;tutor.md&quot;</span>).read_text(encoding=<span class="st">&quot;utf-8&quot;</span>)
-agent = <span class="ty">Agent</span>(<span class="st">&quot;anthropic:claude-sonnet-5-5&quot;</span>, instructions=text)
+agent = <span class="ty">Agent</span>(<span class="st">&quot;anthropic:claude-haiku-5-5&quot;</span>, instructions=text)
 
 <span class="cm"># or: re-read on every run (edit while the app runs)</span>
 <span class="fn">@agent.instructions</span>

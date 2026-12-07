@@ -34,7 +34,7 @@ addEventListener('load', () => {
 <div class="main"><div class="fit"><div class="cols two"><div class="col"><div class="blk"><div class="label"><div class="num">1</div><h2>The decision the agent makes</h2></div><div class="flow"><div class="fbox c-slate"><div class="k">User asks</div><div class="v">any question</div><p>on or off topic</p></div><div class="sep">→</div><div class="fbox c-blue"><div class="k">Check scope</div><div class="v">&quot;only the course&quot;</div><p>your rule decides</p></div><div class="sep">→</div><div class="fbox c-purple"><div class="k">In scope</div><div class="v">answer</div><p>as normal</p></div><div class="sep">→</div><div class="fbox c-teal"><div class="k">Out of scope</div><div class="v">polite refusal</div><p>+ suggest a real topic</p></div></div></div><div class="takeaways"><h3>Key takeaways</h3><div class="tk">State the allowed topics clearly.</div><div class="tk">Script the refusal so it is polite and short.</div><div class="tk">Offer a next step instead of a dead end.</div><div class="tk">Test mixed questions (half on, half off topic).</div></div></div><div class="col"><div class="blk"><div class="label"><div class="num">2</div><h2>on_topic.py</h2></div><div class="col" style="gap:12px"><pre class="code"><span class="kw">from</span> pydantic_ai <span class="kw">import</span> <span class="ty">Agent</span>
 
 agent = <span class="ty">Agent</span>(
-    <span class="st">&quot;anthropic:claude-sonnet-5-5&quot;</span>,
+    <span class="st">&quot;anthropic:claude-haiku-5-5&quot;</span>,
     instructions=(
         <span class="st">&quot;Help only with questions about our Python course.\n&quot;</span>
         <span class="st">&quot;Otherwise, say kindly that you can only help &quot;</span>

@@ -31,18 +31,18 @@ addEventListener('load', () => {
   <div class="ask"><div class="k"><span class="who">💬</span>Prompt #31 · send this to Claude</div>
     <p>What is inside AgentRunResult? Show output, usage(), all_messages() and new_messages().</p></div>
 </header>
-<div class="main"><div class="fit"><div class="cols two"><div class="col"><div class="blk"><div class="label"><div class="num">1</div><h2>The four you&#x27;ll use most</h2></div><div class="grid4"><div class="card"><div class="tag">result.output</div><h3>The answer</h3><p>A <code class="i">str</code>, or your <code class="i">output_type</code> object.</p></div><div class="card"><div class="tag">result.usage</div><h3>Token counts</h3><p>A <b>property</b> (no <code class="i">()</code> in 2.x): tokens and requests.</p></div><div class="card"><div class="tag">all_messages()</div><h3>Whole history</h3><p>Every request and response, incl. earlier turns.</p></div><div class="card"><div class="tag">new_messages()</div><h3>This run only</h3><p>Just the messages created by this run.</p></div></div></div><div class="takeaways"><h3>Key takeaways</h3><div class="tk">Use <code class="i">result.usage</code>, not <code class="i">result.usage()</code>.</div><div class="tk"><code class="i">all_messages()</code> / <code class="i">new_messages()</code> are methods.</div><div class="tk">Pass messages back as <code class="i">message_history=</code>.</div><div class="tk"><code class="i">Agent(&quot;test&quot;)</code> is great for exploring.</div></div></div><div class="col"><div class="blk"><div class="label"><div class="num">2</div><h2>result_tour.py</h2></div><div class="col" style="gap:12px"><pre class="code"><span class="kw">from</span> pydantic_ai <span class="kw">import</span> <span class="ty">Agent</span>
+<div class="main"><div class="fit"><div class="cols two"><div class="col"><div class="blk"><div class="label"><div class="num">1</div><h2>The four you&#x27;ll use most</h2></div><div class="grid4"><div class="card"><div class="tag">result.output</div><h3>The answer</h3><p>A <code class="i">str</code>, or your <code class="i">output_type</code> object.</p></div><div class="card"><div class="tag">result.usage</div><h3>Token counts</h3><p>A <b>property</b> (no <code class="i">()</code> in 2.x): tokens and requests.</p></div><div class="card"><div class="tag">all_messages()</div><h3>Whole history</h3><p>Every request and response, incl. earlier turns.</p></div><div class="card"><div class="tag">new_messages()</div><h3>This run only</h3><p>Just the messages created by this run.</p></div></div></div><div class="takeaways"><h3>Key takeaways</h3><div class="tk">Use <code class="i">result.usage</code>, not <code class="i">result.usage()</code>.</div><div class="tk"><code class="i">all_messages()</code> / <code class="i">new_messages()</code> are methods.</div><div class="tk">Pass messages back as <code class="i">message_history=</code>.</div><div class="tk">Haiku 5.5 keeps exploring cheap.</div></div></div><div class="col"><div class="blk"><div class="label"><div class="num">2</div><h2>result_tour.py</h2></div><div class="col" style="gap:12px"><pre class="code"><span class="kw">from</span> pydantic_ai <span class="kw">import</span> <span class="ty">Agent</span>
 
-agent = <span class="ty">Agent</span>(<span class="st">&quot;test&quot;</span>)          <span class="cm"># offline fake model</span>
-result = agent.run_sync(<span class="st">&quot;Hello!&quot;</span>)
+agent = <span class="ty">Agent</span>(<span class="st">&quot;anthropic:claude-haiku-5-5&quot;</span>)
+result = agent.run_sync(<span class="st">&quot;Say hello in five words.&quot;</span>)
 
 print(result.output)
 u = result.usage
 print(u.requests, u.input_tokens, u.output_tokens)
 print(len(result.all_messages()))
 print([m.kind <span class="kw">for</span> m <span class="kw">in</span> result.new_messages()])</pre><pre class="out"><span class="p">&gt;</span> python result_tour.py
-success (no tool calls)
-1 51 4
+Hello there, friend! How are you?
+1 16 14
 2
 [&#x27;request&#x27;, &#x27;response&#x27;]</pre></div></div></div></div></div></div>
 <div class="foot"><span class="try"><b>Try it:</b> print <code class="i">result.all_messages_json()</code> to see the history as JSON.</span><span class="brand">Pydantic AI · The 250-Prompt Method</span></div>

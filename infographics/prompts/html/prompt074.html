@@ -36,7 +36,7 @@ addEventListener('load', () => {
 
 PERSONA = <span class="st">&quot;You are Sam, an upbeat study buddy for teenagers.&quot;</span>
 FORMAT = <span class="st">&quot;Reply: 1) 2-sentence answer 2) quiz question 3) study tip.&quot;</span>
-buddy = <span class="ty">Agent</span>(<span class="st">&quot;anthropic:claude-sonnet-5-5&quot;</span>,
+buddy = <span class="ty">Agent</span>(<span class="st">&quot;anthropic:claude-haiku-5-5&quot;</span>,
               instructions=[PERSONA, FORMAT])
 
 <span class="fn">@buddy.instructions</span>

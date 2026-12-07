@@ -37,7 +37,7 @@ addEventListener('load', () => {
     amount: <span class="ty">float</span>
 
 <span class="ty">Kind</span> = <span class="ty">Literal</span>[<span class="st">&quot;food&quot;</span>, <span class="st">&quot;rent&quot;</span>, <span class="st">&quot;transport&quot;</span>, <span class="st">&quot;fun&quot;</span>, <span class="st">&quot;bills&quot;</span>, <span class="st">&quot;other&quot;</span>]
-helper = <span class="ty">Agent</span>(<span class="st">&quot;anthropic:claude-sonnet-5-5&quot;</span>, deps_type=<span class="ty">list</span>[<span class="ty">Transaction</span>])
+helper = <span class="ty">Agent</span>(<span class="st">&quot;anthropic:claude-haiku-5-5&quot;</span>, deps_type=<span class="ty">list</span>[<span class="ty">Transaction</span>])
 
 <span class="fn">@helper.tool</span>
 <span class="kw">def</span> total_by_category(ctx: <span class="ty">RunContext</span>[<span class="ty">list</span>[<span class="ty">Transaction</span>]], month: <span class="ty">int</span>) -&gt; <span class="ty">dict</span>:

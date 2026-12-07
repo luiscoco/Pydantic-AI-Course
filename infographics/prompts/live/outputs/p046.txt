@@ -1,0 +1,3 @@
+Be brief.
+request user-prompt Hello!
+response text Hello! How can I help you today?

@@ -37,7 +37,7 @@
     {"k": "Answer", "v": "\"Hi Lucía!\"", "p": "personalised output"}
    ]
   },
-  "code": "from pydantic_ai import Agent, RunContext\n\nagent = Agent(\"anthropic:claude-sonnet-5-5\", deps_type=str)\n\n@agent.instructions\ndef use_name(ctx: RunContext[str]) -> str:\n    return f\"The user's name is {ctx.deps}. Use it.\"\n\nresult = agent.run_sync(\"Say hi to me!\", deps=\"Lucía\")\nprint(result.output)",
+  "code": "from pydantic_ai import Agent, RunContext\n\nagent = Agent(\"anthropic:claude-haiku-5-5\", deps_type=str)\n\n@agent.instructions\ndef use_name(ctx: RunContext[str]) -> str:\n    return f\"The user's name is {ctx.deps}. Use it.\"\n\nresult = agent.run_sync(\"Say hi to me!\", deps=\"Lucía\")\nprint(result.output)",
   "codeLabel": "hello_deps.py",
   "output": "> python hello_deps.py\nHi Lucía! Great to see you. 👋",
   "takeaways": [
@@ -66,9 +66,9 @@
     ["`ctx.tool_name`", "Name of the running tool", "Shared helper code"]
    ]
   },
-  "code": "from pydantic_ai import Agent, RunContext\nagent = Agent(\"test\", deps_type=str)\n\n@agent.tool\ndef peek(ctx: RunContext[str]) -> str:\n    print(\"deps    :\", ctx.deps)\n    print(\"model   :\", ctx.model.model_name)\n    print(\"requests:\", ctx.usage.requests)\n    print(\"messages:\", len(ctx.messages))\n    print(\"retry   :\", ctx.retry, \"of\", ctx.max_retries)\n    print(\"tool    :\", ctx.tool_name)\n    return \"ok\"\n\nagent.run_sync(\"hi\", deps=\"ana\")",
-  "codeLabel": "peek_ctx.py (no API key)",
-  "output": "> python peek_ctx.py\ndeps    : ana\nmodel   : test\nrequests: 1\nmessages: 2\nretry   : 0 of 1\ntool    : peek",
+  "code": "from pydantic_ai import Agent, RunContext\nagent = Agent(\"anthropic:claude-haiku-5-5\", deps_type=str)\n\n@agent.tool\ndef peek(ctx: RunContext[str]) -> str:\n    print(\"deps    :\", ctx.deps)\n    print(\"model   :\", ctx.model.model_name)\n    print(\"requests:\", ctx.usage.requests)\n    print(\"messages:\", len(ctx.messages))\n    print(\"retry   :\", ctx.retry, \"of\", ctx.max_retries)\n    print(\"tool    :\", ctx.tool_name)\n    return \"ok\"\n\nagent.run_sync(\"Call the peek tool.\", deps=\"ana\")",
+  "codeLabel": "peek_ctx.py",
+  "output": "> python peek_ctx.py\ndeps    : ana\nmodel   : claude-haiku-5-5\nrequests: 1\nmessages: 2\nretry   : 0 of 1\ntool    : peek",
   "takeaways": [
    "Tools get `ctx` with `@agent.tool`, not `tool_plain`.",
    "`ctx.deps` is typed by `RunContext[YourType]`.",
@@ -91,7 +91,7 @@
     {"icon": "🧪", "h": "Easy to fake", "p": "Tests build a `Deps(...)` with test values."}
    ]
   },
-  "code": "from dataclasses import dataclass\nfrom pydantic_ai import Agent, RunContext\n@dataclass\nclass Deps:\n    user_id: int\n    api_key: str\n    plan: str = \"free\"\n\nagent = Agent(\"anthropic:claude-sonnet-5-5\", deps_type=Deps)\n\n@agent.tool\ndef my_plan(ctx: RunContext[Deps]) -> str:\n    \"\"\"The current user's plan.\"\"\"\n    return f\"user {ctx.deps.user_id}: {ctx.deps.plan} plan\"\n\nprint(agent.run_sync(\"What plan am I on?\", deps=Deps(42, \"sk-…\", \"pro\")).output)",
+  "code": "from dataclasses import dataclass\nfrom pydantic_ai import Agent, RunContext\n@dataclass\nclass Deps:\n    user_id: int\n    api_key: str\n    plan: str = \"free\"\n\nagent = Agent(\"anthropic:claude-haiku-5-5\", deps_type=Deps)\n\n@agent.tool\ndef my_plan(ctx: RunContext[Deps]) -> str:\n    \"\"\"The current user's plan.\"\"\"\n    return f\"user {ctx.deps.user_id}: {ctx.deps.plan} plan\"\n\nprint(agent.run_sync(\"What plan am I on?\", deps=Deps(42, \"sk-…\", \"pro\")).output)",
   "codeLabel": "dataclass_deps.py",
   "takeaways": [
    "`deps_type=Deps`, `RunContext[Deps]`, `deps=Deps(...)`.",
@@ -166,7 +166,7 @@
     {"icon": "🧪", "h": "Mock in tests", "p": "Pass a client with `httpx.MockTransport`."}
    ]
   },
-  "code": "from dataclasses import dataclass\nimport httpx\nfrom pydantic_ai import Agent, RunContext\n\n@dataclass\nclass Deps:\n    http: httpx.AsyncClient\n\nagent = Agent(\"anthropic:claude-sonnet-5-5\", deps_type=Deps)\n\n@agent.tool\nasync def get_rate(ctx: RunContext[Deps], base: str, to: str) -> float:\n    \"\"\"Exchange rate from one currency to another.\"\"\"\n    r = await ctx.deps.http.get(\"https://api.frankfurter.app/latest\",\n                                params={\"from\": base, \"to\": to})\n    return r.json()[\"rates\"][to]",
+  "code": "from dataclasses import dataclass\nimport httpx\nfrom pydantic_ai import Agent, RunContext\n\n@dataclass\nclass Deps:\n    http: httpx.AsyncClient\n\nagent = Agent(\"anthropic:claude-haiku-5-5\", deps_type=Deps)\n\n@agent.tool\nasync def get_rate(ctx: RunContext[Deps], base: str, to: str) -> float:\n    \"\"\"Exchange rate from one currency to another.\"\"\"\n    r = await ctx.deps.http.get(\"https://api.frankfurter.app/latest\",\n                                params={\"from\": base, \"to\": to})\n    return r.json()[\"rates\"][to]",
   "codeLabel": "shared_client.py (more tools can use ctx.deps.http too)",
   "callout": {"type": "tip", "title": "Open it, run, close it", "text": "`async with httpx.AsyncClient(timeout=10) as http: await agent.run(q, deps=Deps(http))` closes the client cleanly when you are done."},
   "takeaways": [
@@ -189,7 +189,7 @@
    "left": {"h": "Model controls", "items": ["Which tool to call", "The argument: `author=\"Orwell\"`"]},
    "right": {"h": "Your code controls", "items": ["The connection (from deps)", "The SQL text, with `?` placeholders"]}
   },
-  "code": "import sqlite3\nfrom dataclasses import dataclass\nfrom pydantic_ai import Agent, RunContext\n@dataclass\nclass Deps:\n    db: sqlite3.Connection\n\nagent = Agent(\"anthropic:claude-sonnet-5-5\", deps_type=Deps)\n\n@agent.tool\ndef books_by(ctx: RunContext[Deps], author: str) -> list[str]:\n    \"\"\"Titles of books by an author (partial names OK).\"\"\"\n    sql = \"SELECT title FROM books WHERE author LIKE ?\"\n    return [r[0] for r in ctx.deps.db.execute(sql, (f\"%{author}%\",))]\n\ndb = sqlite3.connect(\"library.db\", check_same_thread=False)",
+  "code": "import sqlite3\nfrom dataclasses import dataclass\nfrom pydantic_ai import Agent, RunContext\n@dataclass\nclass Deps:\n    db: sqlite3.Connection\n\nagent = Agent(\"anthropic:claude-haiku-5-5\", deps_type=Deps)\n\n@agent.tool\ndef books_by(ctx: RunContext[Deps], author: str) -> list[str]:\n    \"\"\"Titles of books by an author (partial names OK).\"\"\"\n    sql = \"SELECT title FROM books WHERE author LIKE ?\"\n    return [r[0] for r in ctx.deps.db.execute(sql, (f\"%{author}%\",))]\n\ndb = sqlite3.connect(\"library.db\", check_same_thread=False)",
   "codeLabel": "library_tool.py",
   "callout": {"type": "warn", "title": "Why check_same_thread=False?", "text": "Sync tools run in a worker thread. Without it you get `ProgrammingError: SQLite objects created in a thread can only be used in that same thread.`"},
   "takeaways": [
@@ -212,7 +212,7 @@
    "left": {"h": "No type hints", "items": ["Wrong deps only fails inside a tool", "`AttributeError` mid-run, after model calls", "You paid for tokens to find a typo"]},
    "right": {"h": "`deps_type` + `RunContext[Deps]`", "items": ["Red squiggle as you type", "Autocomplete on `ctx.deps.`", "Wrong `deps=` flagged at the call site"]}
   },
-  "code": "@dataclass\nclass Deps:\n    user_id: int\n\nagent = Agent(\"anthropic:claude-sonnet-5-5\", deps_type=Deps)\n\n@agent.tool\ndef orders(ctx: RunContext[str]) -> str:   # ❌ checker: tool expects str deps, agent has Deps\n    return ctx.deps.upper()\n\nagent.run_sync(\"Hi\", deps=42)              # ❌ checker: int is not Deps\nagent.run_sync(\"Hi\", deps=Deps(user_id=42))  # ✅",
+  "code": "@dataclass\nclass Deps:\n    user_id: int\n\nagent = Agent(\"anthropic:claude-haiku-5-5\", deps_type=Deps)\n\n@agent.tool\ndef orders(ctx: RunContext[str]) -> str:   # ❌ checker: tool expects str deps, agent has Deps\n    return ctx.deps.upper()\n\nagent.run_sync(\"Hi\", deps=42)              # ❌ checker: int is not Deps\nagent.run_sync(\"Hi\", deps=Deps(user_id=42))  # ✅",
   "codeLabel": "What your editor flags (Python itself won't stop it)",
   "takeaways": [
    "Python doesn't check deps types at runtime.",
@@ -287,9 +287,9 @@
     ["`instructions=`", "The instructions", "Try a new prompt"]
    ]
   },
-  "code": "from dataclasses import dataclass\nfrom pydantic_ai import Agent, RunContext\nfrom pydantic_ai.models.test import TestModel\n\n@dataclass\nclass Deps:\n    db: dict[str, int]\n\nagent = Agent(\"test\", deps_type=Deps)   # real model in prod\n\n@agent.tool\ndef balance(ctx: RunContext[Deps], user: str) -> int:\n    return ctx.deps.db.get(user, 0)\n\nwith agent.override(deps=Deps({\"a\": 250}), model=TestModel()):\n    print(agent.run_sync(\"Balance?\", deps=Deps({})).output)",
-  "codeLabel": "override_demo.py (no API key)",
-  "output": "> python override_demo.py\n{\"balance\":250}\n# override deps won over deps=Deps({})",
+  "code": "from dataclasses import dataclass\nfrom pydantic_ai import Agent, RunContext\n\n@dataclass\nclass Deps:\n    db: dict[str, int]\n\nagent = Agent(\"anthropic:claude-haiku-5-5\", deps_type=Deps)\n\n@agent.tool\ndef balance(ctx: RunContext[Deps], user: str) -> int:\n    return ctx.deps.db.get(user, 0)\n\nwith agent.override(deps=Deps({\"ana\": 250})):\n    r = agent.run_sync(\"Balance of user 'ana'? Number only.\",\n                       deps=Deps({}))\n    print(r.output)",
+  "codeLabel": "override_demo.py",
+  "output": "> python override_demo.py\n250\n# override deps won over deps=Deps({})",
   "takeaways": [
    "`override` is a context manager: `with ...:`.",
    "Overridden deps win over `deps=` passed to run.",
@@ -459,7 +459,7 @@
     ["Client created in each tool", "Slow; unclosed connections", "Create once, close with `async with`"]
    ]
   },
-  "code": "agent = Agent(\"test\", deps_type=str)\n\n@agent.tool\ndef shout(ctx: RunContext[str]) -> str:\n    return ctx.deps.upper()\n\nagent.run_sync(\"hi\")          # forgot deps=",
+  "code": "from pydantic_ai import Agent, RunContext\nagent = Agent(\"anthropic:claude-haiku-5-5\", deps_type=str)\n\n@agent.tool\ndef shout(ctx: RunContext[str]) -> str:\n    return ctx.deps.upper()\n\nagent.run_sync(\"Use the shout tool.\")  # forgot deps=",
   "codeLabel": "The most common one",
   "output": "> python oops.py\nAttributeError: 'NoneType' object has no\nattribute 'upper'",
   "takeaways": [
@@ -507,7 +507,7 @@
     {"k": "Response", "v": "{\"answer\": …}", "p": "JSON back to the client"}
    ]
   },
-  "code": "from dataclasses import dataclass\nfrom fastapi import FastAPI\nfrom pydantic_ai import Agent\n\n@dataclass\nclass Deps:\n    user_name: str\n\nagent = Agent(\"anthropic:claude-sonnet-5-5\", deps_type=Deps)  # once\napp = FastAPI()\n\n@app.post(\"/ask\")\nasync def ask(question: str, name: str) -> dict:\n    deps = Deps(user_name=name)            # new for every request\n    result = await agent.run(question, deps=deps)\n    return {\"answer\": result.output}",
+  "code": "from dataclasses import dataclass\nfrom fastapi import FastAPI\nfrom pydantic_ai import Agent\n\n@dataclass\nclass Deps:\n    user_name: str\n\nagent = Agent(\"anthropic:claude-haiku-5-5\", deps_type=Deps)  # once\napp = FastAPI()\n\n@app.post(\"/ask\")\nasync def ask(question: str, name: str) -> dict:\n    deps = Deps(user_name=name)            # new for every request\n    result = await agent.run(question, deps=deps)\n    return {\"answer\": result.output}",
   "codeLabel": "api.py (pip install fastapi uvicorn; run: uvicorn api:app)",
   "takeaways": [
    "Agent: once per app. Deps: once per request.",
@@ -608,7 +608,7 @@
     ["Web apps", "Agent once or per request? Deps once or per request?"]
    ]
   },
-  "code": "agent = Agent(\"test\", deps_type=Deps)\n\n@agent.tool\ndef info(ctx: RunContext[Deps]) -> str:\n    return ctx.deps.name\n\nagent.run_sync(\"Who am I?\")",
+  "code": "agent = Agent(\"anthropic:claude-haiku-5-5\", deps_type=Deps)\n\n@agent.tool\ndef info(ctx: RunContext[Deps]) -> str:\n    return ctx.deps.name\n\nagent.run_sync(\"Who am I?\")",
   "codeLabel": "Sample question: why does this crash?",
   "output": "> answer\nNo deps= was passed, so ctx.deps is None\n→ AttributeError on .name",
   "takeaways": [

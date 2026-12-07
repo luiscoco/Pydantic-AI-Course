@@ -35,7 +35,7 @@ addEventListener('load', () => {
 <span class="kw">class</span> <span class="ty">Deps</span>:
     user_id: <span class="ty">int</span>
 
-agent = <span class="ty">Agent</span>(<span class="st">&quot;anthropic:claude-sonnet-5-5&quot;</span>, deps_type=<span class="ty">Deps</span>)
+agent = <span class="ty">Agent</span>(<span class="st">&quot;anthropic:claude-haiku-5-5&quot;</span>, deps_type=<span class="ty">Deps</span>)
 
 <span class="fn">@agent.tool</span>
 <span class="kw">def</span> orders(ctx: <span class="ty">RunContext</span>[<span class="ty">str</span>]) -&gt; <span class="ty">str</span>:   <span class="cm"># ❌ checker: tool expects str deps, agent has Deps</span>

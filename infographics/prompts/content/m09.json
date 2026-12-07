@@ -72,7 +72,7 @@
     }
    ]
   },
-  "code": "from pydantic_ai import Agent\nfrom pydantic_ai.models.test import TestModel\n\nagent = Agent(\"anthropic:claude-sonnet-5-5\")\n\ndef test_agent_answers():\n    with agent.override(model=TestModel()):\n        result = agent.run_sync(\"Hello\")\n    assert result.output == \"success (no tool calls)\"\n    assert result.usage.requests == 1",
+  "code": "from pydantic_ai import Agent\nfrom pydantic_ai.models.test import TestModel\n\nagent = Agent(\"anthropic:claude-haiku-5-5\")\n\ndef test_agent_answers():\n    with agent.override(model=TestModel()):\n        result = agent.run_sync(\"Hello\")\n    assert result.output == \"success (no tool calls)\"\n    assert result.usage.requests == 1",
   "codeLabel": "tests/test_agent.py",
   "output": "> pytest -q\n.                                [100%]\n1 passed in 0.41s",
   "takeaways": [
@@ -729,7 +729,7 @@
     }
    ]
   },
-  "output": "# one trace, shown as nested spans\nagent run (support_agent)    3.2s\n├─ chat claude-sonnet-5-5    1.1s\n├─ running tool: get_order   0.4s\n│  └─ log: order 42 found\n└─ chat claude-sonnet-5-5    1.6s\n   tokens in 812 · out 140",
+  "output": "# one trace, shown as nested spans\nagent run (support_agent)    3.2s\n├─ chat claude-haiku-5-5    1.1s\n├─ running tool: get_order   0.4s\n│  └─ log: order 42 found\n└─ chat claude-haiku-5-5    1.6s\n   tokens in 812 · out 140",
   "codeLabel": "What a trace looks like",
   "takeaways": [
    "Trace = one request; spans = its steps.",
@@ -765,7 +765,7 @@
     }
    ]
   },
-  "code": "import logfire\nfrom pydantic_ai import Agent\n\nlogfire.configure()                  # reads .logfire/ or LOGFIRE_TOKEN\nlogfire.instrument_pydantic_ai()     # trace all agents\n\nagent = Agent(\"anthropic:claude-sonnet-5-5\", name=\"support_agent\")\nagent.run_sync(\"Where is my order 42?\")",
+  "code": "import logfire\nfrom pydantic_ai import Agent\n\nlogfire.configure()                  # reads .logfire/ or LOGFIRE_TOKEN\nlogfire.instrument_pydantic_ai()     # trace all agents\n\nagent = Agent(\"anthropic:claude-haiku-5-5\", name=\"support_agent\")\nagent.run_sync(\"Where is my order 42?\")",
   "callout": {
    "type": "tip",
    "title": "In the dashboard you see",
@@ -810,7 +810,7 @@
     }
    ]
   },
-  "code": "# shell: point OTel at your collector\n#   OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:4318\nimport logfire\nfrom pydantic_ai import Agent\n\nlogfire.configure(send_to_logfire=False)   # OTel only\nlogfire.instrument_pydantic_ai()\n\nagent = Agent(\"anthropic:claude-sonnet-5-5\", name=\"support_agent\")\nagent.run_sync(\"hi\")",
+  "code": "# shell: point OTel at your collector\n#   OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:4318\nimport logfire\nfrom pydantic_ai import Agent\n\nlogfire.configure(send_to_logfire=False)   # OTel only\nlogfire.instrument_pydantic_ai()\n\nagent = Agent(\"anthropic:claude-haiku-5-5\", name=\"support_agent\")\nagent.run_sync(\"hi\")",
   "callout": {
    "type": "idea",
    "title": "Already have an OTel SDK set up?",
@@ -864,7 +864,7 @@
     ]
    ]
   },
-  "output": "agent run (trip_agent)        14.8s  ⚠\n├─ chat claude-sonnet-5-5      1.2s\n├─ running tool: get_weather  11.9s ← here\n├─ chat claude-sonnet-5-5      0.9s\n│  validation failed → retry\n└─ chat claude-sonnet-5-5      0.8s",
+  "output": "agent run (trip_agent)        14.8s  ⚠\n├─ chat claude-haiku-5-5      1.2s\n├─ running tool: get_weather  11.9s ← here\n├─ chat claude-haiku-5-5      0.9s\n│  validation failed → retry\n└─ chat claude-haiku-5-5      0.8s",
   "codeLabel": "Reading a trace",
   "takeaways": [
    "Start with the slowest or failed span.",

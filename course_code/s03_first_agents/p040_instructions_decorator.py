@@ -1,9 +1,12 @@
 # Prompt #40 - The @agent.instructions decorator
 # Run prompt: "What is recursion?" (twice, for two different levels)
 
+from dotenv import load_dotenv
 from pydantic_ai import Agent
 
-agent = Agent("anthropic:claude-sonnet-5-5")
+load_dotenv()  # reads ANTHROPIC_API_KEY from the .env file in the course folder
+
+agent = Agent("anthropic:claude-haiku-5-5")
 
 level = "beginner"  # Section 6 replaces this global variable with dependencies
 

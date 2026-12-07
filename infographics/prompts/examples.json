@@ -14,7 +14,7 @@
     {"k": "Result", "v": "result.output", "p": "a plain Python str"}
    ]
   },
-  "code": "from pydantic_ai import Agent\n\n# 1. create the agent once\nagent = Agent(\"anthropic:claude-sonnet-5-5\")\n\n# 2. run it with a question\nresult = agent.run_sync(\"What is Pydantic AI in one line?\")\n\n# 3. read the answer\nprint(result.output)",
+  "code": "from pydantic_ai import Agent\n\n# 1. create the agent once\nagent = Agent(\"anthropic:claude-haiku-5-5\")\n\n# 2. run it with a question\nresult = agent.run_sync(\"What is Pydantic AI in one line?\")\n\n# 3. read the answer\nprint(result.output)",
   "codeLabel": "hello_agent.py",
   "output": "> python hello_agent.py\nA Python framework for building\ntype-safe agents on top of LLMs.",
   "callout": {"type": "warn", "title": "Needs an API key", "text": "Set `ANTHROPIC_API_KEY` first. Without it, creating the agent raises `UserError`."},

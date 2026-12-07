@@ -33,7 +33,8 @@ addEventListener('load', () => {
 </header>
 <div class="main"><div class="fit"><div class="cols two"><div class="col"><div class="blk"><div class="label"><div class="num">1</div><h2>Three ways to look</h2></div><div class="grid3"><div class="card"><div class="tag">result.all_messages()</div><h3>After a run</h3><p>The full list of <code class="i">ModelRequest</code> / <code class="i">ModelResponse</code>.</p></div><div class="card"><div class="tag">capture_run_messages()</div><h3>Even when it fails</h3><p>Captures messages if the run raises.</p></div><div class="card"><div class="tag">Logfire</div><h3>Visual traces</h3><p>Every request and tool call in a UI.</p></div></div></div><div class="takeaways"><h3>Key takeaways</h3><div class="tk">Requests hold user prompts and tool returns.</div><div class="tk">Responses hold text and tool calls.</div><div class="tk">Instructions sit on the request.</div><div class="tk"><code class="i">all_messages_json()</code> gives a JSON dump.</div></div></div><div class="col"><div class="blk"><div class="label"><div class="num">2</div><h2>debug_messages.py</h2></div><div class="col" style="gap:12px"><pre class="code"><span class="kw">from</span> pydantic_ai <span class="kw">import</span> <span class="ty">Agent</span>, capture_run_messages
 
-agent = <span class="ty">Agent</span>(<span class="st">&quot;test&quot;</span>, instructions=<span class="st">&quot;Be brief.&quot;</span>)
+agent = <span class="ty">Agent</span>(<span class="st">&quot;anthropic:claude-haiku-5-5&quot;</span>,
+              instructions=<span class="st">&quot;Be brief.&quot;</span>)
 <span class="kw">with</span> capture_run_messages() <span class="kw">as</span> messages:
     agent.run_sync(<span class="st">&quot;Hello!&quot;</span>)
 
@@ -43,6 +44,7 @@ print(messages[0].instructions)
         print(m.kind, part.part_kind, part.content)</pre><pre class="out"><span class="p">&gt;</span> python debug_messages.py
 Be brief.
 request user-prompt Hello!
-response text success (no tool calls)</pre></div></div></div></div></div></div>
+response text Hello! How can I help you
+today?</pre></div></div></div></div></div></div>
 <div class="foot"><span class="try"><b>Try it:</b> wrap a failing run in <code class="i">capture_run_messages()</code> and print what got that far.</span><span class="brand">Pydantic AI · The 250-Prompt Method</span></div>
 </div></body></html>

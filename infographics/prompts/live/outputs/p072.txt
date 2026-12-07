@@ -1,0 +1,7 @@
+request | You are a poet.
+
+Write in haiku form.
+response | None
+Silver threads fall soft,
+drumming on the tin roof's song,
+earth drinks, sighing green.

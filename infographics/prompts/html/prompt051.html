@@ -34,9 +34,9 @@ addEventListener('load', () => {
 <div class="main"><div class="fit"><div class="cols two"><div class="col"><div class="blk"><div class="label"><div class="num">1</div><h2>Same question, two agents</h2></div><div class="compare neutral"><div class="col left"><h3>Without instructions</h3><ul><li>The model uses its default style</li><li>Often long and general</li><li>Tone and length change from run to run</li></ul></div><div class="col right"><h3>With instructions</h3><ul><li>You set role, audience and format</li><li>Short and on target</li><li>Every run follows the same rules</li></ul></div></div></div><div class="takeaways"><h3>Key takeaways</h3><div class="tk"><code class="i">instructions=</code> is text the model reads before your prompt.</div><div class="tk">It is sent on <b>every</b> run of this agent.</div><div class="tk">The user prompt is the question; instructions are the rules.</div><div class="tk">Small wording changes can change answers a lot.</div></div></div><div class="col"><div class="blk"><div class="label"><div class="num">2</div><h2>with_without.py</h2></div><div class="col" style="gap:12px"><pre class="code"><span class="kw">from</span> pydantic_ai <span class="kw">import</span> <span class="ty">Agent</span>
 
 q = <span class="st">&quot;What is a Python list?&quot;</span>
-plain = <span class="ty">Agent</span>(<span class="st">&quot;anthropic:claude-sonnet-5-5&quot;</span>)
+plain = <span class="ty">Agent</span>(<span class="st">&quot;anthropic:claude-haiku-5-5&quot;</span>)
 tutor = <span class="ty">Agent</span>(
-    <span class="st">&quot;anthropic:claude-sonnet-5-5&quot;</span>,
+    <span class="st">&quot;anthropic:claude-haiku-5-5&quot;</span>,
     instructions=<span class="st">&quot;You teach kids. Answer in one short &quot;</span>
                  <span class="st">&quot;sentence with an everyday example.&quot;</span>,
 )

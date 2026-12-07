@@ -30,7 +30,7 @@
     }
    ]
   },
-  "code": "from pydantic import BaseModel\nfrom pydantic_ai import Agent\n\nclass CityLocation(BaseModel):\n    city: str\n    country: str\n\nagent = Agent(\"anthropic:claude-sonnet-5-5\",\n              output_type=CityLocation)\nr = agent.run_sync(\"Where were the 2012 Olympics held?\")\nprint(type(r.output).__name__)\nprint(r.output)\nprint(r.output.city)",
+  "code": "from pydantic import BaseModel\nfrom pydantic_ai import Agent\n\nclass CityLocation(BaseModel):\n    city: str\n    country: str\n\nagent = Agent(\"anthropic:claude-haiku-5-5\",\n              output_type=CityLocation)\nr = agent.run_sync(\"Where were the 2012 Olympics held?\")\nprint(type(r.output).__name__)\nprint(r.output)\nprint(r.output.city)",
   "codeLabel": "city.py",
   "output": "> python city.py\nCityLocation\ncity='London' country='United Kingdom'\nLondon",
   "takeaways": [
@@ -91,7 +91,7 @@
  {
   "n": 78,
   "title": "Your model becomes a JSON schema",
-  "hook": "Pydantic AI turns your model into a **JSON schema** and offers it to the LLM as an output tool named `final_result`.",
+  "hook": "Pydantic AI turns your model into a **JSON schema** and sends it with the request. Haiku 5.5 answers with **native structured output**; models without it get an output tool named `final_result`.",
   "kind": "concept",
   "visual": {
    "title": "From class to schema",
@@ -108,25 +108,25 @@
      "p": "types, required fields"
     },
     {
-     "k": "Output tool",
-     "v": "final_result",
-     "p": "schema = its parameters"
+     "k": "Request",
+     "v": "output schema",
+     "p": "native, or a final_result tool"
     },
     {
      "k": "LLM",
-     "v": "calls the tool",
+     "v": "replies with JSON",
      "p": "with matching JSON"
     }
    ]
   },
-  "code": "from pprint import pprint\nfrom pydantic import BaseModel\nfrom pydantic_ai import Agent\nfrom pydantic_ai.models.test import TestModel\n\nclass CityLocation(BaseModel):\n    city: str\n    country: str\n\nmodel = TestModel()  # offline fake model\nagent = Agent(model, output_type=CityLocation)\nagent.run_sync(\"Where is Rome?\")\ntool = model.last_model_request_parameters.output_tools[0]\nprint(\"tool:\", tool.name)\npprint(tool.parameters_json_schema[\"properties\"], width=46)\nprint(\"required:\", tool.parameters_json_schema[\"required\"])",
-  "codeLabel": "schema.py (offline, free)",
-  "output": "> python schema.py\ntool: final_result\n{'city': {'type': 'string'},\n 'country': {'type': 'string'}}\nrequired: ['city', 'country']",
+  "code": "from pydantic import BaseModel\nfrom pydantic_ai import Agent\n\nclass CityLocation(BaseModel):\n    city: str\n    country: str\n\nschema = CityLocation.model_json_schema()   # sent to the LLM\nprint(\"required:\", schema[\"required\"])\n\nagent = Agent(\"anthropic:claude-haiku-5-5\",\n              output_type=CityLocation)\nr = agent.run_sync(\"Where is Rome?\")\nreply = r.all_messages()[1].parts[-1]   # raw reply\nprint(\"model sent:\", reply.content)\nprint(r.output)",
+  "codeLabel": "schema.py",
+  "output": "> python schema.py\nrequired: ['city', 'country']\nmodel sent: {\"city\":\"Rome\",\"country\":\"Italy\"}\ncity='Rome' country='Italy'",
   "takeaways": [
    "Type hints become schema types (`str` → `string`).",
    "Fields without defaults are `required`.",
    "`Field(description=...)` is copied into the schema.",
-   "`TestModel` lets you inspect it offline, for free."
+   "Haiku 5.5 replies with plain matching JSON."
   ],
   "tryit": "add `population: int | None = None` and see how `required` changes."
  },
@@ -273,7 +273,7 @@
     }
    ]
   },
-  "code": "from pydantic import BaseModel\nfrom pydantic_ai import Agent\n\nclass LineItem(BaseModel):\n    name: str\n    qty: int\n    price: float\n\nclass Invoice(BaseModel):\n    number: str\n    items: list[LineItem]\ntext = \"Invoice A-17: 2 mugs at 6.50 each, 1 teapot at 24.00\"\ninv = Agent(\"anthropic:claude-sonnet-5-5\",\n            output_type=Invoice).run_sync(text).output\nfor it in inv.items:\n    print(f\"  {it.qty} x {it.name} = {it.qty * it.price:.2f}\")",
+  "code": "from pydantic import BaseModel\nfrom pydantic_ai import Agent\n\nclass LineItem(BaseModel):\n    name: str\n    qty: int\n    price: float\n\nclass Invoice(BaseModel):\n    number: str\n    items: list[LineItem]\ntext = \"Invoice A-17: 2 mugs at 6.50 each, 1 teapot at 24.00\"\ninv = Agent(\"anthropic:claude-haiku-5-5\",\n            output_type=Invoice).run_sync(text).output\nfor it in inv.items:\n    print(f\"  {it.qty} x {it.name} = {it.qty * it.price:.2f}\")",
   "codeLabel": "invoice.py",
   "output": "> python invoice.py\n  2 x mug = 13.00\n  1 x teapot = 24.00",
   "takeaways": [
@@ -310,7 +310,7 @@
     ]
    }
   },
-  "code": "from pydantic import BaseModel\nfrom pydantic_ai import Agent\n\nclass Box(BaseModel):\n    width: int\n    height: int\n    depth: int\n    units: str\n\nagent = Agent(\"anthropic:claude-sonnet-5-5\",\n              output_type=Box | str,\n              instructions=\"Extract a box size. If anything \"\n                           \"is missing, ask the user for it.\")\nfor q in [\"Box 10x20x30 cm\", \"A box 10 wide\"]:\n    out = agent.run_sync(q).output\n    print(\"BOX:\" if isinstance(out, Box) else \"ASK:\", out)",
+  "code": "from pydantic import BaseModel\nfrom pydantic_ai import Agent\n\nclass Box(BaseModel):\n    width: int\n    height: int\n    depth: int\n    units: str\n\nagent = Agent(\"anthropic:claude-haiku-5-5\",\n              output_type=Box | str,\n              instructions=\"Extract a box size. If anything \"\n                           \"is missing, ask the user for it.\")\nfor q in [\"Box 10x20x30 cm\", \"A box 10 wide\"]:\n    out = agent.run_sync(q).output\n    print(\"BOX:\" if isinstance(out, Box) else \"ASK:\", out)",
   "codeLabel": "box_or_ask.py",
   "output": "> python box_or_ask.py\nBOX: width=10 height=20 depth=30 units='cm'\nASK: What are the height and depth, and\nwhich units should I use?",
   "takeaways": [
@@ -347,7 +347,7 @@
     ]
    ]
   },
-  "code": "from pydantic import BaseModel\nfrom pydantic_ai import Agent\n\nclass Success(BaseModel):\n    sql: str\nclass Failure(BaseModel):\n    reason: str\n\nagent = Agent(\"anthropic:claude-sonnet-5-5\",\n              output_type=[Success, Failure],\n              instructions=\"Write SQL for table sales(day, \"\n                           \"total), or explain why not.\")\nmatch agent.run_sync(\"Weather forecast for Madrid\").output:\n    case Success(sql=sql): print(\"SQL:\", sql)\n    case Failure(reason=why): print(\"Failure:\", why)",
+  "code": "from pydantic import BaseModel\nfrom pydantic_ai import Agent\n\nclass Success(BaseModel):\n    sql: str\nclass Failure(BaseModel):\n    reason: str\n\nagent = Agent(\"anthropic:claude-haiku-5-5\",\n              output_type=[Success, Failure],\n              instructions=\"Write SQL for table sales(day, \"\n                           \"total), or explain why not.\")\nmatch agent.run_sync(\"Weather forecast for Madrid\").output:\n    case Success(sql=sql): print(\"SQL:\", sql)\n    case Failure(reason=why): print(\"Failure:\", why)",
   "codeLabel": "success_failure.py",
   "output": "> python success_failure.py\nFailure: The sales table has no weather\ndata, so I can't answer that with SQL.",
   "takeaways": [
@@ -427,7 +427,7 @@
     ]
    ]
   },
-  "code": "from pydantic_ai import Agent, NativeOutput, PromptedOutput, ToolOutput\n\nM = \"anthropic:claude-sonnet-5-5\"\na = Agent(M, output_type=ToolOutput(City, name=\"return_city\"))\nb = Agent(M, output_type=NativeOutput(City))\nc = Agent(M, output_type=PromptedOutput(City))",
+  "code": "from pydantic_ai import Agent, NativeOutput, PromptedOutput, ToolOutput\n\nM = \"anthropic:claude-haiku-5-5\"\na = Agent(M, output_type=ToolOutput(City, name=\"return_city\"))\nb = Agent(M, output_type=NativeOutput(City))\nc = Agent(M, output_type=PromptedOutput(City))",
   "codeLabel": "Same City model, three modes",
   "takeaways": [
    "A plain model class = `ToolOutput` behind the scenes.",
@@ -505,7 +505,7 @@
     }
    ]
   },
-  "code": "from pydantic_ai import Agent, ModelRetry\n\ndef book(origin: str, dest: str, seats: int) -> str:\n    \"\"\"Book a flight and return a confirmation code.\"\"\"\n    if seats > 9:\n        raise ModelRetry(\"Max 9 seats per booking.\")\n    return f\"OK-{origin[:3].upper()}{dest[:3].upper()}{seats}\"\n\nagent = Agent(\"anthropic:claude-sonnet-5-5\", output_type=book)\nr = agent.run_sync(\"Two seats from Madrid to Lisbon, please\")\nprint(r.output)",
+  "code": "from pydantic_ai import Agent, ModelRetry\n\ndef book(origin: str, dest: str, seats: int) -> str:\n    \"\"\"Book a flight and return a confirmation code.\"\"\"\n    if seats > 9:\n        raise ModelRetry(\"Max 9 seats per booking.\")\n    return f\"OK-{origin[:3].upper()}{dest[:3].upper()}{seats}\"\n\nagent = Agent(\"anthropic:claude-haiku-5-5\", output_type=book)\nr = agent.run_sync(\"Two seats from Madrid to Lisbon, please\")\nprint(r.output)",
   "codeLabel": "output_function.py",
   "output": "> python output_function.py\nOK-MADLIS2",
   "takeaways": [
@@ -590,7 +590,7 @@
     }
    ]
   },
-  "code": "from pydantic_ai import Agent, ModelRetry\n\nsql_agent = Agent(\n    \"anthropic:claude-sonnet-5-5\",\n    instructions=\"Write one SQLite query for the request. \"\n                 \"Table: orders(id, customer, total, day). \"\n                 \"Return only the SQL.\",\n)\n\n@sql_agent.output_validator\ndef only_select(sql: str) -> str:\n    sql = sql.strip().strip(\"`\").removeprefix(\"sql\").strip()\n    if not sql.upper().startswith(\"SELECT\") or \";\" in sql[:-1]:\n        raise ModelRetry(\"Only a single SELECT statement is allowed.\")\n    return sql",
+  "code": "from pydantic_ai import Agent, ModelRetry\n\nsql_agent = Agent(\n    \"anthropic:claude-haiku-5-5\",\n    instructions=\"Write one SQLite query for the request. \"\n                 \"Table: orders(id, customer, total, day). \"\n                 \"Return only the SQL.\",\n)\n\n@sql_agent.output_validator\ndef only_select(sql: str) -> str:\n    sql = sql.strip().strip(\"`\").removeprefix(\"sql\").strip()\n    if not sql.upper().startswith(\"SELECT\") or \";\" in sql[:-1]:\n        raise ModelRetry(\"Only a single SELECT statement is allowed.\")\n    return sql",
   "codeLabel": "Starter: sql_agent.py",
   "takeaways": [
    "Validators are a cheap safety net for generated code.",
@@ -718,7 +718,7 @@
     }
    ]
   },
-  "code": "from pathlib import Path\nfrom pydantic import BaseModel, Field\nfrom pydantic_ai import Agent\n\nclass Person(BaseModel):\n    name: str\n    role: str = Field(description=\"job or role in the text\")\n\nagent = Agent(\"anthropic:claude-sonnet-5-5\",\n              output_type=list[Person],\n              instructions=\"List EVERY person, once each.\")\ntext = Path(\"article.txt\").read_text(encoding=\"utf-8\")\npeople = agent.run_sync(text).output\nprint(len(people), \"people\")\nfor p in people:\n    print(\"-\", p.name, \"|\", p.role)",
+  "code": "from pathlib import Path\nfrom pydantic import BaseModel, Field\nfrom pydantic_ai import Agent\n\nclass Person(BaseModel):\n    name: str\n    role: str = Field(description=\"job or role in the text\")\n\nagent = Agent(\"anthropic:claude-haiku-5-5\",\n              output_type=list[Person],\n              instructions=\"List EVERY person, once each.\")\ntext = Path(\"article.txt\").read_text(encoding=\"utf-8\")\npeople = agent.run_sync(text).output\nprint(len(people), \"people\")\nfor p in people:\n    print(\"-\", p.name, \"|\", p.role)",
   "codeLabel": "people.py",
   "output": "> python people.py\n3 people\n- Ada Lovelace | mathematician\n- Charles Babbage | inventor\n- Mary Somerville | science writer",
   "takeaways": [
@@ -872,7 +872,7 @@
     ]
    ]
   },
-  "code": "from pydantic_ai import Agent, AgentRunResult\n\nagent: Agent[None, CityLocation] = Agent(\n    \"anthropic:claude-sonnet-5-5\", output_type=CityLocation\n)\n\ndef ask(a: Agent[None, CityLocation], q: str) -> CityLocation:\n    r: AgentRunResult[CityLocation] = a.run_sync(q)\n    return r.output\n\nloc = ask(agent, \"Where is the Eiffel Tower?\")\nloc.city   # editor autocompletes .city and .country\nloc.zip    # editor warns: no attribute \"zip\"",
+  "code": "from pydantic_ai import Agent, AgentRunResult\n\nagent: Agent[None, CityLocation] = Agent(\n    \"anthropic:claude-haiku-5-5\", output_type=CityLocation\n)\n\ndef ask(a: Agent[None, CityLocation], q: str) -> CityLocation:\n    r: AgentRunResult[CityLocation] = a.run_sync(q)\n    return r.output\n\nloc = ask(agent, \"Where is the Eiffel Tower?\")\nloc.city   # editor autocompletes .city and .country\nloc.zip    # editor warns: no attribute \"zip\"",
   "codeLabel": "typed_agent.py",
   "takeaways": [
    "Order: `Agent[DepsType, OutputType]`.",
@@ -965,7 +965,7 @@
     }
    ]
   },
-  "code": "from decimal import Decimal\nfrom pathlib import Path\nfrom pydantic import BaseModel, Field\nfrom pydantic_ai import Agent\n\nclass Item(BaseModel):\n    name: str\n    price: Decimal = Field(ge=0)\nclass Receipt(BaseModel):\n    shop: str\n    items: list[Item]\n    total: Decimal = Field(description=\"Total printed on it\")\nagent = Agent(\"anthropic:claude-sonnet-5-5\", output_type=Receipt)\nrc = agent.run_sync(Path(\"receipt.txt\").read_text(\"utf-8\")).output\ncalc = sum(i.price for i in rc.items)\nprint(rc.shop, calc, \"OK\" if calc == rc.total else \"MISMATCH\")",
+  "code": "from decimal import Decimal\nfrom pathlib import Path\nfrom pydantic import BaseModel, Field\nfrom pydantic_ai import Agent\n\nclass Item(BaseModel):\n    name: str\n    price: Decimal = Field(ge=0)\nclass Receipt(BaseModel):\n    shop: str\n    items: list[Item]\n    total: Decimal = Field(description=\"Total printed on it\")\nagent = Agent(\"anthropic:claude-haiku-5-5\", output_type=Receipt)\nrc = agent.run_sync(Path(\"receipt.txt\").read_text(\"utf-8\")).output\ncalc = sum(i.price for i in rc.items)\nprint(rc.shop, calc, \"OK\" if calc == rc.total else \"MISMATCH\")",
   "codeLabel": "receipt.py",
   "takeaways": [
    "`Decimal` avoids float rounding with money.",

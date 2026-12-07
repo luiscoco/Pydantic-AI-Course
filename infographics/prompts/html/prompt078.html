@@ -25,31 +25,30 @@ addEventListener('load', () => {
   <div>
     <div class="kicker">Learn Pydantic AI in 250 Prompts · Module 4 · <b>Prompt 78</b></div>
     <h1>Your model becomes a JSON schema</h1>
-    <div class="hook">Pydantic AI turns your model into a <b>JSON schema</b> and offers it to the LLM as an output tool named <code class="i">final_result</code>.</div>
+    <div class="hook">Pydantic AI turns your model into a <b>JSON schema</b> and sends it with the request. Haiku 5.5 answers with <b>native structured output</b>; models without it get an output tool named <code class="i">final_result</code>.</div>
     <div class="badges"><span class="badge kind">Concept</span><span class="badge">Module 4 · Structured output</span></div>
   </div>
   <div class="ask"><div class="k"><span class="who">💬</span>Prompt #78 · send this to Claude</div>
     <p>Explain how Pydantic AI turns my model into a JSON schema the LLM must follow, and show me the schema it sends.</p></div>
 </header>
-<div class="main"><div class="fit"><div class="cols two"><div class="col"><div class="blk"><div class="label"><div class="num">1</div><h2>From class to schema</h2></div><div class="flow"><div class="fbox c-slate"><div class="k">Your class</div><div class="v">CityLocation</div><p>fields + types</p></div><div class="sep">→</div><div class="fbox c-blue"><div class="k">Pydantic</div><div class="v">JSON schema</div><p>types, required fields</p></div><div class="sep">→</div><div class="fbox c-purple"><div class="k">Output tool</div><div class="v">final_result</div><p>schema = its parameters</p></div><div class="sep">→</div><div class="fbox c-teal"><div class="k">LLM</div><div class="v">calls the tool</div><p>with matching JSON</p></div></div></div><div class="takeaways"><h3>Key takeaways</h3><div class="tk">Type hints become schema types (<code class="i">str</code> → <code class="i">string</code>).</div><div class="tk">Fields without defaults are <code class="i">required</code>.</div><div class="tk"><code class="i">Field(description=...)</code> is copied into the schema.</div><div class="tk"><code class="i">TestModel</code> lets you inspect it offline, for free.</div></div></div><div class="col"><div class="blk"><div class="label"><div class="num">2</div><h2>schema.py (offline, free)</h2></div><div class="col" style="gap:12px"><pre class="code"><span class="kw">from</span> pprint <span class="kw">import</span> pprint
-<span class="kw">from</span> pydantic <span class="kw">import</span> <span class="ty">BaseModel</span>
+<div class="main"><div class="fit"><div class="cols two"><div class="col"><div class="blk"><div class="label"><div class="num">1</div><h2>From class to schema</h2></div><div class="flow"><div class="fbox c-slate"><div class="k">Your class</div><div class="v">CityLocation</div><p>fields + types</p></div><div class="sep">→</div><div class="fbox c-blue"><div class="k">Pydantic</div><div class="v">JSON schema</div><p>types, required fields</p></div><div class="sep">→</div><div class="fbox c-purple"><div class="k">Request</div><div class="v">output schema</div><p>native, or a final_result tool</p></div><div class="sep">→</div><div class="fbox c-teal"><div class="k">LLM</div><div class="v">replies with JSON</div><p>with matching JSON</p></div></div></div><div class="takeaways"><h3>Key takeaways</h3><div class="tk">Type hints become schema types (<code class="i">str</code> → <code class="i">string</code>).</div><div class="tk">Fields without defaults are <code class="i">required</code>.</div><div class="tk"><code class="i">Field(description=...)</code> is copied into the schema.</div><div class="tk">Haiku 5.5 replies with plain matching JSON.</div></div></div><div class="col"><div class="blk"><div class="label"><div class="num">2</div><h2>schema.py</h2></div><div class="col" style="gap:12px"><pre class="code"><span class="kw">from</span> pydantic <span class="kw">import</span> <span class="ty">BaseModel</span>
 <span class="kw">from</span> pydantic_ai <span class="kw">import</span> <span class="ty">Agent</span>
-<span class="kw">from</span> pydantic_ai.models.test <span class="kw">import</span> <span class="ty">TestModel</span>
 
 <span class="kw">class</span> <span class="ty">CityLocation</span>(<span class="ty">BaseModel</span>):
     city: <span class="ty">str</span>
     country: <span class="ty">str</span>
 
-model = <span class="ty">TestModel</span>()  <span class="cm"># offline fake model</span>
-agent = <span class="ty">Agent</span>(model, output_type=<span class="ty">CityLocation</span>)
-agent.run_sync(<span class="st">&quot;Where is Rome?&quot;</span>)
-tool = model.last_model_request_parameters.output_tools[0]
-print(<span class="st">&quot;tool:&quot;</span>, tool.name)
-pprint(tool.parameters_json_schema[<span class="st">&quot;properties&quot;</span>], width=46)
-print(<span class="st">&quot;required:&quot;</span>, tool.parameters_json_schema[<span class="st">&quot;required&quot;</span>])</pre><pre class="out"><span class="p">&gt;</span> python schema.py
-tool: final_result
-{&#x27;city&#x27;: {&#x27;type&#x27;: &#x27;string&#x27;},
- &#x27;country&#x27;: {&#x27;type&#x27;: &#x27;string&#x27;}}
-required: [&#x27;city&#x27;, &#x27;country&#x27;]</pre></div></div></div></div></div></div>
+schema = <span class="ty">CityLocation</span>.model_json_schema()   <span class="cm"># sent to the LLM</span>
+print(<span class="st">&quot;required:&quot;</span>, schema[<span class="st">&quot;required&quot;</span>])
+
+agent = <span class="ty">Agent</span>(<span class="st">&quot;anthropic:claude-haiku-5-5&quot;</span>,
+              output_type=<span class="ty">CityLocation</span>)
+r = agent.run_sync(<span class="st">&quot;Where is Rome?&quot;</span>)
+reply = r.all_messages()[1].parts[-1]   <span class="cm"># raw reply</span>
+print(<span class="st">&quot;model sent:&quot;</span>, reply.content)
+print(r.output)</pre><pre class="out"><span class="p">&gt;</span> python schema.py
+required: [&#x27;city&#x27;, &#x27;country&#x27;]
+model sent: {&quot;city&quot;:&quot;Rome&quot;,&quot;country&quot;:&quot;Italy&quot;}
+city=&#x27;Rome&#x27; country=&#x27;Italy&#x27;</pre></div></div></div></div></div></div>
 <div class="foot"><span class="try"><b>Try it:</b> add <code class="i">population: int | None = None</code> and see how <code class="i">required</code> changes.</span><span class="brand">Pydantic AI · The 250-Prompt Method</span></div>
 </div></body></html>

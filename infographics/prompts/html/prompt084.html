@@ -39,7 +39,7 @@ addEventListener('load', () => {
 <span class="kw">class</span> <span class="ty">Failure</span>(<span class="ty">BaseModel</span>):
     reason: <span class="ty">str</span>
 
-agent = <span class="ty">Agent</span>(<span class="st">&quot;anthropic:claude-sonnet-5-5&quot;</span>,
+agent = <span class="ty">Agent</span>(<span class="st">&quot;anthropic:claude-haiku-5-5&quot;</span>,
               output_type=[<span class="ty">Success</span>, <span class="ty">Failure</span>],
               instructions=<span class="st">&quot;Write SQL for table sales(day, &quot;</span>
                            <span class="st">&quot;total), or explain why not.&quot;</span>)

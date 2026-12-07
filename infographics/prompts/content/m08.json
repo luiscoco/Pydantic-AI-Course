@@ -598,7 +598,7 @@
   "n": 190,
   "title": "Exercise: watch a flaky tool retry",
   "kind": "exercise",
-  "hook": "Make a tool fail twice with `ModelRetry`, then succeed. The message history shows **every attempt**, at no cost with `TestModel`.",
+  "hook": "Make a tool fail twice with `ModelRetry`, then succeed. The message history shows **every attempt**, with a real Haiku 5.5 run.",
   "visual": {
    "title": "Your plan",
    "type": "steps",
@@ -621,7 +621,7 @@
     }
    ]
   },
-  "code": "from pydantic_ai import Agent, ModelRetry\nfrom pydantic_ai.models.test import TestModel\n\nagent = Agent(TestModel(), retries=3)\ncalls = 0\n\n@agent.tool_plain\ndef flaky(city: str) -> str:\n    global calls\n    calls += 1\n    if calls < 3:\n        raise ModelRetry(f\"Timeout (attempt {calls}), retry\")\n    return \"sunny\"\nfor m in agent.run_sync(\"Weather?\").all_messages():\n    for p in m.parts:\n        print(type(p).__name__, getattr(p, \"outcome\", \"\"))",
+  "code": "from pydantic_ai import Agent, ModelRetry\n\nagent = Agent(\"anthropic:claude-haiku-5-5\", retries=3)\ncalls = 0\n\n@agent.tool_plain\ndef flaky(city: str) -> str:\n    global calls\n    calls += 1\n    if calls < 3:\n        raise ModelRetry(f\"Timeout (attempt {calls}), retry\")\n    return \"sunny\"\nfor m in agent.run_sync(\"Weather in Rome?\").all_messages():\n    for p in m.parts:\n        print(type(p).__name__, getattr(p, \"outcome\", \"\"))",
   "codeLabel": "flaky.py",
   "output": "> python flaky.py\nUserPromptPart\nToolCallPart\nToolReturnPart retried\nToolCallPart\nToolReturnPart retried\nToolCallPart\nToolReturnPart success\nTextPart",
   "takeaways": [

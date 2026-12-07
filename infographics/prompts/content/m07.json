@@ -166,7 +166,7 @@
     ]
    }
   },
-  "code": "from pydantic_ai import Agent\n\nagent = Agent(\"test\")      # offline test model, no API key\nr1 = agent.run_sync(\"Hi\")\nr2 = agent.run_sync(\"Bye\", message_history=r1.all_messages())\n\nprint(\"all:\", len(r2.all_messages()))\nprint(\"new:\", len(r2.new_messages()))",
+  "code": "from pydantic_ai import Agent\n\nagent = Agent(\"anthropic:claude-haiku-5-5\")\nr1 = agent.run_sync(\"Hi\")\nr2 = agent.run_sync(\"Bye\", message_history=r1.all_messages())\n\nprint(\"all:\", len(r2.all_messages()))\nprint(\"new:\", len(r2.new_messages()))",
   "codeLabel": "count.py",
   "output": "> python count.py\nall: 4\nnew: 2",
   "takeaways": [
@@ -695,7 +695,7 @@
     }
    ]
   },
-  "code": "import json, pathlib\nfrom pydantic_ai import Agent\nMEM = pathlib.Path(\"memory.json\")\nload = lambda: json.loads(MEM.read_text()) if MEM.exists() else []\nagent = Agent(\"anthropic:claude-sonnet-5-5\",\n    instructions=\"Save user facts with remember(); use recall().\")\n\n@agent.tool_plain\ndef remember(fact: str) -> str:\n    \"\"\"Save one fact about the user for future chats.\"\"\"\n    MEM.write_text(json.dumps(load() + [fact]))\n    return \"saved\"\n@agent.tool_plain\ndef recall() -> list[str]:\n    \"\"\"Return every fact saved about the user.\"\"\"\n    return load()",
+  "code": "import json, pathlib\nfrom pydantic_ai import Agent\nMEM = pathlib.Path(\"memory.json\")\nload = lambda: json.loads(MEM.read_text()) if MEM.exists() else []\nagent = Agent(\"anthropic:claude-haiku-5-5\",\n    instructions=\"Save user facts with remember(); use recall().\")\n\n@agent.tool_plain\ndef remember(fact: str) -> str:\n    \"\"\"Save one fact about the user for future chats.\"\"\"\n    MEM.write_text(json.dumps(load() + [fact]))\n    return \"saved\"\n@agent.tool_plain\ndef recall() -> list[str]:\n    \"\"\"Return every fact saved about the user.\"\"\"\n    return load()",
   "codeLabel": "memory.py",
   "takeaways": [
    "The model decides when to remember.",
@@ -800,7 +800,7 @@
     ]
    ]
   },
-  "code": "from pydantic_ai import Agent, BinaryContent, ImageUrl\n\nagent = Agent(\"anthropic:claude-sonnet-5-5\")\n\nphoto = ImageUrl(url=\"https://example.com/cat.jpg\")\nr1 = agent.run_sync([\"What is in this photo?\", photo])\n\npdf = BinaryContent.from_path(\"invoice.pdf\")\nr2 = agent.run_sync([\"What is the invoice total?\", pdf])\nprint(r2.output)",
+  "code": "from pydantic_ai import Agent, BinaryContent, ImageUrl\n\nagent = Agent(\"anthropic:claude-haiku-5-5\")\n\nphoto = ImageUrl(url=\"https://example.com/cat.jpg\")\nr1 = agent.run_sync([\"What is in this photo?\", photo])\n\npdf = BinaryContent.from_path(\"invoice.pdf\")\nr2 = agent.run_sync([\"What is the invoice total?\", pdf])\nprint(r2.output)",
   "codeLabel": "vision.py",
   "output": "> python vision.py\nThe invoice total is $1,284.50\n(including 21% VAT).",
   "takeaways": [
@@ -838,7 +838,7 @@
     }
    ]
   },
-  "code": "import sys\nfrom pydantic_ai import Agent, BinaryContent\n\nagent = Agent(\"anthropic:claude-sonnet-5-5\",\n              instructions=\"Describe images briefly.\")\nimage = BinaryContent.from_path(sys.argv[1])\n\nr = agent.run_sync([\"Describe this image.\", image])\nprint(\"bot>\", r.output)\nhistory = r.all_messages()          # image is in here\nwhile (q := input(\"you> \")) != \"quit\":\n    r = agent.run_sync(q, message_history=history)\n    history = r.all_messages()\n    print(\"bot>\", r.output)",
+  "code": "import sys\nfrom pydantic_ai import Agent, BinaryContent\n\nagent = Agent(\"anthropic:claude-haiku-5-5\",\n              instructions=\"Describe images briefly.\")\nimage = BinaryContent.from_path(sys.argv[1])\n\nr = agent.run_sync([\"Describe this image.\", image])\nprint(\"bot>\", r.output)\nhistory = r.all_messages()          # image is in here\nwhile (q := input(\"you> \")) != \"quit\":\n    r = agent.run_sync(q, message_history=history)\n    history = r.all_messages()\n    print(\"bot>\", r.output)",
   "codeLabel": "describe.py",
   "output": "> python describe.py dog.jpg\nbot> A golden retriever on grass with\n     a red ball next to its paws.\nyou> What colour is the ball?\nbot> It's red.\nyou> quit",
   "callout": {
@@ -882,7 +882,7 @@
     ]
    }
   },
-  "code": "from pydantic_ai import Agent\n\nagent = Agent(\"anthropic:claude-sonnet-5-5\",\n              instructions=\"You are a helpful assistant.\")\napp = agent.to_web()        # Starlette app with a chat UI\n\n# run:   uvicorn chat_app:app --reload\n# open:  http://127.0.0.1:8000",
+  "code": "from pydantic_ai import Agent\n\nagent = Agent(\"anthropic:claude-haiku-5-5\",\n              instructions=\"You are a helpful assistant.\")\napp = agent.to_web()        # Starlette app with a chat UI\n\n# run:   uvicorn chat_app:app --reload\n# open:  http://127.0.0.1:8000",
   "codeLabel": "chat_app.py",
   "callout": {
    "type": "tip",
@@ -1011,7 +1011,7 @@
     }
    ]
   },
-  "code": "from pydantic_ai import Agent\nfrom pydantic_ai.capabilities import ProcessHistory\nfrom store import load, save          # prompt 157\nfrom memory import remember, recall   # prompt 167 (plain functions)\nfrom trim import keep_recent_turns    # prompt 163\n\nagent = Agent(\"anthropic:claude-sonnet-5-5\",\n              instructions=\"You are Ana's personal assistant.\",\n              tools=[remember, recall],\n              capabilities=[ProcessHistory(keep_recent_turns)])\n\nchat_id = \"ana\"\nwhile (q := input(\"you> \")) != \"quit\":\n    r = agent.run_sync(q, message_history=load(chat_id))\n    save(chat_id, r.all_messages())\n    print(\"bot>\", r.output)",
+  "code": "from pydantic_ai import Agent\nfrom pydantic_ai.capabilities import ProcessHistory\nfrom store import load, save          # prompt 157\nfrom memory import remember, recall   # prompt 167 (plain functions)\nfrom trim import keep_recent_turns    # prompt 163\n\nagent = Agent(\"anthropic:claude-haiku-5-5\",\n              instructions=\"You are Ana's personal assistant.\",\n              tools=[remember, recall],\n              capabilities=[ProcessHistory(keep_recent_turns)])\n\nchat_id = \"ana\"\nwhile (q := input(\"you> \")) != \"quit\":\n    r = agent.run_sync(q, message_history=load(chat_id))\n    save(chat_id, r.all_messages())\n    print(\"bot>\", r.output)",
   "codeLabel": "assistant.py",
   "callout": {
    "type": "tip",

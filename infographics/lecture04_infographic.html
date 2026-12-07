@@ -17,7 +17,7 @@
     <div class="card bad"><div class="tag" style="color:#B42318">Part A · Raw anthropic SDK</div><h3>You do all the work</h3>
 <pre class="code">client = anthropic.Anthropic()
 response = client.messages.create(
-    model=<span class="st">"claude-sonnet-5-5"</span>,
+    model=<span class="st">"claude-haiku-5-5"</span>,
     max_tokens=300,
     system=<span class="st">"Reply ONLY with JSON: ..."</span>,
     messages=[{<span class="st">"role"</span>: <span class="st">"user"</span>,
@@ -28,7 +28,7 @@ city = City.model_validate_json(text)
 <span class="cm"># crashes if the model adds a sentence</span></pre></div>
     <div class="card good"><div class="tag" style="color:var(--green)">Part B · Pydantic AI</div><h3>Describe the output once</h3>
 <pre class="code">agent = Agent(
-    <span class="st">"anthropic:claude-sonnet-5-5"</span>,
+    <span class="st">"anthropic:claude-haiku-5-5"</span>,
     output_type=<span class="ty">City</span>,
 )
 city = agent.run_sync(PROMPT).output

@@ -35,7 +35,7 @@ addEventListener('load', () => {
 <span class="kw">import</span> httpx
 <span class="kw">from</span> pydantic_ai <span class="kw">import</span> <span class="ty">Agent</span>
 
-agent = <span class="ty">Agent</span>(<span class="st">&quot;anthropic:claude-sonnet-5-5&quot;</span>)
+agent = <span class="ty">Agent</span>(<span class="st">&quot;anthropic:claude-haiku-5-5&quot;</span>)
 
 <span class="fn">@agent.tool_plain</span>
 <span class="kw">def</span> word_count(text: <span class="ty">str</span>) -&gt; <span class="ty">int</span>:              <span class="cm"># sync: pure CPU</span>

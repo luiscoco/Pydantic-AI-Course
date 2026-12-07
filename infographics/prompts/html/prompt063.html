@@ -34,7 +34,7 @@ addEventListener('load', () => {
 <div class="main"><div class="fit"><div class="cols two"><div class="col"><div class="blk"><div class="label"><div class="num">1</div><h2>Wording that works</h2></div><div class="compare"><div class="col left"><h3>Weak</h3><ul><li>&quot;Be accurate.&quot;</li><li>&quot;Don&#x27;t hallucinate.&quot;</li><li>No allowed answer when unsure</li></ul></div><div class="col right"><h3>Strong</h3><ul><li>&quot;If you are not sure, reply exactly: I don&#x27;t know.&quot;</li><li>&quot;Never invent names, numbers, dates or links.&quot;</li><li>Answer only from given text or known facts</li></ul></div></div></div><div class="takeaways"><h3>Key takeaways</h3><div class="tk">Give the model a permitted &quot;unsure&quot; answer.</div><div class="tk">Ask for an <b>exact</b> phrase so code can detect it.</div><div class="tk">List what must never be invented.</div><div class="tk">Test with questions that have no answer.</div></div></div><div class="col"><div class="blk"><div class="label"><div class="num">2</div><h2>dont_know.py</h2></div><div class="col" style="gap:12px"><pre class="code"><span class="kw">from</span> pydantic_ai <span class="kw">import</span> <span class="ty">Agent</span>
 
 agent = <span class="ty">Agent</span>(
-    <span class="st">&quot;anthropic:claude-sonnet-5-5&quot;</span>,
+    <span class="st">&quot;anthropic:claude-haiku-5-5&quot;</span>,
     instructions=(
         <span class="st">&quot;Answer only with facts you are sure about.\n&quot;</span>
         <span class="st">&quot;If you are not sure, reply exactly: I don&#x27;t know.\n&quot;</span>

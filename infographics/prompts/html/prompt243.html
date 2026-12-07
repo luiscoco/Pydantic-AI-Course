@@ -37,7 +37,7 @@ addEventListener('load', () => {
 <span class="kw">from</span> pydantic_ai <span class="kw">import</span> <span class="ty">Agent</span>
 
 app = <span class="ty">FastAPI</span>()
-agent = <span class="ty">Agent</span>(os.getenv(<span class="st">&quot;MODEL&quot;</span>, <span class="st">&quot;anthropic:claude-sonnet-5-5&quot;</span>))
+agent = <span class="ty">Agent</span>(os.getenv(<span class="st">&quot;MODEL&quot;</span>, <span class="st">&quot;anthropic:claude-haiku-5-5&quot;</span>))
 
 <span class="kw">class</span> <span class="ty">Ask</span>(<span class="ty">BaseModel</span>):
     question: <span class="ty">str</span>

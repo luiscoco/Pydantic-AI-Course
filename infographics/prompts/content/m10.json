@@ -403,7 +403,7 @@
     ]
    }
   },
-  "code": "from fastmcp.client.transports import StdioTransport\nfrom pydantic_ai import Agent\nfrom pydantic_ai.mcp import MCPToolset\n\nlocal = MCPToolset(StdioTransport(command=\"python\",\n                                  args=[\"notes_server.py\"]))\nremote = MCPToolset(\"http://localhost:8000/mcp\")\n\nagent = Agent(\"anthropic:claude-sonnet-5-5\",\n              toolsets=[local, remote])\nresult = agent.run_sync(\"How many words are in my last note?\")\nprint(result.output)",
+  "code": "from fastmcp.client.transports import StdioTransport\nfrom pydantic_ai import Agent\nfrom pydantic_ai.mcp import MCPToolset\n\nlocal = MCPToolset(StdioTransport(command=\"python\",\n                                  args=[\"notes_server.py\"]))\nremote = MCPToolset(\"http://localhost:8000/mcp\")\n\nagent = Agent(\"anthropic:claude-haiku-5-5\",\n              toolsets=[local, remote])\nresult = agent.run_sync(\"How many words are in my last note?\")\nprint(result.output)",
   "callout": {
    "type": "warn",
    "title": "Version note (pydantic-ai 2.78)",
@@ -443,7 +443,7 @@
     }
    ]
   },
-  "code": "from fastmcp.client.transports import StdioTransport\nfrom pydantic_ai import Agent\nfrom pydantic_ai.mcp import MCPToolset\n\nfiles = MCPToolset(StdioTransport(\n    command=\"npx\",\n    args=[\"-y\", \"@modelcontextprotocol/server-filesystem\",\n          \"./notes\"],             # the only allowed folder\n))\nagent = Agent(\"anthropic:claude-sonnet-5-5\", toolsets=[files])\n\nresult = agent.run_sync(\"List my notes and summarise the newest one.\")\nprint(result.output)\nfor m in result.new_messages():\n    print([p.part_kind for p in m.parts])",
+  "code": "from fastmcp.client.transports import StdioTransport\nfrom pydantic_ai import Agent\nfrom pydantic_ai.mcp import MCPToolset\n\nfiles = MCPToolset(StdioTransport(\n    command=\"npx\",\n    args=[\"-y\", \"@modelcontextprotocol/server-filesystem\",\n          \"./notes\"],             # the only allowed folder\n))\nagent = Agent(\"anthropic:claude-haiku-5-5\", toolsets=[files])\n\nresult = agent.run_sync(\"List my notes and summarise the newest one.\")\nprint(result.output)\nfor m in result.new_messages():\n    print([p.part_kind for p in m.parts])",
   "callout": {
    "type": "warn",
    "title": "Least privilege",
@@ -487,7 +487,7 @@
     }
    ]
   },
-  "code": "# notes_server.py  (MCP Python SDK, mcp 2.x)\nfrom mcp.server import MCPServer\n\nserver = MCPServer(\"notes\")\n\n@server.tool()\ndef word_count(text: str) -> int:\n    \"\"\"Count the words in a text.\"\"\"\n    return len(text.split())\n\nif __name__ == \"__main__\":\n    server.run()                      # stdio by default\n\n# app.py\ntoolset = MCPToolset(Path(\"notes_server.py\"))\nagent = Agent(\"anthropic:claude-sonnet-5-5\", toolsets=[toolset])",
+  "code": "# notes_server.py  (MCP Python SDK, mcp 2.x)\nfrom mcp.server import MCPServer\n\nserver = MCPServer(\"notes\")\n\n@server.tool()\ndef word_count(text: str) -> int:\n    \"\"\"Count the words in a text.\"\"\"\n    return len(text.split())\n\nif __name__ == \"__main__\":\n    server.run()                      # stdio by default\n\n# app.py\ntoolset = MCPToolset(Path(\"notes_server.py\"))\nagent = Agent(\"anthropic:claude-haiku-5-5\", toolsets=[toolset])",
   "callout": {
    "type": "warn",
    "title": "Version note",
@@ -576,7 +576,7 @@
     }
    ]
   },
-  "code": "from pathlib import Path\nfrom pydantic_ai import Agent\n\nDOCS = {p.name: p.read_text(encoding=\"utf-8\")\n        for p in Path(\"docs\").glob(\"*.md\")}\nagent = Agent(\"anthropic:claude-sonnet-5-5\",\n              instructions=\"Answer only from search_docs. Name the file.\")\n\n@agent.tool_plain\ndef search_docs(query: str) -> list[dict]:\n    \"\"\"Search the help docs. Returns the 3 best files.\"\"\"\n    words = query.lower().split()\n    score = lambda t: sum(t.lower().count(w) for w in words)\n    best = sorted(DOCS, key=lambda f: -score(DOCS[f]))[:3]\n    return [{\"file\": f, \"text\": DOCS[f][:1500]} for f in best]\nprint(agent.run_sync(\"How do I reset my password?\").output)",
+  "code": "from pathlib import Path\nfrom pydantic_ai import Agent\n\nDOCS = {p.name: p.read_text(encoding=\"utf-8\")\n        for p in Path(\"docs\").glob(\"*.md\")}\nagent = Agent(\"anthropic:claude-haiku-5-5\",\n              instructions=\"Answer only from search_docs. Name the file.\")\n\n@agent.tool_plain\ndef search_docs(query: str) -> list[dict]:\n    \"\"\"Search the help docs. Returns the 3 best files.\"\"\"\n    words = query.lower().split()\n    score = lambda t: sum(t.lower().count(w) for w in words)\n    best = sorted(DOCS, key=lambda f: -score(DOCS[f]))[:3]\n    return [{\"file\": f, \"text\": DOCS[f][:1500]} for f in best]\nprint(agent.run_sync(\"How do I reset my password?\").output)",
   "takeaways": [
    "RAG is just a search tool plus good instructions.",
    "Return the file name so the answer can cite it.",
@@ -612,7 +612,7 @@
     }
    ]
   },
-  "code": "class Source(BaseModel):\n    file: str\n    quote: str = Field(description=\"exact sentence used\")\n\nclass Answer(BaseModel):\n    text: str\n    sources: list[Source]\n\nagent = Agent(\"anthropic:claude-sonnet-5-5\",\n              output_type=Answer)   # + search_docs (#239)\n@agent.output_validator\ndef real_sources(ans: Answer) -> Answer:\n    for s in ans.sources:\n        if s.file not in DOCS:\n            raise ModelRetry(f\"{s.file} does not exist.\")\n    return ans",
+  "code": "class Source(BaseModel):\n    file: str\n    quote: str = Field(description=\"exact sentence used\")\n\nclass Answer(BaseModel):\n    text: str\n    sources: list[Source]\n\nagent = Agent(\"anthropic:claude-haiku-5-5\",\n              output_type=Answer)   # + search_docs (#239)\n@agent.output_validator\ndef real_sources(ans: Answer) -> Answer:\n    for s in ans.sources:\n        if s.file not in DOCS:\n            raise ModelRetry(f\"{s.file} does not exist.\")\n    return ans",
   "output": "> python rag_cited.py\nOpen Settings → Security → Reset.\n- password.md: 'Click Reset password…'\n- security.md: 'Links expire in 1 h.'",
   "takeaways": [
    "Citations are just fields in the output model.",
@@ -657,7 +657,7 @@
     }
    ]
   },
-  "code": "# pip install \"pydantic-ai-slim[temporal]\"\nfrom pydantic_ai import Agent\nfrom pydantic_ai.durable_exec.temporal import TemporalDurability\n\nagent = Agent(\"anthropic:claude-sonnet-5-5\",\n              name=\"research_agent\",          # required, stable\n              capabilities=[TemporalDurability()])\n# run it inside a Temporal workflow; each model and tool call\n# becomes an activity that Temporal records and retries",
+  "code": "# pip install \"pydantic-ai-slim[temporal]\"\nfrom pydantic_ai import Agent\nfrom pydantic_ai.durable_exec.temporal import TemporalDurability\n\nagent = Agent(\"anthropic:claude-haiku-5-5\",\n              name=\"research_agent\",          # required, stable\n              capabilities=[TemporalDurability()])\n# run it inside a Temporal workflow; each model and tool call\n# becomes an activity that Temporal records and retries",
   "callout": {
    "type": "idea",
    "title": "Engines you can plug in",
@@ -748,7 +748,7 @@
     ]
    ]
   },
-  "code": "import os\nfrom fastapi import FastAPI\nfrom pydantic import BaseModel\nfrom pydantic_ai import Agent\n\napp = FastAPI()\nagent = Agent(os.getenv(\"MODEL\", \"anthropic:claude-sonnet-5-5\"))\n\nclass Ask(BaseModel):\n    question: str\n@app.get(\"/health\")\ndef health() -> dict:\n    return {\"status\": \"ok\"}\n@app.post(\"/ask\")\nasync def ask(body: Ask) -> dict:\n    return {\"answer\": (await agent.run(body.question)).output}",
+  "code": "import os\nfrom fastapi import FastAPI\nfrom pydantic import BaseModel\nfrom pydantic_ai import Agent\n\napp = FastAPI()\nagent = Agent(os.getenv(\"MODEL\", \"anthropic:claude-haiku-5-5\"))\n\nclass Ask(BaseModel):\n    question: str\n@app.get(\"/health\")\ndef health() -> dict:\n    return {\"status\": \"ok\"}\n@app.post(\"/ask\")\nasync def ask(body: Ask) -> dict:\n    return {\"answer\": (await agent.run(body.question)).output}",
   "codeLabel": "app.py",
   "takeaways": [
    "Never copy `.env` or keys into the image.",
@@ -842,7 +842,7 @@
     }
    ]
   },
-  "code": "support = Agent(\"anthropic:claude-sonnet-5-5\", deps_type=Shop,\n                output_type=[str, DeferredToolRequests])\n\n@support.tool(requires_approval=True)\ndef refund(ctx: RunContext[Shop], order_id: str, amount: float) -> str:\n    return ctx.deps.payments.refund(order_id, amount)\n\nr = support.run_sync(\"Refund order 42 please\", deps=shop)\nif isinstance(r.output, DeferredToolRequests):\n    call = r.output.approvals[0]\n    ok = input(f\"Approve {call.args}? y/n \") == \"y\"\n    r = support.run_sync(\n        message_history=r.all_messages(), deps=shop,\n        deferred_tool_results=DeferredToolResults(\n            approvals={call.tool_call_id: ok}))\nprint(r.output)",
+  "code": "support = Agent(\"anthropic:claude-haiku-5-5\", deps_type=Shop,\n                output_type=[str, DeferredToolRequests])\n\n@support.tool(requires_approval=True)\ndef refund(ctx: RunContext[Shop], order_id: str, amount: float) -> str:\n    return ctx.deps.payments.refund(order_id, amount)\n\nr = support.run_sync(\"Refund order 42 please\", deps=shop)\nif isinstance(r.output, DeferredToolRequests):\n    call = r.output.approvals[0]\n    ok = input(f\"Approve {call.args}? y/n \") == \"y\"\n    r = support.run_sync(\n        message_history=r.all_messages(), deps=shop,\n        deferred_tool_results=DeferredToolResults(\n            approvals={call.tool_call_id: ok}))\nprint(r.output)",
   "takeaways": [
    "Risky actions wait for a human decision.",
    "Customer ids come from deps, never the model.",
@@ -917,7 +917,7 @@
     }
    ]
   },
-  "code": "class Transaction(BaseModel):\n    day: date\n    description: str\n    amount: float\n\nKind = Literal[\"food\", \"rent\", \"transport\", \"fun\", \"bills\", \"other\"]\nhelper = Agent(\"anthropic:claude-sonnet-5-5\", deps_type=list[Transaction])\n\n@helper.tool\ndef total_by_category(ctx: RunContext[list[Transaction]], month: int) -> dict:\n    \"\"\"Sum of spending per category for a month (1-12).\"\"\"\n    ...\n\ndef test_helper_runs(txs):\n    with helper.override(model=TestModel()):\n        assert helper.run_sync(\"Food spend in May?\", deps=txs).output",
+  "code": "class Transaction(BaseModel):\n    day: date\n    description: str\n    amount: float\n\nKind = Literal[\"food\", \"rent\", \"transport\", \"fun\", \"bills\", \"other\"]\nhelper = Agent(\"anthropic:claude-haiku-5-5\", deps_type=list[Transaction])\n\n@helper.tool\ndef total_by_category(ctx: RunContext[list[Transaction]], month: int) -> dict:\n    \"\"\"Sum of spending per category for a month (1-12).\"\"\"\n    ...\n\ndef test_helper_runs(txs):\n    with helper.override(model=TestModel()):\n        assert helper.run_sync(\"Food spend in May?\", deps=txs).output",
   "callout": {
    "type": "tip",
    "title": "Let Python do the maths",

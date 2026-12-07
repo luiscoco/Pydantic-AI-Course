@@ -1,0 +1,2 @@
+Approve? send_email {"to": "bob@acme.com", "body": "Report is ready."}
+The email to bob@acme.com was not sent. The system returned "Manager said no." I can retry if you want, or you can check with your manager first.

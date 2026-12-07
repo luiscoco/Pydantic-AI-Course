@@ -31,10 +31,9 @@ addEventListener('load', () => {
   <div class="ask"><div class="k"><span class="who">💬</span>Prompt #103 · send this to Claude</div>
     <p>Explain how Pydantic AI builds the tool&#x27;s schema from my type hints and docstring, and show the schema.</p></div>
 </header>
-<div class="main"><div class="fit"><div class="cols two"><div class="col"><div class="blk"><div class="label"><div class="num">1</div><h2>From function to schema</h2></div><div class="flow"><div class="fbox c-slate"><div class="k">Name</div><div class="v">to_miles</div><p>becomes the tool name</p></div><div class="sep">→</div><div class="fbox c-blue"><div class="k">Docstring</div><div class="v">first line</div><p>becomes the <b>description</b></p></div><div class="sep">→</div><div class="fbox c-purple"><div class="k">Args: section</div><div class="v">km: …</div><p>each line → a parameter description</p></div><div class="sep">→</div><div class="fbox c-teal"><div class="k">Type hints</div><div class="v">float, int</div><p>→ <code class="i">number</code>, <code class="i">integer</code>; defaults → optional</p></div></div></div><div class="takeaways"><h3>Key takeaways</h3><div class="tk">Type hints decide the JSON types the model must send.</div><div class="tk">Parameters with defaults are optional (not required).</div><div class="tk">Google, NumPy or Sphinx docstring <code class="i">Args</code> all work.</div><div class="tk">Clear names + docs = better tool calls.</div></div></div><div class="col"><div class="blk"><div class="label"><div class="num">2</div><h2>show_schema.py (no API key)</h2></div><div class="col" style="gap:12px"><pre class="code"><span class="kw">from</span> pydantic_ai <span class="kw">import</span> <span class="ty">Agent</span>
-<span class="kw">from</span> pydantic_ai.models.test <span class="kw">import</span> <span class="ty">TestModel</span>
+<div class="main"><div class="fit"><div class="cols two"><div class="col"><div class="blk"><div class="label"><div class="num">1</div><h2>From function to schema</h2></div><div class="flow"><div class="fbox c-slate"><div class="k">Name</div><div class="v">to_miles</div><p>becomes the tool name</p></div><div class="sep">→</div><div class="fbox c-blue"><div class="k">Docstring</div><div class="v">first line</div><p>becomes the <b>description</b></p></div><div class="sep">→</div><div class="fbox c-purple"><div class="k">Args: section</div><div class="v">km: …</div><p>each line → a parameter description</p></div><div class="sep">→</div><div class="fbox c-teal"><div class="k">Type hints</div><div class="v">float, int</div><p>→ <code class="i">number</code>, <code class="i">integer</code>; defaults → optional</p></div></div></div><div class="takeaways"><h3>Key takeaways</h3><div class="tk">Type hints decide the JSON types the model must send.</div><div class="tk">Parameters with defaults are optional (not required).</div><div class="tk">Google, NumPy or Sphinx docstring <code class="i">Args</code> all work.</div><div class="tk">Clear names + docs = better tool calls.</div></div></div><div class="col"><div class="blk"><div class="label"><div class="num">2</div><h2>show_schema.py</h2></div><div class="col" style="gap:12px"><pre class="code"><span class="kw">from</span> pydantic_ai <span class="kw">import</span> <span class="ty">Agent</span>
 
-agent = <span class="ty">Agent</span>(<span class="st">&quot;test&quot;</span>)
+agent = <span class="ty">Agent</span>(<span class="st">&quot;anthropic:claude-haiku-5-5&quot;</span>)
 
 <span class="fn">@agent.tool_plain</span>
 <span class="kw">def</span> to_miles(km: <span class="ty">float</span>, digits: <span class="ty">int</span> = 1) -&gt; <span class="ty">float</span>:
@@ -45,15 +44,12 @@ agent = <span class="ty">Agent</span>(<span class="st">&quot;test&quot;</span>)
     &quot;&quot;&quot;</span>
     <span class="kw">return</span> round(km * 0.621, digits)
 
-tm = <span class="ty">TestModel</span>(); agent.run_sync(<span class="st">&quot;hi&quot;</span>, model=tm)
-print(tm.last_model_request_parameters.function_tools[0])</pre><pre class="out"><span class="p">&gt;</span> python show_schema.py
-<span class="dim"># name=&#x27;to_miles&#x27;, schema (re-wrapped):</span>
-{&quot;type&quot;: &quot;object&quot;,
- &quot;properties&quot;: {
-  &quot;km&quot;: {&quot;type&quot;: &quot;number&quot;, &quot;description&quot;:
-         &quot;Distance in kilometres.&quot;},
-  &quot;digits&quot;: {&quot;type&quot;: &quot;integer&quot;,
-             &quot;default&quot;: 1}},
- &quot;required&quot;: [&quot;km&quot;]}</pre></div></div></div></div></div></div>
-<div class="foot"><span class="try"><b>Try it:</b> add a description for <code class="i">digits</code> in the docstring and print the schema again.</span><span class="brand">Pydantic AI · The 250-Prompt Method</span></div>
+r = agent.run_sync(<span class="st">&quot;How many miles is a 42 km marathon?&quot;</span>)
+call = r.all_messages()[1].parts[-1]     <span class="cm"># what the model sent</span>
+print(call.tool_name, call.args)
+print(r.output)</pre><pre class="out"><span class="p">&gt;</span> python show_schema.py
+to_miles {&quot;km&quot;: 42}
+A 42 km marathon is about 26.1 miles.
+<span class="dim"># km came from the schema; digits was optional</span></pre></div></div></div></div></div></div>
+<div class="foot"><span class="try"><b>Try it:</b> document <code class="i">digits</code> in the docstring and ask for the answer to 2 decimals.</span><span class="brand">Pydantic AI · The 250-Prompt Method</span></div>
 </div></body></html>

@@ -33,7 +33,7 @@ addEventListener('load', () => {
 </header>
 <div class="main"><div class="fit"><div class="cols two"><div class="col"><div class="blk"><div class="label"><div class="num">1</div><h2>Your plan</h2></div><div class="steps n4"><div class="step"><div class="sn">1</div><h3>Create the agent</h3><p>Once, at the top, with short instructions.</p></div><div class="step"><div class="sn">2</div><h3>Loop</h3><p><code class="i">while True:</code> read <code class="i">input(&quot;You: &quot;)</code>.</p></div><div class="step"><div class="sn">3</div><h3>Exit cleanly</h3><p>Stop on <code class="i">quit</code>, <code class="i">exit</code> or an empty line.</p></div><div class="step"><div class="sn">4</div><h3>Answer</h3><p><code class="i">run_sync()</code> and print <code class="i">result.output</code>.</p></div></div></div><div class="takeaways"><h3>Key takeaways</h3><div class="tk">Create the agent outside the loop.</div><div class="tk">Each run is independent: no memory yet.</div><div class="tk"><code class="i">instructions=</code> shapes every answer.</div><div class="tk">Memory comes later with <code class="i">message_history</code>.</div></div></div><div class="col"><div class="blk"><div class="label"><div class="num">2</div><h2>ask.py</h2></div><div class="col" style="gap:12px"><pre class="code"><span class="kw">from</span> pydantic_ai <span class="kw">import</span> <span class="ty">Agent</span>
 
-agent = <span class="ty">Agent</span>(<span class="st">&quot;anthropic:claude-sonnet-5-5&quot;</span>,
+agent = <span class="ty">Agent</span>(<span class="st">&quot;anthropic:claude-haiku-5-5&quot;</span>,
               instructions=<span class="st">&quot;Answer in 1-2 sentences.&quot;</span>)
 
 <span class="kw">while</span> <span class="kw">True</span>:

@@ -1,9 +1,12 @@
 # Prompt #39 - How instructions and system prompts behave with history
 # Run prompts: "Hello!", then "What is the capital of Italy?" (to a second agent)
 
+from dotenv import load_dotenv
 from pydantic_ai import Agent
 
-MODEL = "anthropic:claude-sonnet-5-5"
+load_dotenv()  # reads ANTHROPIC_API_KEY from the .env file in the course folder
+
+MODEL = "anthropic:claude-haiku-5-5"
 RULE = "Answer every question with one word, in capital letters."
 
 with_system_prompt = Agent(MODEL, system_prompt=RULE)

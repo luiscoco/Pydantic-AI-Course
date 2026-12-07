@@ -33,7 +33,7 @@ addEventListener('load', () => {
 </header>
 <div class="main"><div class="fit"><div class="cols two"><div class="col"><div class="blk"><div class="label"><div class="num">1</div><h2>Two ways to get a browser chat</h2></div><div class="compare neutral"><div class="col left"><h3>Built-in: <code class="i">agent.to_web()</code></h3><ul><li>one line, full chat UI</li><li>streaming + tool calls shown</li><li><code class="i">models=[…]</code> adds a model picker</li><li>great for demos and testing</li></ul></div><div class="col right"><h3>Your own FastAPI page</h3><ul><li>your HTML, your design</li><li>your login and your database</li><li>stream with SSE (prompt 184)</li><li>more code to write</li></ul></div></div></div><div class="takeaways"><h3>Key takeaways</h3><div class="tk"><code class="i">to_web()</code> = instant chat UI for an agent.</div><div class="tk">Serve it with any ASGI server (uvicorn).</div><div class="tk">Use FastAPI when you need your own UI.</div><div class="tk"><code class="i">to_cli_sync()</code> gives a terminal chat too.</div></div></div><div class="col"><div class="blk"><div class="label"><div class="num">2</div><h2>chat_app.py</h2></div><div class="col" style="gap:12px"><pre class="code"><span class="kw">from</span> pydantic_ai <span class="kw">import</span> <span class="ty">Agent</span>
 
-agent = <span class="ty">Agent</span>(<span class="st">&quot;anthropic:claude-sonnet-5-5&quot;</span>,
+agent = <span class="ty">Agent</span>(<span class="st">&quot;anthropic:claude-haiku-5-5&quot;</span>,
               instructions=<span class="st">&quot;You are a helpful assistant.&quot;</span>)
 app = agent.to_web()        <span class="cm"># Starlette app with a chat UI</span>
 

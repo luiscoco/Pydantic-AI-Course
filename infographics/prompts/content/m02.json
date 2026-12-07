@@ -41,7 +41,7 @@
     ["Google", "aistudio.google.com", "`GOOGLE_API_KEY` (or `GEMINI_API_KEY`)", "`google:`"]
    ]
   },
-  "code": "import os\nfrom pydantic_ai import Agent\nfrom pydantic_ai.models.anthropic import AnthropicModel\nfrom pydantic_ai.providers.anthropic import AnthropicProvider\n\n# 1. automatic: the provider reads ANTHROPIC_API_KEY\nagent = Agent(\"anthropic:claude-sonnet-5-5\")\n\n# 2. explicit: pass a key from anywhere you like\nmodel = AnthropicModel(\n    \"claude-sonnet-5-5\",\n    provider=AnthropicProvider(api_key=os.environ[\"MY_CLAUDE_KEY\"]),\n)\nagent = Agent(model)",
+  "code": "import os\nfrom pydantic_ai import Agent\nfrom pydantic_ai.models.anthropic import AnthropicModel\nfrom pydantic_ai.providers.anthropic import AnthropicProvider\n\n# 1. automatic: the provider reads ANTHROPIC_API_KEY\nagent = Agent(\"anthropic:claude-haiku-5-5\")\n\n# 2. explicit: pass a key from anywhere you like\nmodel = AnthropicModel(\n    \"claude-haiku-5-5\",\n    provider=AnthropicProvider(api_key=os.environ[\"MY_CLAUDE_KEY\"]),\n)\nagent = Agent(model)",
   "codeLabel": "Two ways to give the key",
   "callout": {"type": "warn", "title": "Checked at creation", "text": "If the variable is missing, `Agent(\"anthropic:…\")` raises `UserError` right away, before any request is sent."},
   "takeaways": [
@@ -67,7 +67,7 @@
     {"k": "Result", "v": "result.output", "p": "a plain Python str"}
    ]
   },
-  "code": "from pydantic_ai import Agent\n\n# 1. create the agent once\nagent = Agent(\"anthropic:claude-sonnet-5-5\")\n\n# 2. run it with a question\nresult = agent.run_sync(\"What is Pydantic AI in one line?\")\n\n# 3. read the answer\nprint(result.output)",
+  "code": "from pydantic_ai import Agent\n\n# 1. create the agent once\nagent = Agent(\"anthropic:claude-haiku-5-5\")\n\n# 2. run it with a question\nresult = agent.run_sync(\"What is Pydantic AI in one line?\")\n\n# 3. read the answer\nprint(result.output)",
   "codeLabel": "hello_agent.py",
   "output": "> python hello_agent.py\nA Python framework for building\ntype-safe agents on top of LLMs.",
   "callout": {"type": "warn", "title": "Needs an API key", "text": "Set `ANTHROPIC_API_KEY` first. Without it, creating the agent raises `UserError`. No key yet? `Agent(\"test\")` runs offline."},
@@ -89,7 +89,7 @@
    "type": "table",
    "head": ["Provider", "Example string", "Note"],
    "rows": [
-    ["Anthropic", "`anthropic:claude-sonnet-5-5`", "Claude models"],
+    ["Anthropic", "`anthropic:claude-haiku-5-5`", "Claude models"],
     ["OpenAI", "`openai:gpt-5`", "`openai-chat:` for the Chat Completions API"],
     ["Google", "`google:gemini-2.5-flash`", "was `google-gla:` in older versions"],
     ["Groq / Mistral", "`groq:…`, `mistral:mistral-large-latest`", "more hosted providers"],
@@ -97,9 +97,9 @@
     ["Test", "`test`", "fake model, no key, no cost"]
    ]
   },
-  "code": "from pydantic_ai import Agent\n\nagent = Agent(\"antropic:claude-sonnet-5-5\")  # typo!",
+  "code": "from pydantic_ai import Agent\n\nagent = Agent(\"antropic:claude-haiku-5-5\")  # typo!",
   "codeLabel": "A typo in the provider",
-  "output": "> python typo.py\nUserError: Unknown model:\nantropic:claude-sonnet-5-5. Did you mean\n'anthropic:claude-sonnet-5-5'?",
+  "output": "> python typo.py\nUserError: Unknown model:\nantropic:claude-haiku-5-5. Did you mean\n'anthropic:claude-haiku-5-5'?",
   "takeaways": [
    "Format: `provider:model-name`.",
    "Unknown provider → `UserError` with a hint.",
@@ -148,14 +148,14 @@
     {"tag": "new_messages()", "h": "This run only", "p": "Just the messages created by this run."}
    ]
   },
-  "code": "from pydantic_ai import Agent\n\nagent = Agent(\"test\")          # offline fake model\nresult = agent.run_sync(\"Hello!\")\n\nprint(result.output)\nu = result.usage\nprint(u.requests, u.input_tokens, u.output_tokens)\nprint(len(result.all_messages()))\nprint([m.kind for m in result.new_messages()])",
+  "code": "from pydantic_ai import Agent\n\nagent = Agent(\"anthropic:claude-haiku-5-5\")\nresult = agent.run_sync(\"Say hello in five words.\")\n\nprint(result.output)\nu = result.usage\nprint(u.requests, u.input_tokens, u.output_tokens)\nprint(len(result.all_messages()))\nprint([m.kind for m in result.new_messages()])",
   "codeLabel": "result_tour.py",
-  "output": "> python result_tour.py\nsuccess (no tool calls)\n1 51 4\n2\n['request', 'response']",
+  "output": "> python result_tour.py\nHello there, friend! How are you?\n1 16 14\n2\n['request', 'response']",
   "takeaways": [
    "Use `result.usage`, not `result.usage()`.",
    "`all_messages()` / `new_messages()` are methods.",
    "Pass messages back as `message_history=`.",
-   "`Agent(\"test\")` is great for exploring."
+   "Haiku 5.5 keeps exploring cheap."
   ],
   "tryit": "print `result.all_messages_json()` to see the history as JSON."
  },
@@ -221,7 +221,7 @@
  {
   "n": 34,
   "title": "Model objects instead of strings",
-  "hook": "A string like `\"anthropic:claude-sonnet-5-5\"` is a shortcut. Building the **model object** yourself lets you choose the **provider**: its key, base URL or HTTP client.",
+  "hook": "A string like `\"anthropic:claude-haiku-5-5\"` is a shortcut. Building the **model object** yourself lets you choose the **provider**: its key, base URL or HTTP client.",
   "kind": "concept",
   "visual": {
    "title": "String vs object",
@@ -240,7 +240,7 @@
     "Proxies, gateways, local servers"
    ]}
   },
-  "code": "from pydantic_ai import Agent\nfrom pydantic_ai.models.anthropic import AnthropicModel\nfrom pydantic_ai.models.openai import OpenAIChatModel\nfrom pydantic_ai.providers.anthropic import AnthropicProvider\nfrom pydantic_ai.providers.openai import OpenAIProvider\n\nclaude = AnthropicModel(\n    \"claude-sonnet-5-5\",\n    provider=AnthropicProvider(api_key=\"sk-ant-...\"),\n)\ngpt = OpenAIChatModel(\n    \"gpt-5\", provider=OpenAIProvider(api_key=\"sk-...\"),\n)\nagent = Agent(claude)   # or Agent(gpt)",
+  "code": "from pydantic_ai import Agent\nfrom pydantic_ai.models.anthropic import AnthropicModel\nfrom pydantic_ai.models.openai import OpenAIChatModel\nfrom pydantic_ai.providers.anthropic import AnthropicProvider\nfrom pydantic_ai.providers.openai import OpenAIProvider\n\nclaude = AnthropicModel(\n    \"claude-haiku-5-5\",\n    provider=AnthropicProvider(api_key=\"sk-ant-...\"),\n)\ngpt = OpenAIChatModel(\n    \"gpt-5\", provider=OpenAIProvider(api_key=\"sk-...\"),\n)\nagent = Agent(claude)   # or Agent(gpt)",
   "codeLabel": "explicit_models.py",
   "callout": {"type": "tip", "title": "OpenAI has two model classes", "text": "The `openai:` string gives `OpenAIResponsesModel` (Responses API). `OpenAIChatModel` uses Chat Completions, which most OpenAI-compatible servers speak."},
   "takeaways": [
@@ -266,7 +266,7 @@
     {"h": "Answer", "p": "`run_sync()` and print `result.output`."}
    ]
   },
-  "code": "from pydantic_ai import Agent\n\nagent = Agent(\"anthropic:claude-sonnet-5-5\",\n              instructions=\"Answer in 1-2 sentences.\")\n\nwhile True:\n    question = input(\"You: \").strip()\n    if question.lower() in {\"\", \"quit\", \"exit\"}:\n        break\n    result = agent.run_sync(question)\n    print(\"AI:\", result.output, \"\\n\")",
+  "code": "from pydantic_ai import Agent\n\nagent = Agent(\"anthropic:claude-haiku-5-5\",\n              instructions=\"Answer in 1-2 sentences.\")\n\nwhile True:\n    question = input(\"You: \").strip()\n    if question.lower() in {\"\", \"quit\", \"exit\"}:\n        break\n    result = agent.run_sync(question)\n    print(\"AI:\", result.output, \"\\n\")",
   "codeLabel": "ask.py",
   "output": "> python ask.py\nYou: What is a token?\nAI: A small chunk of text, often part\nof a word, that a model reads or writes.\n\nYou: quit",
   "takeaways": [
@@ -292,7 +292,7 @@
     ["`top_p`", "only pick from the most likely words", "`0.9`; change this **or** temperature"]
    ]
   },
-  "code": "from pydantic_ai import Agent, ModelSettings\n\nagent = Agent(\"anthropic:claude-sonnet-5-5\")\nq = \"Name a fruit. One word only.\"\nfor t in (0.0, 1.0):\n    s = ModelSettings(temperature=t, max_tokens=20)\n    answers = [agent.run_sync(q, model_settings=s).output\n               for _ in range(3)]\n    print(t, answers)",
+  "code": "from pydantic_ai import Agent, ModelSettings\n\nagent = Agent(\"anthropic:claude-haiku-5-5\")\nq = \"Name a fruit. One word only.\"\nfor t in (0.0, 1.0):\n    s = ModelSettings(temperature=t, max_tokens=20)\n    answers = [agent.run_sync(q, model_settings=s).output\n               for _ in range(3)]\n    print(t, answers)",
   "codeLabel": "temperature.py",
   "output": "> python temperature.py\n0.0 ['Apple', 'Apple', 'Apple']\n1.0 ['Mango', 'Kiwi', 'Apple']",
   "takeaways": [
@@ -318,7 +318,7 @@
     {"k": "Sent", "v": "merged dict", "p": "unchanged keys are kept"}
    ]
   },
-  "code": "agent = Agent(\n    \"anthropic:claude-sonnet-5-5\",\n    model_settings={\"temperature\": 0.2, \"max_tokens\": 500},\n)\n\n# override temperature for this run only\nresult = agent.run_sync(\n    \"Write a slogan for a bakery.\",\n    model_settings={\"temperature\": 0.9},\n)",
+  "code": "agent = Agent(\n    \"anthropic:claude-haiku-5-5\",\n    model_settings={\"temperature\": 0.2, \"max_tokens\": 500},\n)\n\n# override temperature for this run only\nresult = agent.run_sync(\n    \"Write a slogan for a bakery.\",\n    model_settings={\"temperature\": 0.9},\n)",
   "codeLabel": "settings_merge.py",
   "output": "> python settings_merge.py\n# settings sent with this request:\n{'temperature': 0.9, 'max_tokens': 500}",
   "takeaways": [
@@ -362,13 +362,13 @@
    "title": "What happens on failure",
    "type": "flow",
    "steps": [
-    {"k": "Try 1st", "v": "claude-sonnet-5-5", "p": "normal case: it answers"},
+    {"k": "Try 1st", "v": "claude-haiku-5-5", "p": "normal case: it answers"},
     {"k": "Fails?", "v": "ModelAPIError", "p": "e.g. HTTP 503 or 429"},
     {"k": "Try 2nd", "v": "openai:gpt-5", "p": "same request"},
     {"k": "All failed?", "v": "FallbackExceptionGroup", "p": "contains every error"}
    ]
   },
-  "code": "from pydantic_ai import Agent\nfrom pydantic_ai.models.fallback import FallbackModel\n\nmodel = FallbackModel(\n    \"anthropic:claude-sonnet-5-5\",   # tried first\n    \"openai:gpt-5\",                  # if the first fails\n)\nagent = Agent(model)\nresult = agent.run_sync(\"Say hi\")\nprint(result.response.model_name)",
+  "code": "from pydantic_ai import Agent\nfrom pydantic_ai.models.fallback import FallbackModel\n\nmodel = FallbackModel(\n    \"anthropic:claude-haiku-5-5\",   # tried first\n    \"openai:gpt-5\",                  # if the first fails\n)\nagent = Agent(model)\nresult = agent.run_sync(\"Say hi\")\nprint(result.response.model_name)",
   "codeLabel": "fallback.py",
   "output": "> python fallback.py\n# Anthropic down: the backup answered\ngpt-5",
   "takeaways": [
@@ -446,8 +446,8 @@
     {"k": "Final", "v": "result.output", "p": "validated answer"}
    ]
   },
-  "code": "from pydantic_ai import Agent\n\nagent = Agent(\"test\")\n\n@agent.tool_plain\ndef roll_dice() -> int:\n    return 4\n\nresult = agent.run_sync(\"Roll a die\")\nfor m in result.all_messages():\n    print(m.kind, [p.part_kind for p in m.parts])",
-  "codeLabel": "Watch the loop (offline)",
+  "code": "from pydantic_ai import Agent\n\nagent = Agent(\"anthropic:claude-haiku-5-5\")\n\n@agent.tool_plain\ndef roll_dice() -> int:\n    return 4\n\nresult = agent.run_sync(\"Roll a die\")\nfor m in result.all_messages():\n    print(m.kind, [p.part_kind for p in m.parts])",
+  "codeLabel": "loop.py (live call)",
   "output": "> python loop.py\nrequest ['user-prompt']\nresponse ['tool-call']\nrequest ['tool-return']\nresponse ['text']",
   "takeaways": [
    "One run can make several model requests.",
@@ -474,9 +474,9 @@
     ["`tool_calls_limit`", "too many tool calls"]
    ]
   },
-  "code": "from pydantic_ai import Agent, UsageLimits\nfrom pydantic_ai.exceptions import UsageLimitExceeded\n\nagent = Agent(\"test\")\nlimits = UsageLimits(request_limit=3, output_tokens_limit=2)\ntry:\n    agent.run_sync(\"Write a poem\", usage_limits=limits)\nexcept UsageLimitExceeded as e:\n    print(\"Stopped:\", e)",
+  "code": "from pydantic_ai import Agent, UsageLimits\nfrom pydantic_ai.exceptions import UsageLimitExceeded\n\nagent = Agent(\"anthropic:claude-haiku-5-5\")\nlimits = UsageLimits(request_limit=3, output_tokens_limit=20)\ntry:\n    agent.run_sync(\"Write a poem\", usage_limits=limits)\nexcept UsageLimitExceeded as e:\n    print(\"Stopped:\", e)",
   "codeLabel": "limits.py",
-  "output": "> python limits.py\nStopped: Exceeded the output_tokens_limit\nof 2 (output_tokens=4). Consider raising\nthe limit, or see the docs on usage limits…",
+  "output": "> python limits.py\nStopped: Exceeded the output_tokens_limit\nof 20 (output_tokens=232). Consider raising\nthe limit, or see the docs on usage limits…",
   "takeaways": [
    "Limits apply per run via `usage_limits=`.",
    "Token limits are checked after each response.",
@@ -521,18 +521,18 @@
    "title": "Your plan",
    "type": "steps",
    "items": [
-    {"h": "Tiny limit", "p": "`UsageLimits(output_tokens_limit=1)`."},
+    {"h": "Tiny limit", "p": "`UsageLimits(output_tokens_limit=20)`."},
     {"h": "Run it", "p": "Pass it as `usage_limits=` to `run_sync()`."},
     {"h": "Catch", "p": "`except UsageLimitExceeded:`"},
     {"h": "Be kind", "p": "Print what happened and what to try next."}
    ]
   },
-  "code": "from pydantic_ai import Agent, UsageLimits\nfrom pydantic_ai.exceptions import UsageLimitExceeded\n\nagent = Agent(\"test\")                 # free, offline\ntiny = UsageLimits(output_tokens_limit=1)\n\ntry:\n    result = agent.run_sync(\"Tell me a long story\",\n                            usage_limits=tiny)\n    print(result.output)\nexcept UsageLimitExceeded:\n    print(\"Sorry! That answer would be too long.\")\n    print(\"Try a shorter question.\")",
+  "code": "from pydantic_ai import Agent, UsageLimits\nfrom pydantic_ai.exceptions import UsageLimitExceeded\n\nagent = Agent(\"anthropic:claude-haiku-5-5\")\ntiny = UsageLimits(output_tokens_limit=20)\n\ntry:\n    result = agent.run_sync(\"Tell me a long story\",\n                            usage_limits=tiny)\n    print(result.output)\nexcept UsageLimitExceeded:\n    print(\"Sorry! That answer would be too long.\")\n    print(\"Try a shorter question.\")",
   "codeLabel": "friendly_limit.py",
   "output": "> python friendly_limit.py\nSorry! That answer would be too long.\nTry a shorter question.",
   "takeaways": [
    "Testing failure paths is part of the job.",
-   "`Agent(\"test\")` makes this free to try.",
+   "On Haiku 5.5 it costs a fraction of a cent.",
    "Users see a message, not a traceback.",
    "Log the real error `e` for yourself."
   ],
@@ -552,9 +552,9 @@
     {"tag": "Logfire", "h": "Visual traces", "p": "Every request and tool call in a UI."}
    ]
   },
-  "code": "from pydantic_ai import Agent, capture_run_messages\n\nagent = Agent(\"test\", instructions=\"Be brief.\")\nwith capture_run_messages() as messages:\n    agent.run_sync(\"Hello!\")\n\nprint(messages[0].instructions)\nfor m in messages:\n    for part in m.parts:\n        print(m.kind, part.part_kind, part.content)",
+  "code": "from pydantic_ai import Agent, capture_run_messages\n\nagent = Agent(\"anthropic:claude-haiku-5-5\",\n              instructions=\"Be brief.\")\nwith capture_run_messages() as messages:\n    agent.run_sync(\"Hello!\")\n\nprint(messages[0].instructions)\nfor m in messages:\n    for part in m.parts:\n        print(m.kind, part.part_kind, part.content)",
   "codeLabel": "debug_messages.py",
-  "output": "> python debug_messages.py\nBe brief.\nrequest user-prompt Hello!\nresponse text success (no tool calls)",
+  "output": "> python debug_messages.py\nBe brief.\nrequest user-prompt Hello!\nresponse text Hello! How can I help you\ntoday?",
   "takeaways": [
    "Requests hold user prompts and tool returns.",
    "Responses hold text and tool calls.",
@@ -585,7 +585,7 @@
     "Safe to share across requests"
    ]}
   },
-  "code": "# agents.py: created once, at import time\nfrom pydantic_ai import Agent\n\nsupport_agent = Agent(\n    \"anthropic:claude-sonnet-5-5\",\n    instructions=\"You are a friendly support agent.\",\n)\n\n# api.py: reused for every request\nfrom fastapi import FastAPI\nfrom agents import support_agent\n\napp = FastAPI()\n@app.get(\"/ask\")\nasync def ask(q: str):\n    return {\"answer\": (await support_agent.run(q)).output}",
+  "code": "# agents.py: created once, at import time\nfrom pydantic_ai import Agent\n\nsupport_agent = Agent(\n    \"anthropic:claude-haiku-5-5\",\n    instructions=\"You are a friendly support agent.\",\n)\n\n# api.py: reused for every request\nfrom fastapi import FastAPI\nfrom agents import support_agent\n\napp = FastAPI()\n@app.get(\"/ask\")\nasync def ask(q: str):\n    return {\"answer\": (await support_agent.run(q)).output}",
   "codeLabel": "agents.py + api.py",
   "takeaways": [
    "Agents are stateless: history is passed in.",
@@ -665,15 +665,15 @@
     ["Testing", "How do you run an agent with no API key?"]
    ]
   },
-  "code": "from pydantic_ai import Agent\n\nagent = Agent(\"test\")\nresult = agent.run_sync(\"Hi\")\nprint(type(result.output).__name__)\nprint(result.usage.requests)",
+  "code": "from pydantic_ai import Agent\n\nagent = Agent(\"anthropic:claude-haiku-5-5\")\nresult = agent.run_sync(\"Hi\")\nprint(type(result.output).__name__)\nprint(result.usage.requests)",
   "codeLabel": "Sample question: what does this print?",
   "output": "> python quiz.py\nstr\n1",
   "takeaways": [
    "Answer first, then check.",
    "Rerun the prompt behind each mistake.",
-   "Use `Agent(\"test\")` to verify answers for free.",
+   "Run each snippet on Haiku 5.5 to check.",
    "Aim for 8/10 before Module 3."
   ],
-  "tryit": "ask Claude for 3 \"what does this print?\" questions using `TestModel`."
+  "tryit": "ask Claude for 3 \"what does this print?\" questions and run them on Haiku 5.5."
  }
 ]

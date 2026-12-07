@@ -38,7 +38,7 @@ addEventListener('load', () => {
     city: <span class="ty">str</span> = <span class="ty">Field</span>(description=<span class="st">&quot;City name in English&quot;</span>)
     temp_c: <span class="ty">float</span> = <span class="ty">Field</span>(description=<span class="st">&quot;Temperature in Celsius&quot;</span>)
 
-agent = <span class="ty">Agent</span>(<span class="st">&quot;anthropic:claude-sonnet-5-5&quot;</span>, output_type=<span class="ty">Weather</span>,
+agent = <span class="ty">Agent</span>(<span class="st">&quot;anthropic:claude-haiku-5-5&quot;</span>, output_type=<span class="ty">Weather</span>,
               instructions=<span class="st">&quot;You are a weather assistant. &quot;</span>
                            <span class="st">&quot;Always use get_temp; never guess.&quot;</span>)
 

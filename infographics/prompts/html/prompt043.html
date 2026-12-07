@@ -34,14 +34,14 @@ addEventListener('load', () => {
 <div class="main"><div class="fit"><div class="cols two"><div class="col"><div class="blk"><div class="label"><div class="num">1</div><h2>Limits you can set</h2></div><table class="t"><tr><th>Parameter</th><th>Stops when…</th></tr><tr><td><code class="i">request_limit</code> (default <b>50</b>)</td><td>too many model requests</td></tr><tr><td><code class="i">input_tokens_limit</code></td><td>too many tokens sent</td></tr><tr><td><code class="i">output_tokens_limit</code></td><td>too many tokens generated</td></tr><tr><td><code class="i">total_tokens_limit</code></td><td>input + output too high</td></tr><tr><td><code class="i">tool_calls_limit</code></td><td>too many tool calls</td></tr></table></div><div class="takeaways"><h3>Key takeaways</h3><div class="tk">Limits apply per run via <code class="i">usage_limits=</code>.</div><div class="tk">Token limits are checked after each response.</div><div class="tk"><code class="i">request_limit</code> stops runaway tool loops.</div><div class="tk">Always set limits in production.</div></div></div><div class="col"><div class="blk"><div class="label"><div class="num">2</div><h2>limits.py</h2></div><div class="col" style="gap:12px"><pre class="code"><span class="kw">from</span> pydantic_ai <span class="kw">import</span> <span class="ty">Agent</span>, <span class="ty">UsageLimits</span>
 <span class="kw">from</span> pydantic_ai.exceptions <span class="kw">import</span> <span class="ty">UsageLimitExceeded</span>
 
-agent = <span class="ty">Agent</span>(<span class="st">&quot;test&quot;</span>)
-limits = <span class="ty">UsageLimits</span>(request_limit=3, output_tokens_limit=2)
+agent = <span class="ty">Agent</span>(<span class="st">&quot;anthropic:claude-haiku-5-5&quot;</span>)
+limits = <span class="ty">UsageLimits</span>(request_limit=3, output_tokens_limit=20)
 <span class="kw">try</span>:
     agent.run_sync(<span class="st">&quot;Write a poem&quot;</span>, usage_limits=limits)
 <span class="kw">except</span> <span class="ty">UsageLimitExceeded</span> <span class="kw">as</span> e:
     print(<span class="st">&quot;Stopped:&quot;</span>, e)</pre><pre class="out"><span class="p">&gt;</span> python limits.py
 Stopped: Exceeded the output_tokens_limit
-of 2 (output_tokens=4). Consider raising
+of 20 (output_tokens=232). Consider raising
 the limit, or see the docs on usage limits…</pre></div></div></div></div></div></div>
 <div class="foot"><span class="try"><b>Try it:</b> set <code class="i">request_limit=1</code> on an agent with a tool and see which limit trips.</span><span class="brand">Pydantic AI · The 250-Prompt Method</span></div>
 </div></body></html>

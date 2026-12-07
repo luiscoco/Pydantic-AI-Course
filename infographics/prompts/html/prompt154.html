@@ -33,7 +33,7 @@ addEventListener('load', () => {
 </header>
 <div class="main"><div class="fit"><div class="cols two"><div class="col"><div class="blk"><div class="label"><div class="num">1</div><h2>Which one do I need?</h2></div><div class="compare neutral"><div class="col left"><h3><code class="i">all_messages()</code></h3><ul><li>old history <b>+</b> this run</li><li>pass it to the next turn</li><li>save the <b>whole</b> chat (overwrite)</li></ul></div><div class="col right"><h3><code class="i">new_messages()</code></h3><ul><li><b>only</b> this run&#x27;s messages</li><li>append to a log or DB row by row</li><li>show just the latest exchange</li></ul></div></div></div><div class="takeaways"><h3>Key takeaways</h3><div class="tk"><code class="i">all_messages()</code> = history passed in + this run.</div><div class="tk"><code class="i">new_messages()</code> = this run only.</div><div class="tk">Continue a chat with <code class="i">all_messages()</code>.</div><div class="tk">Append-only storage likes <code class="i">new_messages()</code>.</div></div></div><div class="col"><div class="blk"><div class="label"><div class="num">2</div><h2>count.py</h2></div><div class="col" style="gap:12px"><pre class="code"><span class="kw">from</span> pydantic_ai <span class="kw">import</span> <span class="ty">Agent</span>
 
-agent = <span class="ty">Agent</span>(<span class="st">&quot;test&quot;</span>)      <span class="cm"># offline test model, no API key</span>
+agent = <span class="ty">Agent</span>(<span class="st">&quot;anthropic:claude-haiku-5-5&quot;</span>)
 r1 = agent.run_sync(<span class="st">&quot;Hi&quot;</span>)
 r2 = agent.run_sync(<span class="st">&quot;Bye&quot;</span>, message_history=r1.all_messages())
 

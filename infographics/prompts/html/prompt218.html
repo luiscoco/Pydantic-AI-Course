@@ -33,10 +33,10 @@ addEventListener('load', () => {
 </header>
 <div class="main"><div class="fit"><div class="cols two"><div class="col"><div class="blk"><div class="label"><div class="num">1</div><h2>The three words</h2></div><div class="grid3"><div class="card"><div class="icon">🧵</div><div class="tag">Trace</div><h3>One whole request</h3><p>Everything that happened for one user question, start to end.</p></div><div class="card"><div class="icon">⏱️</div><div class="tag">Span</div><h3>One timed step</h3><p>A model call or a tool call, with start, duration and details. Spans nest.</p></div><div class="card"><div class="icon">📌</div><div class="tag">Log</div><h3>One event</h3><p>A single message at a moment: “cache miss”, “retrying”.</p></div></div></div><div class="takeaways"><h3>Key takeaways</h3><div class="tk">Trace = one request; spans = its steps.</div><div class="tk">Spans show time, tokens and errors per step.</div><div class="tk">Pydantic AI uses the OpenTelemetry standard.</div></div></div><div class="col"><div class="blk"><div class="label"><div class="num">2</div><h2>What a trace looks like</h2></div><div class="col" style="gap:12px"><pre class="out"><span class="dim"># one trace, shown as nested spans</span>
 agent run (support_agent)    3.2s
-├─ chat claude-sonnet-5-5    1.1s
+├─ chat claude-haiku-5-5    1.1s
 ├─ running tool: get_order   0.4s
 │  └─ log: order 42 found
-└─ chat claude-sonnet-5-5    1.6s
+└─ chat claude-haiku-5-5    1.6s
    tokens in 812 · out 140</pre></div></div></div></div></div></div>
 <div class="foot"><span class="try"><b>Try it:</b> sketch the spans you&#x27;d expect for your last agent run on paper.</span><span class="brand">Pydantic AI · The 250-Prompt Method</span></div>
 </div></body></html>

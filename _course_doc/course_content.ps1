@@ -248,7 +248,7 @@ class City(BaseModel):
 
 
 # 2. Tell the agent to answer with that shape.
-agent = Agent("anthropic:claude-sonnet-5-5", output_type=City)
+agent = Agent("anthropic:claude-haiku-5-5", output_type=City)
 
 # 3. Run it.
 result = agent.run_sync("Tell me about Madrid.")
@@ -366,7 +366,7 @@ class Translation(BaseModel):
 
 
 agent = Agent(
-    "anthropic:claude-sonnet-5-5",                       # 1. MODEL
+    "anthropic:claude-haiku-5-5",                       # 1. MODEL
     instructions="You translate English into Spanish.",  # 2. INSTRUCTIONS
     output_type=Translation,                             # 3. OUTPUT
 )
@@ -383,7 +383,7 @@ Spanish:  Buenos días, ¿cómo estás?
 '@ }
                 @{ t = 'table'; widths = @(2000, 3226, 3800); rows = @(
                     ,@('Part', 'In the code', 'What it decides')
-                    ,@('**Model**', '`"anthropic:claude-sonnet-5-5"`', 'Which AI does the thinking. Change it in one line.')
+                    ,@('**Model**', '`"anthropic:claude-haiku-5-5"`', 'Which AI does the thinking. Change it in one line.')
                     ,@('**Instructions**', '`instructions="..."`', 'The role and rules the agent always follows.')
                     ,@('**Output**', '`output_type=Translation`', 'The shape of the answer. Pydantic checks it.')
                 ) }
@@ -475,7 +475,7 @@ python course_code\s01_welcome\p003_ecosystem.py
                    code = @'
 from pydantic_ai import Agent
 
-agent = Agent("anthropic:claude-sonnet-5-5")
+agent = Agent("anthropic:claude-haiku-5-5")
 
 result = agent.run_sync("Complete the sentence: The sky is")
 
@@ -508,7 +508,7 @@ import random
 
 from pydantic_ai import Agent
 
-agent = Agent("anthropic:claude-sonnet-5-5")
+agent = Agent("anthropic:claude-haiku-5-5")
 
 
 @agent.tool_plain
@@ -614,7 +614,7 @@ PROMPT = "Tell me about Lisbon."
 # A) Raw SDK: you build the request, take the text out and parse it yourself.
 client = anthropic.Anthropic()
 response = client.messages.create(
-    model="claude-sonnet-5-5",
+    model="claude-haiku-5-5",
     max_tokens=300,
     system="Reply ONLY with JSON: name, country, population (a number).",
     messages=[{"role": "user", "content": PROMPT}],
@@ -624,7 +624,7 @@ city_a = City.model_validate_json(text)  # fails if the model adds ``` or a sent
 print("Raw SDK:    ", city_a)
 
 # B) Pydantic AI: describe the output once. The answer is already a City.
-agent = Agent("anthropic:claude-sonnet-5-5", output_type=City)
+agent = Agent("anthropic:claude-haiku-5-5", output_type=City)
 city_b = agent.run_sync(PROMPT).output
 print("Pydantic AI:", city_b)
 '@
@@ -905,7 +905,7 @@ from pathlib import Path
 from pydantic_ai import Agent
 
 tutor = Agent(
-    "anthropic:claude-sonnet-5-5",
+    "anthropic:claude-haiku-5-5",
     instructions=(
         "You are a patient Python tutor. Explain Pydantic AI code to a beginner "
         "in short, simple sentences, one block of code at a time. "
@@ -920,7 +920,7 @@ print(result.output)
                    run = 'Explain this code: (followed by the contents of p005_agent_loop.py)'
                    output = @'
 1. `import random` and `from pydantic_ai import Agent` load the tools we need.
-2. `agent = Agent("anthropic:claude-sonnet-5-5")` creates an agent that uses Claude.
+2. `agent = Agent("anthropic:claude-haiku-5-5")` creates an agent that uses Claude.
 3. `@agent.tool_plain` turns `roll_dice` into a tool the model can ask for.
    The docstring tells the model what the tool does.
 4. `agent.run_sync(...)` sends the prompt and waits. The model calls the tool,
@@ -1056,7 +1056,7 @@ print(find_email({"ana": "ana@example.com"}, "ana"))
 print(find_email({"ana": "ana@example.com"}, "luis"))
 
 # The same type hint tells an agent what to return.
-agent = Agent("anthropic:claude-sonnet-5-5", output_type=list[str])
+agent = Agent("anthropic:claude-haiku-5-5", output_type=list[str])
 cities = agent.run_sync("Name three cities in Spain.").output
 
 print(cities, type(cities))
@@ -1199,7 +1199,7 @@ hamlet = Book(**data)
 print(hamlet.author)
 
 # 3. An agent creates the instance for you. You read it the same way.
-agent = Agent("anthropic:claude-sonnet-5-5", output_type=Book)
+agent = Agent("anthropic:claude-haiku-5-5", output_type=Book)
 answer = agent.run_sync("Who wrote 1984, and when?").output
 print(type(answer).__name__)  # a Book, like the ones above
 print(f"{answer.title} by {answer.author} ({answer.year})")
@@ -1509,7 +1509,7 @@ for name, info in Movie.model_json_schema()["properties"].items():
     print(f"{name:<7} {info['description']}")
 
 # 2. ...and Pydantic AI sends that schema to the model, so it knows what to write.
-agent = Agent("anthropic:claude-sonnet-5-5", output_type=Movie)
+agent = Agent("anthropic:claude-haiku-5-5", output_type=Movie)
 movie = agent.run_sync("Recommend a feel-good movie for a rainy Sunday.").output
 print(f"\n{movie.title} ({movie.year}): {movie.reason}")
 '@
@@ -1649,7 +1649,7 @@ weekend = ShoppingList(items=[
 print(len(weekend.items), "items, first one:", weekend.items[0].name)
 
 # With an agent: one sentence in, a list of Items out.
-agent = Agent("anthropic:claude-sonnet-5-5", output_type=ShoppingList)
+agent = Agent("anthropic:claude-haiku-5-5", output_type=ShoppingList)
 result = agent.run_sync("I need 2 kilos of apples, a dozen eggs and 3 cartons of milk.")
 
 for item in result.output.items:
@@ -1775,7 +1775,7 @@ except ValidationError as error:
     print(error.errors()[0]["msg"])
 
 # The model can only choose one of the allowed values.
-agent = Agent("anthropic:claude-sonnet-5-5", output_type=Ticket)
+agent = Agent("anthropic:claude-haiku-5-5", output_type=Ticket)
 ticket = agent.run_sync(
     "My laptop screen is completely black and I have a demo in one hour!"
 ).output
@@ -1813,7 +1813,7 @@ class Feedback(BaseModel):
 manual = Feedback(sentiment="positive", topic="price")
 print(manual.sentiment, manual.sentiment is Sentiment.POSITIVE)
 
-agent = Agent("anthropic:claude-sonnet-5-5", output_type=Feedback)
+agent = Agent("anthropic:claude-haiku-5-5", output_type=Feedback)
 feedback = agent.run_sync(
     "The delivery was two days late, but the support team was wonderful."
 ).output
@@ -2223,7 +2223,7 @@ python course_code\s02_pydantic\p031_model_json_schema.py
 from pydantic_ai import Agent
 
 # "provider:model" says which company and which model to use.
-agent = Agent("anthropic:claude-sonnet-5-5")
+agent = Agent("anthropic:claude-haiku-5-5")
 
 result = agent.run_sync("What is the capital of Spain?")
 print(result.output)
@@ -2236,11 +2236,11 @@ The capital of Spain is Madrid.
                     ,@('Part of the string', 'Meaning')
                     ,@('`anthropic`', 'The **provider**: the company that runs the model. Pydantic AI uses it to pick the right client and API key.')
                     ,@('`:`', 'Separates the provider from the model.')
-                    ,@('`claude-sonnet-5-5`', 'The **model** name, exactly as the provider writes it.')
+                    ,@('`claude-haiku-5-5`', 'The **model** name, exactly as the provider writes it.')
                 ) }
                 @{ t = 'table'; widths = @(3000, 6026); rows = @(
                     ,@('Provider', 'Model string (example)')
-                    ,@('Anthropic', '`anthropic:claude-sonnet-5-5`')
+                    ,@('Anthropic', '`anthropic:claude-haiku-5-5`')
                     ,@('OpenAI', '`openai:<model-name>`')
                     ,@('Google Gemini', '`google-gla:<model-name>`')
                 ) }
@@ -2252,7 +2252,7 @@ The capital of Spain is Madrid.
                    code = @'
 from pydantic_ai import Agent
 
-agent = Agent("anthropic:claude-sonnet-5-5")
+agent = Agent("anthropic:claude-haiku-5-5")
 
 result = agent.run_sync("Write a haiku about Python.")  # waits for the answer
 print(result.output)        # the answer
@@ -2335,7 +2335,7 @@ python course_code\s03_first_agents\p033_run_sync_output.py
                    code = @'
 from pydantic_ai import Agent
 
-agent = Agent("anthropic:claude-sonnet-5-5")
+agent = Agent("anthropic:claude-haiku-5-5")
 result = agent.run_sync("Explain what a Python list is in one sentence.")
 
 print(result.output)
@@ -2375,7 +2375,7 @@ Requests:      1
 from pydantic_ai import Agent
 
 agent = Agent(
-    "anthropic:claude-sonnet-5-5",
+    "anthropic:claude-haiku-5-5",
     instructions="You are a friendly Python teacher. Answer in one sentence.",
 )
 result = agent.run_sync("Give me one tip to learn Python faster.")
@@ -2470,7 +2470,7 @@ python course_code\s03_first_agents\p035_all_messages.py
 from pydantic_ai import Agent
 
 guide = Agent(
-    "anthropic:claude-sonnet-5-5",
+    "anthropic:claude-haiku-5-5",
     instructions=(
         "You are a local food guide in Seville, Spain. "
         "Recommend one traditional place and one dish to order. "
@@ -2502,7 +2502,7 @@ garbanzos, a classic Sevillian dish of spinach and chickpeas.
                    code = @'
 from pydantic_ai import Agent
 
-MODEL = "anthropic:claude-sonnet-5-5"
+MODEL = "anthropic:claude-haiku-5-5"
 
 styles = {
     "Child": "Explain like I am 8 years old. One short sentence, no technical words.",
@@ -2591,7 +2591,7 @@ python course_code\s03_first_agents\p037_answer_style.py
 from pydantic_ai import Agent
 
 agent = Agent(
-    "anthropic:claude-sonnet-5-5",
+    "anthropic:claude-haiku-5-5",
     system_prompt="Answer every question with one word, in capital letters.",
 )
 result = agent.run_sync("What is the capital of France?")
@@ -2616,7 +2616,7 @@ user-prompt: What is the capital of France?
                    code = @'
 from pydantic_ai import Agent
 
-MODEL = "anthropic:claude-sonnet-5-5"
+MODEL = "anthropic:claude-haiku-5-5"
 RULE = "Answer every question with one word, in capital letters."
 
 with_system_prompt = Agent(MODEL, system_prompt=RULE)
@@ -2703,7 +2703,7 @@ python course_code\s03_first_agents\p039_instructions_vs_history.py
                    code = @'
 from pydantic_ai import Agent
 
-agent = Agent("anthropic:claude-sonnet-5-5")
+agent = Agent("anthropic:claude-haiku-5-5")
 
 level = "beginner"  # Section 6 replaces this global variable with dependencies
 
@@ -2743,7 +2743,7 @@ from datetime import date
 from pydantic_ai import Agent
 
 agent = Agent(
-    "anthropic:claude-sonnet-5-5",
+    "anthropic:claude-haiku-5-5",
     instructions="You are a helpful assistant. Be brief.",  # static part
 )
 

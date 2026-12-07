@@ -39,7 +39,7 @@ addEventListener('load', () => {
     text: <span class="ty">str</span>
     sources: <span class="ty">list</span>[<span class="ty">Source</span>]
 
-agent = <span class="ty">Agent</span>(<span class="st">&quot;anthropic:claude-sonnet-5-5&quot;</span>,
+agent = <span class="ty">Agent</span>(<span class="st">&quot;anthropic:claude-haiku-5-5&quot;</span>,
               output_type=<span class="ty">Answer</span>)   <span class="cm"># + search_docs (#239)</span>
 <span class="fn">@agent.output_validator</span>
 <span class="kw">def</span> real_sources(ans: <span class="ty">Answer</span>) -&gt; <span class="ty">Answer</span>:

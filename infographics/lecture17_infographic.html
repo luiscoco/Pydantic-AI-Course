@@ -17,7 +17,7 @@
 <pre class="code"><span class="kw">from</span> pydantic_ai <span class="kw">import</span> Agent
 
 <span class="cm"># "provider:model"</span>
-agent = Agent(<span class="st">"anthropic:claude-sonnet-5-5"</span>)
+agent = Agent(<span class="st">"anthropic:claude-haiku-5-5"</span>)
 
 result = agent.run_sync(<span class="st">"What is the capital of Spain?"</span>)
 print(result.output)</pre>
@@ -26,10 +26,10 @@ print(result.output)</pre>
   </div>
   <div class="flow mt">
     <div class="fbox c-blue"><div class="k">Provider</div><div class="v">anthropic</div><p>the company that runs the model · picks client and API key</p></div><div class="sep">:</div>
-    <div class="fbox c-teal"><div class="k">Model</div><div class="v">claude-sonnet-5-5</div><p>the model name, exactly as the provider writes it</p></div>
+    <div class="fbox c-teal"><div class="k">Model</div><div class="v">claude-haiku-5-5</div><p>the model name, exactly as the provider writes it</p></div>
   </div>
   <div class="grid3 mt">
-    <div class="card center"><div class="tag">Anthropic</div><p><code class="i">anthropic:claude-sonnet-5-5</code></p></div>
+    <div class="card center"><div class="tag">Anthropic</div><p><code class="i">anthropic:claude-haiku-5-5</code></p></div>
     <div class="card center"><div class="tag">OpenAI</div><p><code class="i">openai:&lt;model-name&gt;</code></p></div>
     <div class="card center"><div class="tag">Google Gemini</div><p><code class="i">google-gla:&lt;model-name&gt;</code></p></div>
   </div>

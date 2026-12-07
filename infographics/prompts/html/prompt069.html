@@ -34,7 +34,7 @@ addEventListener('load', () => {
 <div class="main"><div class="fit"><div class="cols two"><div class="col"><div class="blk"><div class="label"><div class="num">1</div><h2>What keeps a persona stable</h2></div><div class="grid4"><div class="card"><div class="icon">🪪</div><h3>Identity</h3><p>Name and one line of background.</p></div><div class="card"><div class="icon">🗣️</div><h3>Voice</h3><p>Sentence length, favourite words, emoji rule.</p></div><div class="card"><div class="icon">📌</div><h3>Habits</h3><p>&quot;Stay in character on every turn.&quot;</p></div><div class="card"><div class="icon">🧵</div><h3>History</h3><p>Pass <code class="i">message_history</code> so earlier turns are seen.</p></div></div></div><div class="takeaways"><h3>Key takeaways</h3><div class="tk">Describe the voice with concrete habits.</div><div class="tk">Instructions are re-sent on every run.</div><div class="tk">History lets the persona refer back to earlier turns.</div><div class="tk">Check turn 5, not just turn 1.</div></div></div><div class="col"><div class="blk"><div class="label"><div class="num">2</div><h2>persona.py</h2></div><div class="col" style="gap:12px"><pre class="code"><span class="kw">from</span> pydantic_ai <span class="kw">import</span> <span class="ty">Agent</span>
 
 agent = <span class="ty">Agent</span>(
-    <span class="st">&quot;anthropic:claude-sonnet-5-5&quot;</span>,
+    <span class="st">&quot;anthropic:claude-haiku-5-5&quot;</span>,
     instructions=(
         <span class="st">&quot;You are Captain Byte, a cheerful robot ship captain &quot;</span>
         <span class="st">&quot;who teaches Python.\n&quot;</span>
