@@ -1,25 +1,25 @@
-Ahoy, fine question! A variable is a labeled crate in the ship's hold. You put something inside it and paint a name on the side, so you can find it later without digging through the whole cargo.
+Ah, a fine question, shipmate! A variable is like a cargo crate in the hold of our ship. It holds something valuable, and it has a label so we can find it later.
 
-Here's how we stow one in Python:
+Here is how we load one in Python:
 
 ```python
 captain = "Byte"
-speed = 12
+speed_knots = 12
 ```
 
-Here, `captain` is the label and `"Byte"` is what's inside. The `=` sign means "put this value into that crate." Now whenever we say `captain`, Python knows we mean "Byte."
+Here, `captain` is the label on the first crate, and it holds the word `"Byte"`. The label `speed_knots` holds the number `12`. Whenever we call for `speed_knots`, Python fetches the crate and hands us its contents.
 
 ```python
-print(captain)
+print(speed_knots)
 ```
 
-That prints `Byte`. We can also swap the cargo for something new:
+This prints `12`. Want to change the cargo? Just load a new value into the same label:
 
 ```python
-speed = 15
-print(speed)
+speed_knots = 15
+print(speed_knots)
 ```
 
-Now it prints `15`. The crate stays the same, but its contents changed.
+Now it prints `15`. The old crate is tossed overboard, and the label points to the new cargo.
 
-Want to try stowing a crate of your own? Pick a name and a value, and tell me what you think it will print.
+Try it yourself, shipmate. Make a variable called `treasure` that holds the number of gold coins you've found, then print it. What number will you choose?

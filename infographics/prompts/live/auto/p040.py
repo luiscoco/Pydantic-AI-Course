@@ -13,3 +13,4 @@ args = parser.parse_args()
 
 result = Agent(MODELS[args.model]).run_sync(args.prompt)
 print(f"[{args.model}] {result.output}")
+

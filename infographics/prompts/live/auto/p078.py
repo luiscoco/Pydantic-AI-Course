@@ -14,3 +14,4 @@ r = agent.run_sync("Where is Rome?")
 reply = r.all_messages()[1].parts[-1]   # raw reply
 print("model sent:", reply.content)
 print(r.output)
+

@@ -14,3 +14,4 @@ def flip_coin() -> str:
 
 for q in ["Roll a d20", "Heads or tails?", "Peru capital?"]:
     print(q, "→", agent.run_sync(q).output)
+

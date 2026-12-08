@@ -9,3 +9,4 @@ def roll_dice() -> int:
 result = agent.run_sync("Roll a die")
 for m in result.all_messages():
     print(m.kind, [p.part_kind for p in m.parts])
+

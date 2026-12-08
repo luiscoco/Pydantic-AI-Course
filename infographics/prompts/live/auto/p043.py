@@ -7,3 +7,4 @@ try:
     agent.run_sync("Write a poem", usage_limits=limits)
 except UsageLimitExceeded as e:
     print("Stopped:", e)
+

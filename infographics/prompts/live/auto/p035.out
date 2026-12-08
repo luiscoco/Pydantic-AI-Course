@@ -1,3 +1,3 @@
-You: AI: A token is a basic unit of text that a language model processes, which can be a whole word, part of a word, a punctuation mark, or a single character, depending on the tokenizer used. 
+You: AI: A token is a basic unit of text that a language model processes, typically a word, part of a word, or punctuation mark. For example, "unbelievable" might be split into several tokens, and models measure input and output length in tokens. 
 
 You: 

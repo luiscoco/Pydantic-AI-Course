@@ -1,1 +1,1 @@
-Pydantic AI is a Python agent framework from the Pydantic team that uses Pydantic's data validation to build type-safe, structured LLM applications and agents.
+Pydantic AI is a Python agent framework from the Pydantic team that lets you build type-safe, production-ready GenAI applications and agents using Pydantic's data validation and structured outputs.

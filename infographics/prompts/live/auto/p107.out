@@ -1,4 +1,4 @@
 CALL   roll_die {'sides': 20}
 CALL   flip_coin {}
-RETURN roll_die 9
-RETURN flip_coin tails
+RETURN roll_die 10
+RETURN flip_coin heads

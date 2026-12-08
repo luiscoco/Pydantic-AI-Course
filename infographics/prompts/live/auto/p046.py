@@ -9,3 +9,4 @@ print(messages[0].instructions)
 for m in messages:
     for part in m.parts:
         print(m.kind, part.part_kind, part.content)
+

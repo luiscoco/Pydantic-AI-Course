@@ -8,3 +8,4 @@ def use_name(ctx: RunContext[str]) -> str:
 
 result = agent.run_sync("Say hi to me!", deps="Lucía")
 print(result.output)
+

@@ -14,3 +14,4 @@ inv = Agent("anthropic:claude-haiku-5-5",
             output_type=Invoice).run_sync(text).output
 for it in inv.items:
     print(f"  {it.qty} x {it.name} = {it.qty * it.price:.2f}")
+

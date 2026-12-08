@@ -15,3 +15,4 @@ r = agent.run_sync(message_history=r.all_messages(),
     deferred_tool_results=DeferredToolResults(
         approvals={call.tool_call_id: decision}))
 print(r.output)
+

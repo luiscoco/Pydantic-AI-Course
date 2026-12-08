@@ -41,16 +41,13 @@ addEventListener('load', () => {
   <div class="ask"><div class="k"><span class="who">💬</span>Prompt #32 · send this to Claude</div>
     <p>Explain tokens, input vs output tokens, and how to estimate the cost of a run from usage().</p></div></div>
 </header>
-<div class="main"><div class="fit"><div class="cols two"><div class="col"><div class="blk"><div class="label"><div class="num">1</div><h2>Where the tokens come from</h2></div><div class="flow"><div class="fbox c-slate"><div class="k">Input tokens</div><div class="v">what you send</div><p>instructions + history + prompt + tools</p></div><div class="sep">→</div><div class="fbox c-blue"><div class="k">Model</div><div class="v">reads, then writes</div><p>one request (or more with tools)</p></div><div class="sep">→</div><div class="fbox c-purple"><div class="k">Output tokens</div><div class="v">what it writes</div><p>the answer (+ tool calls)</p></div><div class="sep">→</div><div class="fbox c-teal"><div class="k">Cost</div><div class="v">in × price + out × price</div><p>prices are per million tokens</p></div></div></div><div class="takeaways"><h3>Key takeaways</h3><div class="tk">Long prompts and history raise input tokens.</div><div class="tk">Tool calls add extra requests and tokens.</div><div class="tk">Short answers save the expensive side.</div><div class="tk">Look up current prices on the provider&#x27;s page.</div></div></div><div class="col"><div class="blk"><div class="label"><div class="num">2</div><h2>cost.py</h2></div><div class="col" style="gap:12px"><pre class="code"><span class="cm"># example prices in $ per million tokens: check yours</span>
-PRICE_IN, PRICE_OUT = 3.00, 15.00
-
+<div class="main"><div class="fit"><div class="cols two"><div class="col"><div class="blk"><div class="label"><div class="num">1</div><h2>Where the tokens come from</h2></div><div class="flow"><div class="fbox c-slate"><div class="k">Input tokens</div><div class="v">what you send</div><p>instructions + history + prompt + tools</p></div><div class="sep">→</div><div class="fbox c-blue"><div class="k">Model</div><div class="v">reads, then writes</div><p>one request (or more with tools)</p></div><div class="sep">→</div><div class="fbox c-purple"><div class="k">Output tokens</div><div class="v">what it writes</div><p>the answer (+ tool calls)</p></div><div class="sep">→</div><div class="fbox c-teal"><div class="k">Cost</div><div class="v">in × price + out × price</div><p>prices are per million tokens</p></div></div></div><div class="takeaways"><h3>Key takeaways</h3><div class="tk">Long prompts and history raise input tokens.</div><div class="tk">Tool calls add extra requests and tokens.</div><div class="tk">Short answers save the expensive side.</div><div class="tk"><code class="i">usage.cost</code> gives the price of a run.</div></div></div><div class="col"><div class="blk"><div class="label"><div class="num">2</div><h2>cost.py</h2></div><div class="col" style="gap:12px"><pre class="code"><span class="cm"># usage.cost: Pydantic AI prices the run from the</span>
+<span class="cm"># model&#x27;s current price list (input and output tokens)</span>
 result = agent.run_sync(<span class="st">&quot;Summarise this article: ...&quot;</span>)
 u = result.usage
-cost = (u.input_tokens * PRICE_IN
-        + u.output_tokens * PRICE_OUT) / 1_000_000
 print(u.input_tokens, <span class="st">&quot;in,&quot;</span>, u.output_tokens, <span class="st">&quot;out&quot;</span>)
-print(<span class="st">f&quot;about ${cost:.4f}&quot;</span>)</pre><pre class="out"><span class="p">&gt;</span> python cost.py
-17 in, 66 out
-about $0.0010</pre></div></div></div></div></div></div>
+print(<span class="st">f&quot;cost: ${u.cost:.6f}&quot;</span>)</pre><pre class="out"><span class="p">&gt;</span> python cost.py
+17 in, 54 out
+cost: $0.000029</pre></div></div></div></div></div></div>
 <div class="foot"><span class="try"><b>Try it:</b> add &quot;answer in one sentence&quot; to the prompt and compare the cost.</span><span class="brand">Pydantic AI · The 250-Prompt Method</span></div>
 </div></body></html>

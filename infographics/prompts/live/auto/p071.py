@@ -12,3 +12,4 @@ def run(instr: str) -> list[str]:
 
 for q, a, b in zip(TESTS, run(V1), run(V2)):
     print(f"{q:16} v1={len(a):4} v2={len(b):4} chars")
+

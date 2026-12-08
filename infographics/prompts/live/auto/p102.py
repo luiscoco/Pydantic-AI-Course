@@ -10,3 +10,4 @@ def current_time() -> str:
 
 result = agent.run_sync("What time is it now?")
 print(result.output)
+

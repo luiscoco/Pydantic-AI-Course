@@ -10,3 +10,4 @@ agent = Agent(
     ),
 )
 print(agent.run_sync("Who will win the election?").output)
+

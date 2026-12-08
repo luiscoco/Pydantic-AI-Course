@@ -6,3 +6,4 @@ def shout(ctx: RunContext[str]) -> str:
     return ctx.deps.upper()
 
 agent.run_sync("Use the shout tool.")  # forgot deps=
+

@@ -1,2 +1,2 @@
-guest -> I can't delete users or access your system. Please use your admin panel or contact your system administrator.
+guest -> I can't delete users directly, as I don't have access to your system. Please use your admin panel or database tools to remove user 7.
 admin -> User 7 has been deleted.

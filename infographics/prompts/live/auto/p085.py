@@ -11,3 +11,4 @@ agent = Agent("anthropic:claude-haiku-5-5",
 for text in ["Love it!", "Oh great, broken again."]:
     s = agent.run_sync(text).output
     print(f"{text:26} {s.label:9} {s.confidence:.2f}")
+

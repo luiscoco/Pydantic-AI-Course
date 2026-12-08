@@ -12,3 +12,4 @@ def chat(session_id: str, text: str) -> str:
 chat("ana", "My name is Ana.")
 chat("bob", "My name is Bob.")
 print(chat("ana", "What is my name?"))
+

@@ -11,3 +11,4 @@ def target(ctx: RunContext[str]) -> str:
 for lang in ["Spanish", "German"]:
     r = agent.run_sync("Good morning, friend!", deps=lang)
     print(lang, "->", r.output)
+

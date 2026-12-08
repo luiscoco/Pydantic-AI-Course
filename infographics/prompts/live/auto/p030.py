@@ -7,3 +7,4 @@ for name in ["anthropic:claude-haiku-5-5",
     u = result.usage
     print(name, u.input_tokens, u.output_tokens)
     print(result.output[:80], "\n")
+

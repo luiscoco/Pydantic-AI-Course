@@ -14,3 +14,4 @@ agent = Agent("anthropic:claude-haiku-5-5",
 for q in ["Box 10x20x30 cm", "A box 10 wide"]:
     out = agent.run_sync(q).output
     print("BOX:" if isinstance(out, Box) else "ASK:", out)
+

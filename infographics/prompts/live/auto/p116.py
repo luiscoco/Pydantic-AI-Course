@@ -12,3 +12,4 @@ def delete_user(ctx: RunContext[str], user_id: int) -> str:
 for role in ["guest", "admin"]:
     r = agent.run_sync("Delete user 7.", deps=role)
     print(role, "->", r.output)
+

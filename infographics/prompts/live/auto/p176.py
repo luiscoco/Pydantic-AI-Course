@@ -8,3 +8,4 @@ async def main():
     print(result.output)
 
 asyncio.run(main())
+

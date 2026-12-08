@@ -8,3 +8,4 @@ r = agent.run_sync("Tell me about Rome",
 print(r.all_messages()[0].instructions)
 r = agent.run_sync("Tell me about Rome")
 print(r.all_messages()[0].instructions)
+

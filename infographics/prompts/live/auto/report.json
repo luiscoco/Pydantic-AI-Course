@@ -108,6 +108,30 @@
   "lines": 1
  },
  {
+  "n": 28,
+  "status": 0,
+  "error": "",
+  "lines": 1
+ },
+ {
+  "n": 29,
+  "status": 1,
+  "error": "pydantic_ai.exceptions.UserError: Unknown model: antropic:claude-haiku-5-5. Did you mean 'anthropic:claude-haiku-5-5'?",
+  "lines": 0
+ },
+ {
+  "n": 30,
+  "status": 0,
+  "error": "",
+  "lines": 8
+ },
+ {
+  "n": 31,
+  "status": 0,
+  "error": "",
+  "lines": 4
+ },
+ {
   "n": 32,
   "status": 0,
   "error": "",
@@ -120,16 +144,226 @@
   "lines": 1
  },
  {
+  "n": 35,
+  "status": 0,
+  "error": "",
+  "lines": 3
+ },
+ {
+  "n": 36,
+  "status": 0,
+  "error": "",
+  "lines": 2
+ },
+ {
+  "n": 37,
+  "status": 0,
+  "error": "",
+  "lines": 1
+ },
+ {
   "n": 39,
   "status": 0,
   "error": "",
   "lines": 1
  },
  {
+  "n": 40,
+  "status": 0,
+  "error": "",
+  "lines": 1
+ },
+ {
+  "n": 42,
+  "status": 0,
+  "error": "",
+  "lines": 4
+ },
+ {
+  "n": 43,
+  "status": 0,
+  "error": "",
+  "lines": 1
+ },
+ {
+  "n": 45,
+  "status": 0,
+  "error": "",
+  "lines": 2
+ },
+ {
+  "n": 46,
+  "status": 0,
+  "error": "",
+  "lines": 3
+ },
+ {
+  "n": 50,
+  "status": 0,
+  "error": "",
+  "lines": 2
+ },
+ {
+  "n": 51,
+  "status": 0,
+  "error": "",
+  "lines": 2
+ },
+ {
+  "n": 54,
+  "status": 0,
+  "error": "",
+  "lines": 3
+ },
+ {
+  "n": 56,
+  "status": 0,
+  "error": "",
+  "lines": 1
+ },
+ {
+  "n": 57,
+  "status": 0,
+  "error": "",
+  "lines": 5
+ },
+ {
+  "n": 58,
+  "status": 0,
+  "error": "",
+  "lines": 4
+ },
+ {
+  "n": 60,
+  "status": 0,
+  "error": "",
+  "lines": 2
+ },
+ {
+  "n": 61,
+  "status": 0,
+  "error": "",
+  "lines": 1
+ },
+ {
+  "n": 63,
+  "status": 0,
+  "error": "",
+  "lines": 2
+ },
+ {
+  "n": 67,
+  "status": 0,
+  "error": "",
+  "lines": 1
+ },
+ {
+  "n": 68,
+  "status": 0,
+  "error": "",
+  "lines": 1
+ },
+ {
+  "n": 69,
+  "status": 0,
+  "error": "",
+  "lines": 25
+ },
+ {
+  "n": 70,
+  "status": 0,
+  "error": "",
+  "lines": 4
+ },
+ {
+  "n": 71,
+  "status": 0,
+  "error": "",
+  "lines": 3
+ },
+ {
+  "n": 72,
+  "status": 0,
+  "error": "",
+  "lines": 7
+ },
+ {
+  "n": 76,
+  "status": 0,
+  "error": "",
+  "lines": 3
+ },
+ {
+  "n": 77,
+  "status": 0,
+  "error": "",
+  "lines": 3
+ },
+ {
+  "n": 78,
+  "status": 0,
+  "error": "",
+  "lines": 3
+ },
+ {
   "n": 79,
   "status": 0,
   "error": "",
   "lines": 3
+ },
+ {
+  "n": 80,
+  "status": 0,
+  "error": "",
+  "lines": 2
+ },
+ {
+  "n": 81,
+  "status": 0,
+  "error": "",
+  "lines": 2
+ },
+ {
+  "n": 82,
+  "status": 0,
+  "error": "",
+  "lines": 2
+ },
+ {
+  "n": 83,
+  "status": 0,
+  "error": "",
+  "lines": 6
+ },
+ {
+  "n": 84,
+  "status": 0,
+  "error": "",
+  "lines": 1
+ },
+ {
+  "n": 85,
+  "status": 0,
+  "error": "",
+  "lines": 2
+ },
+ {
+  "n": 87,
+  "status": 0,
+  "error": "",
+  "lines": 1
+ },
+ {
+  "n": 88,
+  "status": 0,
+  "error": "",
+  "lines": 1
+ },
+ {
+  "n": 89,
+  "status": 0,
+  "error": "",
+  "lines": 1
  },
  {
   "n": 91,
@@ -150,10 +384,40 @@
   "lines": 2
  },
  {
+  "n": 102,
+  "status": 0,
+  "error": "",
+  "lines": 1
+ },
+ {
+  "n": 103,
+  "status": 0,
+  "error": "",
+  "lines": 2
+ },
+ {
+  "n": 104,
+  "status": 0,
+  "error": "",
+  "lines": 1
+ },
+ {
+  "n": 105,
+  "status": 0,
+  "error": "",
+  "lines": 3
+ },
+ {
   "n": 107,
   "status": 0,
   "error": "",
   "lines": 4
+ },
+ {
+  "n": 109,
+  "status": 0,
+  "error": "",
+  "lines": 1
  },
  {
   "n": 112,
@@ -163,6 +427,30 @@
  },
  {
   "n": 115,
+  "status": 0,
+  "error": "",
+  "lines": 3
+ },
+ {
+  "n": 116,
+  "status": 0,
+  "error": "",
+  "lines": 2
+ },
+ {
+  "n": 120,
+  "status": 0,
+  "error": "",
+  "lines": 2
+ },
+ {
+  "n": 121,
+  "status": 0,
+  "error": "",
+  "lines": 1
+ },
+ {
+  "n": 122,
   "status": 0,
   "error": "",
   "lines": 3
@@ -180,6 +468,36 @@
   "lines": 1
  },
  {
+  "n": 127,
+  "status": 0,
+  "error": "",
+  "lines": 1
+ },
+ {
+  "n": 128,
+  "status": 0,
+  "error": "",
+  "lines": 6
+ },
+ {
+  "n": 130,
+  "status": 0,
+  "error": "",
+  "lines": 3
+ },
+ {
+  "n": 135,
+  "status": 0,
+  "error": "",
+  "lines": 2
+ },
+ {
+  "n": 137,
+  "status": 0,
+  "error": "",
+  "lines": 1
+ },
+ {
   "n": 140,
   "status": 0,
   "error": "",
@@ -188,7 +506,25 @@
  {
   "n": 143,
   "status": 1,
-  "error": "For further information visit https://errors.pydantic.dev/2.14/v/missing",
+  "error": "    For further information visit https://errors.pydantic.dev/2.14/v/missing",
+  "lines": 0
+ },
+ {
+  "n": 144,
+  "status": 1,
+  "error": "AttributeError: 'NoneType' object has no attribute 'upper'",
+  "lines": 0
+ },
+ {
+  "n": 151,
+  "status": 0,
+  "error": "",
+  "lines": 3
+ },
+ {
+  "n": 152,
+  "status": 0,
+  "error": "",
   "lines": 1
  },
  {
@@ -198,10 +534,40 @@
   "lines": 9
  },
  {
+  "n": 154,
+  "status": 0,
+  "error": "",
+  "lines": 2
+ },
+ {
+  "n": 155,
+  "status": 0,
+  "error": "",
+  "lines": 5
+ },
+ {
+  "n": 158,
+  "status": 0,
+  "error": "",
+  "lines": 1
+ },
+ {
   "n": 159,
   "status": 0,
   "error": "",
   "lines": 4
+ },
+ {
+  "n": 164,
+  "status": 0,
+  "error": "",
+  "lines": 23
+ },
+ {
+  "n": 165,
+  "status": 0,
+  "error": "",
+  "lines": 21
  },
  {
   "n": 169,
@@ -216,10 +582,70 @@
   "lines": 3
  },
  {
+  "n": 176,
+  "status": 0,
+  "error": "",
+  "lines": 1
+ },
+ {
+  "n": 177,
+  "status": 0,
+  "error": "",
+  "lines": 3
+ },
+ {
+  "n": 178,
+  "status": 0,
+  "error": "",
+  "lines": 6
+ },
+ {
+  "n": 180,
+  "status": 0,
+  "error": "",
+  "lines": 5
+ },
+ {
+  "n": 181,
+  "status": 0,
+  "error": "",
+  "lines": 2
+ },
+ {
+  "n": 182,
+  "status": 0,
+  "error": "",
+  "lines": 2
+ },
+ {
   "n": 183,
   "status": 0,
   "error": "",
   "lines": 6
+ },
+ {
+  "n": 188,
+  "status": 0,
+  "error": "",
+  "lines": 2
+ },
+ {
+  "n": 190,
+  "status": 0,
+  "error": "",
+  "lines": 9
+ },
+ {
+  "n": 192,
+  "status": 0,
+  "error": "",
+  "lines": 1
+ },
+ {
+  "n": 195,
+  "status": 0,
+  "error": "",
+  "lines": 1
  },
  {
   "n": 203,
@@ -252,15 +678,27 @@
   "lines": 17
  },
  {
+  "n": 227,
+  "status": 0,
+  "error": "",
+  "lines": 5
+ },
+ {
   "n": 229,
   "status": 0,
   "error": "",
   "lines": 1
  },
  {
+  "n": 230,
+  "status": 0,
+  "error": "",
+  "lines": 29
+ },
+ {
   "n": 240,
   "status": 0,
   "error": "",
-  "lines": 2
+  "lines": 3
  }
 ]

@@ -9,3 +9,4 @@ def book(origin: str, dest: str, seats: int) -> str:
 agent = Agent("anthropic:claude-haiku-5-5", output_type=book)
 r = agent.run_sync("Two seats from Madrid to Lisbon, please")
 print(r.output)
+

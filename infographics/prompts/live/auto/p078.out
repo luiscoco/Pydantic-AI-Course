@@ -1,3 +1,3 @@
 required: ['city', 'country']
-model sent: {"city":"Rome","country":"Italy"}
+model sent: {"city": "Rome", "country": "Italy"}
 city='Rome' country='Italy'

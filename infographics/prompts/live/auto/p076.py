@@ -11,3 +11,4 @@ r = agent.run_sync("Where were the 2012 Olympics held?")
 print(type(r.output).__name__)
 print(r.output)
 print(r.output.city)
+

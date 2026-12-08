@@ -14,3 +14,4 @@ def greet(ctx: RunContext[User]) -> str:
 users = [User("Lucía", "Spanish"), User("Kenji", "Japanese")]
 for u in users:
     print(agent.run_sync("Hello!", deps=u).output)
+

@@ -3,6 +3,7 @@ ToolCallPart
 ToolReturnPart retried
 ToolCallPart 
 ToolReturnPart retried
+ThinkingPart 
 ToolCallPart 
 ToolReturnPart success
 TextPart 

@@ -13,3 +13,4 @@ text = "Lucia turned 34 in May; she lives in Valencia."
 p = agent.run_sync(text).output
 print(p)
 print(p.age + 1, "next year")
+

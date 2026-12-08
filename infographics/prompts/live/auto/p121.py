@@ -14,3 +14,4 @@ def weather(city: str) -> dict:
     return {"temp_c": 21.0, "rain": True}
 
 print(agent.run_sync("Pack for Lisbon").output)
+

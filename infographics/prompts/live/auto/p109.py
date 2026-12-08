@@ -14,3 +14,4 @@ async def weather(lat: float, lon: float) -> dict:
         return r.json()["current"]
 
 print(agent.run_sync("Weather in Madrid now?").output)
+

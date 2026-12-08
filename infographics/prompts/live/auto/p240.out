@@ -1,2 +1,3 @@
-To reset your password, open Settings, then Security, and click Reset password, and we will email you a link.
+To reset your password, open Settings, then Security, and click Reset password, and we'll email you a link (which expires in 1 hour).
 - password.md: 'To reset your password, open Settings, then Security, and click Reset password. We email you a link.'
+- security.md: 'Reset links expire in 1 h. Never share them.'

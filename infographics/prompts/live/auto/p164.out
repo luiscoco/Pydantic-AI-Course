@@ -1,21 +1,23 @@
-Let's track this down. Here are the most common fixes, starting with the easiest.
+Wi-Fi drops on a new router are usually fixable. Here are the steps to try, roughly in order:
 
 **Quick fixes**
-1. **Reboot everything.** Unplug the router and modem for 30 seconds, plug the modem in first, wait for it to fully connect, then plug in the router.
-2. **Update the firmware.** New routers often ship with outdated firmware, and updates frequently fix dropouts. Log in to the router's admin page (usually in the manual or on the label) and check for updates.
-3. **Check placement.** Keep the router central, elevated, and away from microwaves, cordless phones, baby monitors, and thick walls or large metal objects.
+1. **Reboot everything.** Unplug the modem and router for 30 seconds, plug in the modem first, wait for it to fully connect, then plug in the router.
+2. **Update the firmware.** Log into the router's admin page (often 192.168.0.1 or 192.168.1.1, or check the label on the bottom) and look for a firmware update. New routers often ship with outdated firmware that has known bugs.
+3. **Check placement.** Keep it central, elevated, and away from microwaves, cordless phones, baby monitors, and thick walls or metal objects.
 
-**Settings to try**
-4. **Change the Wi-Fi channel.** Crowded channels cause drops. On 2.4 GHz, try channel 1, 6, or 11. On 5 GHz, try a different channel from the auto-selected one.
-5. **Split the bands.** If 2.4 GHz and 5 GHz share one network name, give them separate names and connect devices to each manually. Some devices struggle switching between them.
-6. **Check for overheating.** If the router is hot to the touch, move it somewhere with better airflow.
+**Settings to adjust**
+4. **Change the Wi-Fi channel.** Interference from neighbors is a common cause. Try channels 1, 6, or 11 on 2.4 GHz, or set it to Auto if it's currently fixed.
+5. **Split the bands.** If 2.4 GHz and 5 GHz share one network name, give them separate names and see which one drops. Some devices handle band-steering poorly.
+6. **Disable power-saving features** on the router's Wi-Fi settings if there are any.
 
 **Narrowing down the cause**
-- Do the drops affect **all devices** or just one? If only one, the problem is likely that device's Wi-Fi drivers or settings.
-- Does the **wired connection** also drop? If so, the issue may be your modem or ISP, not the router.
-- Do the drops happen at **certain times** or when you're far from the router?
-- Does the router's **internet or Wi-Fi light** change when it drops?
+7. **Test with a wired connection.** If the internet drops over Ethernet too, the issue may be your modem or ISP, not the router's Wi-Fi.
+8. **Test multiple devices.** If only one device drops, the problem is likely that device's Wi-Fi driver or settings.
 
-If none of this helps, a factory reset followed by a fresh setup is worth a try. Since the router is only a week old, you're also well within the return or warranty window if it turns out to be defective.
+**If nothing helps**
+A factory reset (hold the reset button about 10 seconds) and a fresh setup can clear up bad configurations. If it still drops after that, you may have a defective unit, and since it's only a week old, you should be able to exchange it.
 
-Can you tell me the answers to those questions above? That will help me pinpoint the cause.
+To pinpoint the issue, it would help to know:
+- Does it drop on all devices or just some?
+- How often does it happen, and do you have to reboot to recover?
+- Is the router connected to a separate modem, or is it replacing a modem/router combo?

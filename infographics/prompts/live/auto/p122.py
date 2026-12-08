@@ -16,3 +16,4 @@ async def exchange_rate(currency: str) -> float:
 
 agent.run_sync("Weather in Paris and the EUR to USD rate?")
 log("done")
+

@@ -12,3 +12,4 @@ def peek(ctx: RunContext[str]) -> str:
     return "ok"
 
 agent.run_sync("Call the peek tool.", deps="ana")
+

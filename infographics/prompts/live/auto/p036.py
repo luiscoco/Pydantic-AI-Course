@@ -1,9 +1,10 @@
 from pydantic_ai import Agent, ModelSettings
 
 agent = Agent("anthropic:claude-haiku-5-5")
-q = "Name a fruit. One word only."
-for t in (0.0, 1.0):
-    s = ModelSettings(temperature=t, max_tokens=20)
-    answers = [agent.run_sync(q, model_settings=s).output
-               for _ in range(3)]
-    print(t, answers)
+q = "Smallest n where n! ends in exactly 6 zeros? Number only."
+for level in ("low", "high"):
+    s = ModelSettings(thinking=level, max_tokens=4000)
+    r = agent.run_sync(q, model_settings=s)
+    last = r.output.strip().splitlines()[-1]   # final line
+    print(f"{level:<4} {r.usage.output_tokens:>3} tokens -> {last}")
+

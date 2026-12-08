@@ -9,3 +9,4 @@ tutor = Agent(
 )
 print(plain.run_sync(q).output[:40], "...")
 print(tutor.run_sync(q).output)
+

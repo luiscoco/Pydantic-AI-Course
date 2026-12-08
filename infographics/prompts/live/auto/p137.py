@@ -15,3 +15,4 @@ with agent.override(deps=Deps({"ana": 250})):
     r = agent.run_sync("Balance of user 'ana'? Number only.",
                        deps=Deps({}))
     print(r.output)
+

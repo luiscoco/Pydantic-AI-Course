@@ -2801,5 +2801,255 @@ python course_code\s03_first_agents\p041_current_date.py
                 ) }
             )
         }
+
+        @{
+            n = 22
+            blocks = @(
+                @{ t = 'callout'; kind = 'idea'; title = 'The idea'; lines = @(
+                    '**Model settings** tune how the model answers without changing your prompt. On current Claude models the two that matter most are **thinking** (how hard the model reasons before it answers) and **max_tokens** (the most it may write). You can set them on the agent, for every run, or on one run.'
+                ) }
+
+                @{ t = 'h2'; x = 'Video outline' }
+                @{ t = 'steps'; items = @(
+                    'Prompt #42: the same puzzle with low and high thinking effort.'
+                    'Prompt #43: what happens when an answer hits max_tokens.'
+                    'Prompt #44: defaults on the agent, overrides on a run, and how they merge.'
+                ) }
+
+                @{ t = 'prompt'; k = 1
+                   learn = 'What does the thinking setting do in Pydantic AI model settings? How is low effort different from high effort, and what does it cost?'
+                   label = 'course_code/s03_first_agents/p042_thinking_effort.py'
+                   code = @'
+from pydantic_ai import Agent
+
+agent = Agent("anthropic:claude-haiku-5-5")
+question = (
+    "A bat and a ball cost $1.10 in total. The bat costs $1.00 more than the ball. "
+    "How much does the ball cost? Answer in one short sentence."
+)
+
+for effort in ("low", "high"):
+    # thinking: how hard the model reasons (privately) before it writes the answer
+    result = agent.run_sync(question, model_settings={"thinking": effort, "max_tokens": 4000})
+    u = result.usage
+    print(f"{effort:>4}: {result.output}")
+    print(f"      output tokens: {u.output_tokens} (of which thinking: {u.output_reasoning_tokens})")
+'@
+                   run = 'The bat-and-ball puzzle, once per effort level'
+                   output = @'
+ low: The ball costs $0.05 (5 cents), since the bat costs $1.05 and $1.05 + $0.05 = $1.10.
+      output tokens: 47 (of which thinking: 0)
+high: The ball costs $0.05.
+      output tokens: 32 (of which thinking: 20)
+'@ }
+                @{ t = 'table'; widths = @(3000, 6026); rows = @(
+                    ,@('Effort', 'What happened')
+                    ,@('`"low"`', 'No private thinking. The model reasoned **inside the answer**, so the reply is longer.')
+                    ,@('`"high"`', 'It thought first (20 tokens you do not see in `output`), then gave a short, direct answer.')
+                ) }
+                @{ t = 'p'; x = 'Thinking tokens are output tokens, so you pay for them. Easy questions rarely need high effort; multi-step problems (maths, planning, code) usually benefit from it. Both levels got this puzzle right, but on harder ones high effort is the difference between a guess and a checked answer.' }
+                @{ t = 'callout'; kind = 'warn'; title = 'temperature is gone on new Claude models'; lines = @(
+                    'Older tutorials tune `temperature` and `top_p`. Claude Haiku 5.5, Sonnet 5.5 and Opus 5 do not accept them: Pydantic AI drops them with a warning. Use `thinking` to trade speed for care.'
+                ) }
+
+                @{ t = 'prompt'; k = 2
+                   learn = 'What is max_tokens in Pydantic AI? What happens to the answer when the model reaches the limit, and how can my code notice?'
+                   label = 'course_code/s03_first_agents/p043_max_tokens.py'
+                   code = @'
+from pydantic_ai import Agent
+
+agent = Agent("anthropic:claude-haiku-5-5")
+
+for limit in (1000, 60):
+    # max_tokens: the most tokens the model may write in one reply (thinking included)
+    result = agent.run_sync(
+        "Explain how a rainbow forms.",
+        model_settings={"thinking": "low", "max_tokens": limit},
+    )
+    print(f"max_tokens={limit}: {result.usage.output_tokens} tokens written, "
+          f"finish_reason={result.response.finish_reason!r}")
+    print("   ", result.output.replace("\n", " ")[:90], "...")
+'@
+                   run = 'Explain how a rainbow forms. (limit 1000, then 60)'
+                   output = @'
+max_tokens=1000: 701 tokens written, finish_reason='stop'
+    A rainbow forms through the interaction of sunlight with water droplets in the air, primar ...
+max_tokens=60: 60 tokens written, finish_reason='length'
+    A rainbow forms through a combination of **refraction, reflection, and dispersion** of sun ...
+'@ }
+                @{ t = 'p'; x = 'With 60 tokens the model stopped in the middle of its explanation. Pydantic AI did not raise an error: it returned the text it had. `result.response.finish_reason` tells you why the reply ended: `''stop''` means the model finished, `''length''` means it hit `max_tokens`.' }
+                @{ t = 'callout'; kind = 'tip'; title = 'Limit the length in the prompt too'; lines = @(
+                    '`max_tokens` is a safety cap, not a style setting: it cuts the answer off. To get short answers, ask for them ("in one sentence") and keep `max_tokens` as the upper bound.'
+                ) }
+
+                @{ t = 'prompt'; k = 3
+                   learn = 'In Pydantic AI, how do model_settings on the Agent and model_settings on run_sync combine? Which one wins?'
+                   label = 'course_code/s03_first_agents/p044_settings_per_run.py'
+                   code = @'
+from pydantic_ai import Agent
+
+# Defaults for every run of this agent: little thinking, short replies
+agent = Agent(
+    "anthropic:claude-haiku-5-5",
+    model_settings={"thinking": "low", "max_tokens": 120},
+)
+
+default = agent.run_sync("Describe Paris.")
+print("agent defaults :", default.usage.output_tokens, "tokens,", default.response.finish_reason)
+
+# A run can override some settings; the others keep the agent's value (thinking stays "low")
+longer = agent.run_sync("Describe Paris.", model_settings={"max_tokens": 1500})
+print("run override   :", longer.usage.output_tokens, "tokens,", longer.response.finish_reason)
+'@
+                   run = 'Describe Paris. (agent defaults, then a per-run override)'
+                   output = @'
+agent defaults : 120 tokens, length
+run override   : 649 tokens, stop
+'@ }
+                @{ t = 'table'; widths = @(3400, 5626); rows = @(
+                    ,@('Where', 'Use it for')
+                    ,@('`Agent(..., model_settings=...)`', 'The defaults of this agent, used on every run.')
+                    ,@('`run_sync(..., model_settings=...)`', 'One run that needs something different. Only the keys you pass change; the rest keep the agent''s values.')
+                ) }
+                @{ t = 'p'; x = 'The settings are **merged key by key**, and the run wins on the keys it sets. Here the run changed only `max_tokens`, so `thinking` stayed `"low"`. The first run hit the 120-token cap (`length`); the second finished on its own (`stop`).' }
+
+                @{ t = 'h2'; x = 'How to run this lesson' }
+                @{ t = 'code'; label = 'Terminal (PowerShell)'; x = @'
+# 1. Activate the environment (the key is read from .env)
+.venv\Scripts\Activate.ps1
+
+# 2. All three prompts call the model
+python course_code\s03_first_agents\p042_thinking_effort.py
+python course_code\s03_first_agents\p043_max_tokens.py
+python course_code\s03_first_agents\p044_settings_per_run.py
+'@ }
+                @{ t = 'table'; widths = @(4000, 5026); rows = @(
+                    ,@('If you see', 'Do this')
+                    ,@('A warning that `temperature` was dropped', 'The model does not accept it. Remove it, or use `thinking` instead.')
+                    ,@('Answers cut off mid-sentence', '`max_tokens` is too low, and with high thinking the thinking uses part of it. Raise it, or ask for a shorter answer.')
+                ) }
+
+                @{ t = 'callout'; kind = 'tip'; title = 'Try it yourself'; lines = @(
+                    '**1.** In Prompt #42, ask a harder puzzle (for example, "How many Sundays are there in 2027?") and compare the two levels.'
+                    '**2.** In Prompt #43, set `max_tokens` to 20 with `thinking="high"`. How much of the reply is left?'
+                    '**3.** In Prompt #44, override `thinking` on the second run instead of `max_tokens`.'
+                ) }
+                @{ t = 'h2'; x = 'Key takeaways' }
+                @{ t = 'bullets'; items = @(
+                    '`thinking` sets how hard the model reasons before answering; thinking tokens are billed as output.'
+                    '`max_tokens` caps the reply; `finish_reason == "length"` tells you it was cut off.'
+                    'Agent settings are defaults; run settings override them key by key.'
+                    'New Claude models do not accept `temperature`; Pydantic AI drops it with a warning.'
+                ) }
+            )
+        }
+
+        @{
+            n = 25
+            blocks = @(
+                @{ t = 'callout'; kind = 'idea'; title = 'The idea'; lines = @(
+                    'Models read and write **tokens**, small pieces of text (about four characters of English each). Every request has **input tokens** (everything you send: instructions, history, tools and the prompt) and **output tokens** (what the model writes). You pay for both, and output tokens cost more. Pydantic AI counts them for you and can price the run.'
+                ) }
+
+                @{ t = 'h2'; x = 'Video outline' }
+                @{ t = 'steps'; items = @(
+                    'Prompt #50: tokens per request and for the whole run.'
+                    'Prompt #51: the cost of a run, and how a shorter answer cuts it.'
+                    'What makes input and output tokens grow.'
+                ) }
+
+                @{ t = 'prompt'; k = 1
+                   learn = 'In Pydantic AI, how do I read the input and output tokens of each request in a run, and the total for the run? Why can one run make several requests?'
+                   label = 'course_code/s03_first_agents/p050_token_usage.py'
+                   code = @'
+from pydantic_ai import Agent
+from pydantic_ai.messages import ModelResponse
+
+agent = Agent("anthropic:claude-haiku-5-5", instructions="Be brief.")
+
+
+@agent.tool_plain
+def weather(city: str) -> str:
+    """Current weather for a city."""
+    return f"{city}: 19 °C, sunny"  # fixed data keeps the example short
+
+
+result = agent.run_sync("What's the weather in Lisbon?")
+print(result.output)
+
+# Each ModelResponse carries the usage of the request that produced it
+for i, msg in enumerate(m for m in result.all_messages() if isinstance(m, ModelResponse)):
+    print(f"request {i + 1}: {msg.usage.input_tokens} in, {msg.usage.output_tokens} out")
+
+# result.usage adds them up for the whole run
+u = result.usage
+print(f"whole run: {u.requests} requests, {u.input_tokens} in, {u.output_tokens} out")
+'@
+                   run = 'What''s the weather in Lisbon?'
+                   output = @'
+Lisbon is currently 19 °C and sunny.
+request 1: 390 in, 50 out
+request 2: 460 in, 20 out
+whole run: 2 requests, 850 in, 70 out
+'@ }
+                @{ t = 'table'; widths = @(2600, 6426); rows = @(
+                    ,@('Request', 'What the tokens were')
+                    ,@('1', 'In: instructions + the tool''s description + the question. Out: the call to `weather`.')
+                    ,@('2', 'In: everything again **plus** the tool call and its result. Out: the final sentence.')
+                ) }
+                @{ t = 'p'; x = 'The question was 7 words, yet the run used 850 input tokens. The tool description is sent on every request, and the second request repeats the whole conversation so far. That is why tools, long instructions and long chat histories raise the bill even when the user types very little.' }
+
+                @{ t = 'prompt'; k = 2
+                   learn = 'How do I estimate the cost of a Pydantic AI run? Why do output tokens matter more than input tokens for the price?'
+                   label = 'course_code/s03_first_agents/p051_cost_of_a_run.py'
+                   code = @'
+from pydantic_ai import Agent
+
+agent = Agent("anthropic:claude-haiku-5-5")
+
+for prompt in ("Explain what an API is.", "Explain what an API is, in one sentence."):
+    u = agent.run_sync(prompt).usage
+    # usage.cost: Pydantic AI prices the run with the model's current price list
+    print(f"{prompt:<42} {u.input_tokens:>3} in {u.output_tokens:>4} out  ${u.cost:.6f}")
+'@
+                   run = 'Explain what an API is. (no limit, then in one sentence)'
+                   output = @'
+Explain what an API is.                     16 in  548 out  $0.000276
+Explain what an API is, in one sentence.    22 in   46 out  $0.000025
+'@ }
+                @{ t = 'p'; x = 'Asking for one sentence added 6 input tokens but saved over 500 output tokens, and the run became about **eleven times cheaper**. `usage.cost` is worked out from a price list that ships with Pydantic AI, so treat it as a good estimate and check your provider''s bill for the exact amount.' }
+                @{ t = 'callout'; kind = 'tip'; title = 'The cost formula'; lines = @(
+                    'cost = input tokens × input price + output tokens × output price, with prices quoted **per million tokens**. Output prices are several times higher than input prices, so long answers are the first thing to trim.'
+                ) }
+
+                @{ t = 'h2'; x = 'How to run this lesson' }
+                @{ t = 'code'; label = 'Terminal (PowerShell)'; x = @'
+# 1. Activate the environment (the key is read from .env)
+.venv\Scripts\Activate.ps1
+
+# 2. Both prompts call the model
+python course_code\s03_first_agents\p050_token_usage.py
+python course_code\s03_first_agents\p051_cost_of_a_run.py
+'@ }
+                @{ t = 'table'; widths = @(4000, 5026); rows = @(
+                    ,@('If you see', 'Do this')
+                    ,@('`usage.cost` is `0` or missing', 'The price list has no entry for that model (for example a local model). Use the formula with your provider''s prices.')
+                    ,@('Many more input tokens than expected', 'Count what is sent on **every** request: instructions, tool descriptions and history.')
+                ) }
+
+                @{ t = 'callout'; kind = 'tip'; title = 'Try it yourself'; lines = @(
+                    '**1.** In Prompt #50, add a second tool and compare the input tokens of request 1.'
+                    '**2.** In Prompt #51, add `model_settings={"thinking": "high"}` and see how the output tokens and the cost change.'
+                    '**3.** Run Prompt #51 three times. Does the cost of the long answer change? Why?'
+                ) }
+                @{ t = 'h2'; x = 'Key takeaways' }
+                @{ t = 'bullets'; items = @(
+                    'Input tokens are everything you send; output tokens are everything the model writes, thinking included.'
+                    'One run can make several requests; `result.usage` adds them up.'
+                    'Tools, instructions and history are sent on every request.'
+                    '`usage.cost` prices a run; short answers are the cheapest saving.'
+                ) }
+            )
+        }
     )
 }

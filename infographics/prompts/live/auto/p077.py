@@ -7,3 +7,4 @@ asks = [(int, "How many legs does a spider have?"),
 for t, q in asks:
     r = Agent(M, output_type=t).run_sync(q)
     print(t, "->", repr(r.output))
+

@@ -13,3 +13,4 @@ agent = Agent("anthropic:claude-haiku-5-5",
               instructions=INSTRUCTIONS)
 r = agent.run_sync('Review: "Arrived late but works great."')
 print(r.output)
+

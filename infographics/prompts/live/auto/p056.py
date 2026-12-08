@@ -10,3 +10,4 @@ def add_today() -> str:
 
 r = agent.run_sync("How many days until New Year?")
 print(r.output)
+

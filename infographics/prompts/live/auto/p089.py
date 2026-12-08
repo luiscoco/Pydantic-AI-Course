@@ -11,3 +11,4 @@ def one_word(output: str) -> str:
     return word
 
 print(agent.run_sync("Describe the sea").output)
+

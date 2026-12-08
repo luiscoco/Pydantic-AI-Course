@@ -13,3 +13,4 @@ def calculate(a: float, b: float,
     return round(value, decimals)
 
 print(agent.run_sync("What is 12.5 times 8?").output)
+

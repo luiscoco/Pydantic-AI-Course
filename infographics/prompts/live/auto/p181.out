@@ -1,2 +1,2 @@
-name='Pancakes' steps=['Mix batter', 'Heat pan', 'Flip pancakes']
-name='Pancakes' steps=['Mix batter', 'Heat pan', 'Flip pancakes']
+name='Pancakes' steps=['Mix batter', 'Heat griddle', 'Flip pancakes']
+name='Pancakes' steps=['Mix batter', 'Heat griddle', 'Flip pancakes']

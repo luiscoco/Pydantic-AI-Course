@@ -15,3 +15,4 @@ r = agent.run_sync("How many miles is a 42 km marathon?")
 call = r.all_messages()[1].parts[-1]     # what the model sent
 print(call.tool_name, call.args)
 print(r.output)
+

@@ -13,3 +13,4 @@ def flaky(city: str) -> str:
 for m in agent.run_sync("Weather in Rome?").all_messages():
     for p in m.parts:
         print(type(p).__name__, getattr(p, "outcome", ""))
+

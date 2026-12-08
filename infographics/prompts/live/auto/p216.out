@@ -1,17 +1,17 @@
 Evaluating answer_v1 ---------------------------------------- 100% 0:00:00
 Evaluating answer ---------------------------------------- 100% 0:00:00
-                      Evaluation Diff: v1 → v2                       
-┌──────────┬───────────────────┬────────────────────────────────────┐
-│ Case ID  │ Assertions        │                           Duration │
-├──────────┼───────────────────┼────────────────────────────────────┤
-│ happy    │ ✗ → ✔             │ 731.0ms → 1.3s (+566.4ms / +77.5%) │
-├──────────┼───────────────────┼────────────────────────────────────┤
-│ not_bad  │ ✗ → ✔             │    1.0s → 1.3s (+321.6ms / +32.0%) │
-├──────────┼───────────────────┼────────────────────────────────────┤
-│ sarcasm  │ ✗ → ✔             │                  771.4ms → 828.5ms │
-├──────────┼───────────────────┼────────────────────────────────────┤
-│ Averages │ 0.0% ✔ → 100.0% ✔ │ 836.1ms → 1.2s (+315.1ms / +37.7%) │
-└──────────┴───────────────────┴────────────────────────────────────┘
+                        Evaluation Diff: v1 → v2                        
+┌──────────┬───────────────────┬───────────────────────────────────────┐
+│ Case ID  │ Assertions        │                              Duration │
+├──────────┼───────────────────┼───────────────────────────────────────┤
+│ happy    │ ✗ → ✔             │    708.8ms → 1.2s (+499.2ms / +70.4%) │
+├──────────┼───────────────────┼───────────────────────────────────────┤
+│ not_bad  │ ✗ → ✔             │                           1.1s → 1.2s │
+├──────────┼───────────────────┼───────────────────────────────────────┤
+│ sarcasm  │ ✗ → ✔             │ 938.1ms → 772.6ms (-165.5ms / -17.6%) │
+├──────────┼───────────────────┼───────────────────────────────────────┤
+│ Averages │ 0.0% ✔ → 100.0% ✔ │    917.2ms → 1.1s (+146.4ms / +16.0%) │
+└──────────┴───────────────────┴───────────────────────────────────────┘
 happy {'EqualsExpected': EvaluationResult(name='EqualsExpected', value=True, reason=None, source=NamedSpec(name='EqualsExpected', arguments=None), evaluator_version=None)}
 not_bad {'EqualsExpected': EvaluationResult(name='EqualsExpected', value=True, reason=None, source=NamedSpec(name='EqualsExpected', arguments=None), evaluator_version=None)}
 sarcasm {'EqualsExpected': EvaluationResult(name='EqualsExpected', value=True, reason=None, source=NamedSpec(name='EqualsExpected', arguments=None), evaluator_version=None)}

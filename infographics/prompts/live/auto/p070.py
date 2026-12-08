@@ -11,3 +11,4 @@ chef = Agent(
 )
 for q in ["How do I boil an egg?", "Fix my Python code"]:
     print(q, "\n ->", chef.run_sync(q).output)
+

@@ -8,3 +8,4 @@ result = agent.run_sync("What is Pydantic AI in one line?")
 
 # 3. read the answer
 print(result.output)
+

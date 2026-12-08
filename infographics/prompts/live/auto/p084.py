@@ -13,3 +13,4 @@ agent = Agent("anthropic:claude-haiku-5-5",
 match agent.run_sync("Weather forecast for Madrid").output:
     case Success(sql=sql): print("SQL:", sql)
     case Failure(reason=why): print("Failure:", why)
+

@@ -11,3 +11,4 @@ r = agent.run_sync("Describe rain")
 for m in r.all_messages():
     print(m.kind, "|", getattr(m, "instructions", None))
 print(r.output)
+
