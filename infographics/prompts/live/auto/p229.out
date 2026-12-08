@@ -1,0 +1,1 @@
+RunUsage(cost=Decimal('0.0002832'), details={'input_tokens': 957, 'output_tokens': 375, 'cache_creation_input_tokens': 0, 'cache_read_input_tokens': 0, 'thinking_tokens': 133}, input_tokens=957, output_reasoning_tokens=133, output_tokens=375, requests=3, tool_calls=1)

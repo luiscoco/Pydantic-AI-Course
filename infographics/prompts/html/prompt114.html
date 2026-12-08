@@ -16,8 +16,17 @@ addEventListener('load', () => {
   fit.style.width = (W / s) + 'px';
   while (fit.offsetHeight * s > avail && s > 0.55) { s -= 0.01; fit.style.width = (W / s) + 'px'; }
   fit.style.transform = `scale(${s})`;
+  // a code or output block still wider than its box: shrink its font a little (to 78% at most) so no line is cut off
+  for (const pre of document.querySelectorAll('pre')) {
+    const base = parseFloat(getComputedStyle(pre).fontSize);
+    for (let f = base; pre.scrollWidth > pre.clientWidth + 1 && f > base * 0.78; f -= 0.25) pre.style.fontSize = f + 'px';
+  }
   document.body.dataset.s = s.toFixed(3);
   document.body.dataset.over = fit.offsetHeight * s > avail + 2 ? '1' : '0';
+  // content wider than its box (a long code line, a crowded row of cards) is cut off or overlaps
+  const wide = [...document.querySelectorAll('.col, pre, .blk > div')].filter(e => e.scrollWidth > e.clientWidth + 2)
+    .map(e => (e.className || e.tagName).split(' ')[0] + '+' + (e.scrollWidth - e.clientWidth) + 'px');
+  document.body.dataset.wide = wide.length ? wide.join(',') : '0';
 });
 </script>
 </head><body><div class="page">
@@ -28,10 +37,11 @@ addEventListener('load', () => {
     <div class="hook">Make a tool <code class="i">async def</code> when it <b>waits</b> on something: HTTP, databases, files. Sync tools are fine for quick CPU work; Pydantic AI runs them in a thread.</div>
     <div class="badges"><span class="badge kind">Concept</span><span class="badge">Module 5 · Tools</span></div>
   </div>
+  <div class="side"><div class="logos"><img class="pai" src="../logos/pydantic-ai.svg" alt="Pydantic AI"><span class="sep"></span><span class="model"><img src="../logos/claude.svg" alt="">Claude Haiku 5.5</span></div>
   <div class="ask"><div class="k"><span class="who">💬</span>Prompt #114 · send this to Claude</div>
-    <p>Show me async tools and when to make a tool async.</p></div>
+    <p>Show me async tools and when to make a tool async.</p></div></div>
 </header>
-<div class="main"><div class="fit"><div class="cols two"><div class="col"><div class="blk"><div class="label"><div class="num">1</div><h2>Which one should I write?</h2></div><div class="compare neutral"><div class="col left"><h3><code class="i">def</code> (sync)</h3><ul><li>Math, string work, small lookups</li><li>Runs in a worker thread for you</li><li>Fine with sync libraries (e.g. <code class="i">requests</code>)</li></ul></div><div class="col right"><h3><code class="i">async def</code></h3><ul><li>HTTP calls, async DB drivers, sleeps</li><li>Use <code class="i">await</code> (e.g. <code class="i">httpx.AsyncClient</code>)</li><li>Many calls can wait <b>at the same time</b></li></ul></div></div></div><div class="takeaways"><h3>Key takeaways</h3><div class="tk">Waiting on I/O? Write <code class="i">async def</code> and <code class="i">await</code>.</div><div class="tk">Never call blocking code inside an <code class="i">async</code> tool.</div><div class="tk">Sync tools are run in a thread automatically.</div><div class="tk">Both work with <code class="i">run_sync()</code> and <code class="i">await run()</code>.</div></div></div><div class="col"><div class="blk"><div class="label"><div class="num">2</div><h2>Both kinds side by side</h2></div><div class="col" style="gap:12px"><pre class="code"><span class="kw">import</span> asyncio
+<div class="main"><div class="fit"><div class="cols two"><div class="col"><div class="blk"><div class="label"><div class="num">1</div><h2>Which one should I write?</h2></div><div class="compare neutral"><div class="col left"><h3><code class="i">def</code> (sync)</h3><ul><li>Math, string work, small lookups</li><li>Runs in a worker thread for you</li><li>Fine with sync libraries (e.g. <code class="i">requests</code>)</li></ul></div><div class="col right"><h3><code class="i">async def</code></h3><ul><li>HTTP calls, async DB drivers, sleeps</li><li>Use <code class="i">await</code> (e.g. <code class="i">httpx.<wbr>Async<wbr>Client</code>)</li><li>Many calls can wait <b>at the same time</b></li></ul></div></div></div><div class="takeaways"><h3>Key takeaways</h3><div class="tk">Waiting on I/O? Write <code class="i">async def</code> and <code class="i">await</code>.</div><div class="tk">Never call blocking code inside an <code class="i">async</code> tool.</div><div class="tk">Sync tools are run in a thread automatically.</div><div class="tk">Both work with <code class="i">run_sync()</code> and <code class="i">await run()</code>.</div></div></div><div class="col"><div class="blk"><div class="label"><div class="num">2</div><h2>Both kinds side by side</h2></div><div class="col" style="gap:12px"><pre class="code"><span class="kw">import</span> asyncio
 <span class="kw">import</span> httpx
 <span class="kw">from</span> pydantic_ai <span class="kw">import</span> <span class="ty">Agent</span>
 
@@ -47,5 +57,5 @@ agent = <span class="ty">Agent</span>(<span class="st">&quot;anthropic:claude-ha
     <span class="st">&quot;&quot;&quot;Download a web page and return its first 2000 chars.&quot;&quot;&quot;</span>
     <span class="kw">async</span> <span class="kw">with</span> httpx.<span class="ty">AsyncClient</span>(timeout=10) <span class="kw">as</span> client:
         <span class="kw">return</span> (<span class="kw">await</span> client.get(url)).text[:2000]</pre></div></div></div></div></div></div>
-<div class="foot"><span class="try"><b>Try it:</b> replace <code class="i">httpx.AsyncClient</code> with <code class="i">time.sleep(3)</code> inside the async tool; why is that bad?</span><span class="brand">Pydantic AI · The 250-Prompt Method</span></div>
+<div class="foot"><span class="try"><b>Try it:</b> replace <code class="i">httpx.<wbr>Async<wbr>Client</code> with <code class="i">time.<wbr>sleep(<wbr>3)</code> inside the async tool; why is that bad?</span><span class="brand">Pydantic AI · The 250-Prompt Method</span></div>
 </div></body></html>

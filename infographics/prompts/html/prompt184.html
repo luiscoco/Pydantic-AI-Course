@@ -16,8 +16,17 @@ addEventListener('load', () => {
   fit.style.width = (W / s) + 'px';
   while (fit.offsetHeight * s > avail && s > 0.55) { s -= 0.01; fit.style.width = (W / s) + 'px'; }
   fit.style.transform = `scale(${s})`;
+  // a code or output block still wider than its box: shrink its font a little (to 78% at most) so no line is cut off
+  for (const pre of document.querySelectorAll('pre')) {
+    const base = parseFloat(getComputedStyle(pre).fontSize);
+    for (let f = base; pre.scrollWidth > pre.clientWidth + 1 && f > base * 0.78; f -= 0.25) pre.style.fontSize = f + 'px';
+  }
   document.body.dataset.s = s.toFixed(3);
   document.body.dataset.over = fit.offsetHeight * s > avail + 2 ? '1' : '0';
+  // content wider than its box (a long code line, a crowded row of cards) is cut off or overlaps
+  const wide = [...document.querySelectorAll('.col, pre, .blk > div')].filter(e => e.scrollWidth > e.clientWidth + 2)
+    .map(e => (e.className || e.tagName).split(' ')[0] + '+' + (e.scrollWidth - e.clientWidth) + 'px');
+  document.body.dataset.wide = wide.length ? wide.join(',') : '0';
 });
 </script>
 </head><body><div class="page">
@@ -25,13 +34,14 @@ addEventListener('load', () => {
   <div>
     <div class="kicker">Learn Pydantic AI in 250 Prompts · Module 8 · <b>Prompt 184</b></div>
     <h1>Stream to a browser with SSE</h1>
-    <div class="hook"><b>Server-sent events</b> keep one HTTP response open and push <code class="i">data: …</code> lines. FastAPI&#x27;s <code class="i">StreamingResponse</code> sends each delta the moment it arrives.</div>
+    <div class="hook"><b>Server-sent events</b> keep one HTTP response open and push <code class="i">data: …</code> lines. FastAPI&#x27;s <code class="i">Streaming<wbr>Response</code> sends each delta the moment it arrives.</div>
     <div class="badges"><span class="badge kind">Concept</span><span class="badge">Module 8 · Async, streaming, validation and retries</span></div>
   </div>
+  <div class="side"><div class="logos"><img class="pai" src="../logos/pydantic-ai.svg" alt="Pydantic AI"><span class="sep"></span><span class="model"><img src="../logos/claude.svg" alt="">Claude Haiku 5.5</span></div>
   <div class="ask"><div class="k"><span class="who">💬</span>Prompt #184 · send this to Claude</div>
-    <p>Show me how to stream an agent&#x27;s answer to a browser from FastAPI with server-sent events.</p></div>
+    <p>Show me how to stream an agent&#x27;s answer to a browser from FastAPI with server-sent events.</p></div></div>
 </header>
-<div class="main"><div class="fit"><div class="cols two"><div class="col"><div class="blk"><div class="label"><div class="num">1</div><h2>From model to browser</h2></div><div class="flow"><div class="fbox c-slate"><div class="k">Browser</div><div class="v">EventSource</div><p>GET /chat?q=…</p></div><div class="sep">→</div><div class="fbox c-blue"><div class="k">FastAPI</div><div class="v">StreamingResponse</div><p>text/event-stream</p></div><div class="sep">→</div><div class="fbox c-purple"><div class="k">Agent</div><div class="v">stream_text(delta)</div><p>pieces of text</p></div><div class="sep">→</div><div class="fbox c-teal"><div class="k">Browser</div><div class="v">onmessage</div><p>append each piece</p></div></div></div><div class="takeaways"><h3>Key takeaways</h3><div class="tk">Each SSE message is <code class="i">data: ...</code> + a blank line.</div><div class="tk"><code class="i">json.dumps</code> keeps newlines from breaking it.</div><div class="tk">Send a <code class="i">[DONE]</code> marker so the client stops.</div><div class="tk">The endpoint must be <code class="i">async def</code>.</div></div></div><div class="col"><div class="blk"><div class="label"><div class="num">2</div><h2>main.py  (pip install fastapi uvicorn)</h2></div><div class="col" style="gap:12px"><pre class="code"><span class="kw">import</span> json
+<div class="main"><div class="fit"><div class="cols two"><div class="col"><div class="blk"><div class="label"><div class="num">1</div><h2>From model to browser</h2></div><div class="flow"><div class="fbox c-slate"><div class="k">Browser</div><div class="v">EventSource</div><p>GET /chat?q=…</p></div><div class="sep">→</div><div class="fbox c-blue"><div class="k">FastAPI</div><div class="v">StreamingResponse</div><p>text/<wbr>event-stream</p></div><div class="sep">→</div><div class="fbox c-purple"><div class="k">Agent</div><div class="v">stream_text(delta)</div><p>pieces of text</p></div><div class="sep">→</div><div class="fbox c-teal"><div class="k">Browser</div><div class="v">onmessage</div><p>append each piece</p></div></div></div><div class="takeaways"><h3>Key takeaways</h3><div class="tk">Each SSE message is <code class="i">data: ...</code> + a blank line.</div><div class="tk"><code class="i">json.dumps</code> keeps newlines from breaking it.</div><div class="tk">Send a <code class="i">[DONE]</code> marker so the client stops.</div><div class="tk">The endpoint must be <code class="i">async def</code>.</div></div></div><div class="col"><div class="blk"><div class="label"><div class="num">2</div><h2>main.py  (pip install fastapi uvicorn)</h2></div><div class="col" style="gap:12px"><pre class="code"><span class="kw">import</span> json
 <span class="kw">from</span> fastapi <span class="kw">import</span> <span class="ty">FastAPI</span>
 <span class="kw">from</span> fastapi.responses <span class="kw">import</span> <span class="ty">StreamingResponse</span>
 <span class="kw">from</span> pydantic_ai <span class="kw">import</span> <span class="ty">Agent</span>
@@ -46,6 +56,6 @@ agent = <span class="ty">Agent</span>(<span class="st">&quot;anthropic:claude-ha
             <span class="kw">async</span> <span class="kw">for</span> piece <span class="kw">in</span> res.stream_text(delta=<span class="kw">True</span>):
                 <span class="kw">yield</span> <span class="st">f&quot;data: {json.dumps(piece)}\n\n&quot;</span>
         <span class="kw">yield</span> <span class="st">&quot;data: [DONE]\n\n&quot;</span>
-    <span class="kw">return</span> <span class="ty">StreamingResponse</span>(events(), media_type=<span class="st">&quot;text/event-stream&quot;</span>)</pre></div></div><div class="callout tip"><div class="ct">The browser side</div><code class="i">const es = new EventSource(&#x27;/chat?q=Hi&#x27;)</code>; in <code class="i">es.onmessage</code> stop on <code class="i">[DONE]</code> with <code class="i">es.close()</code>, else append <code class="i">JSON.parse(e.data)</code> to the page.</div></div></div></div></div>
-<div class="foot"><span class="try"><b>Try it:</b> run it with <code class="i">uvicorn main:app</code> and open <code class="i">/chat?q=hello</code> in the browser.</span><span class="brand">Pydantic AI · The 250-Prompt Method</span></div>
+    <span class="kw">return</span> <span class="ty">StreamingResponse</span>(events(), media_type=<span class="st">&quot;text/event-stream&quot;</span>)</pre></div></div><div class="callout tip"><div class="ct">The browser side</div><code class="i">const es = new Event<wbr>Source(<wbr>&#x27;/<wbr>chat?q=<wbr>Hi&#x27;)</code>; in <code class="i">es.<wbr>onmessage</code> stop on <code class="i">[DONE]</code> with <code class="i">es.close()</code>, else append <code class="i">JSON.<wbr>parse(<wbr>e.<wbr>data)</code> to the page.</div></div></div></div></div>
+<div class="foot"><span class="try"><b>Try it:</b> run it with <code class="i">uvicorn main:app</code> and open <code class="i">/<wbr>chat?q=<wbr>hello</code> in the browser.</span><span class="brand">Pydantic AI · The 250-Prompt Method</span></div>
 </div></body></html>

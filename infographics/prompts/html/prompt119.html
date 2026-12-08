@@ -16,8 +16,17 @@ addEventListener('load', () => {
   fit.style.width = (W / s) + 'px';
   while (fit.offsetHeight * s > avail && s > 0.55) { s -= 0.01; fit.style.width = (W / s) + 'px'; }
   fit.style.transform = `scale(${s})`;
+  // a code or output block still wider than its box: shrink its font a little (to 78% at most) so no line is cut off
+  for (const pre of document.querySelectorAll('pre')) {
+    const base = parseFloat(getComputedStyle(pre).fontSize);
+    for (let f = base; pre.scrollWidth > pre.clientWidth + 1 && f > base * 0.78; f -= 0.25) pre.style.fontSize = f + 'px';
+  }
   document.body.dataset.s = s.toFixed(3);
   document.body.dataset.over = fit.offsetHeight * s > avail + 2 ? '1' : '0';
+  // content wider than its box (a long code line, a crowded row of cards) is cut off or overlaps
+  const wide = [...document.querySelectorAll('.col, pre, .blk > div')].filter(e => e.scrollWidth > e.clientWidth + 2)
+    .map(e => (e.className || e.tagName).split(' ')[0] + '+' + (e.scrollWidth - e.clientWidth) + 'px');
+  document.body.dataset.wide = wide.length ? wide.join(',') : '0';
 });
 </script>
 </head><body><div class="page">
@@ -25,13 +34,14 @@ addEventListener('load', () => {
   <div>
     <div class="kicker">Learn Pydantic AI in 250 Prompts · Module 5 · <b>Prompt 119</b></div>
     <h1>Human-in-the-loop: approve before running</h1>
-    <div class="hook">Mark risky tools with <code class="i">requires_approval=True</code>. The run <b>pauses</b> and returns <code class="i">DeferredToolRequests</code>; a person decides, then you resume the run.</div>
+    <div class="hook">Mark risky tools with <code class="i">requires_<wbr>approval=<wbr>True</code>. The run <b>pauses</b> and returns <code class="i">Deferred<wbr>Tool<wbr>Requests</code>; a person decides, then you resume the run.</div>
     <div class="badges"><span class="badge kind">Concept</span><span class="badge">Module 5 · Tools</span></div>
   </div>
+  <div class="side"><div class="logos"><img class="pai" src="../logos/pydantic-ai.svg" alt="Pydantic AI"><span class="sep"></span><span class="model"><img src="../logos/claude.svg" alt="">Claude Haiku 5.5</span></div>
   <div class="ask"><div class="k"><span class="who">💬</span>Prompt #119 · send this to Claude</div>
-    <p>Teach me deferred tools and human-in-the-loop approval: pause before a tool runs and ask a person.</p></div>
+    <p>Teach me deferred tools and human-in-the-loop approval: pause before a tool runs and ask a person.</p></div></div>
 </header>
-<div class="main"><div class="fit"><div class="cols two"><div class="col"><div class="blk"><div class="label"><div class="num">1</div><h2>Pause, ask, resume</h2></div><div class="flow"><div class="fbox c-slate"><div class="k">Model</div><div class="v">delete_file(…)</div><p>asks for a risky tool</p></div><div class="sep">→</div><div class="fbox c-blue"><div class="k">Run pauses</div><div class="v">DeferredToolRequests</div><p>tool is <b>not</b> run yet</p></div><div class="sep">→</div><div class="fbox c-purple"><div class="k">Human</div><div class="v">yes / no</div><p>you show the call and ask</p></div><div class="sep">→</div><div class="fbox c-teal"><div class="k">Resume</div><div class="v">DeferredToolResults</div><p>approved → runs; denied → model is told</p></div></div></div><div class="takeaways"><h3>Key takeaways</h3><div class="tk"><code class="i">requires_approval=True</code> pauses before the tool runs.</div><div class="tk">Add <code class="i">DeferredToolRequests</code> to <code class="i">output_type</code>.</div><div class="tk">Resume with <code class="i">message_history</code> + <code class="i">deferred_tool_results</code>.</div><div class="tk">Approve only sometimes: raise <code class="i">ApprovalRequired</code> in the tool.</div></div></div><div class="col"><div class="blk"><div class="label"><div class="num">2</div><h2>approval.py</h2></div><div class="col" style="gap:12px"><pre class="code"><span class="kw">from</span> pydantic_ai <span class="kw">import</span> <span class="ty">Agent</span>, <span class="ty">DeferredToolRequests</span>, <span class="ty">DeferredToolResults</span>
+<div class="main"><div class="fit"><div class="cols two"><div class="col"><div class="blk"><div class="label"><div class="num">1</div><h2>Pause, ask, resume</h2></div><div class="flow"><div class="fbox c-slate"><div class="k">Model</div><div class="v">delete_file(…)</div><p>asks for a risky tool</p></div><div class="sep">→</div><div class="fbox c-blue"><div class="k">Run pauses</div><div class="v">DeferredToolRequests</div><p>tool is <b>not</b> run yet</p></div><div class="sep">→</div><div class="fbox c-purple"><div class="k">Human</div><div class="v">yes / no</div><p>you show the call and ask</p></div><div class="sep">→</div><div class="fbox c-teal"><div class="k">Resume</div><div class="v">DeferredToolResults</div><p>approved → runs; denied → model is told</p></div></div></div><div class="takeaways"><h3>Key takeaways</h3><div class="tk"><code class="i">requires_<wbr>approval=<wbr>True</code> pauses before the tool runs.</div><div class="tk">Add <code class="i">Deferred<wbr>Tool<wbr>Requests</code> to <code class="i">output_type</code>.</div><div class="tk">Resume with <code class="i">message_<wbr>history</code> + <code class="i">deferred_<wbr>tool_<wbr>results</code>.</div><div class="tk">Approve only sometimes: raise <code class="i">Approval<wbr>Required</code> in the tool.</div></div></div><div class="col"><div class="blk"><div class="label"><div class="num">2</div><h2>approval.py</h2></div><div class="col" style="gap:12px"><pre class="code"><span class="kw">from</span> pydantic_ai <span class="kw">import</span> <span class="ty">Agent</span>, <span class="ty">DeferredToolRequests</span>, <span class="ty">DeferredToolResults</span>
 
 agent = <span class="ty">Agent</span>(<span class="st">&quot;anthropic:claude-haiku-5-5&quot;</span>,
               output_type=[<span class="ty">str</span>, <span class="ty">DeferredToolRequests</span>])

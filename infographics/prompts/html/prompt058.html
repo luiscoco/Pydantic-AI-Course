@@ -16,8 +16,17 @@ addEventListener('load', () => {
   fit.style.width = (W / s) + 'px';
   while (fit.offsetHeight * s > avail && s > 0.55) { s -= 0.01; fit.style.width = (W / s) + 'px'; }
   fit.style.transform = `scale(${s})`;
+  // a code or output block still wider than its box: shrink its font a little (to 78% at most) so no line is cut off
+  for (const pre of document.querySelectorAll('pre')) {
+    const base = parseFloat(getComputedStyle(pre).fontSize);
+    for (let f = base; pre.scrollWidth > pre.clientWidth + 1 && f > base * 0.78; f -= 0.25) pre.style.fontSize = f + 'px';
+  }
   document.body.dataset.s = s.toFixed(3);
   document.body.dataset.over = fit.offsetHeight * s > avail + 2 ? '1' : '0';
+  // content wider than its box (a long code line, a crowded row of cards) is cut off or overlaps
+  const wide = [...document.querySelectorAll('.col, pre, .blk > div')].filter(e => e.scrollWidth > e.clientWidth + 2)
+    .map(e => (e.className || e.tagName).split(' ')[0] + '+' + (e.scrollWidth - e.clientWidth) + 'px');
+  document.body.dataset.wide = wide.length ? wide.join(',') : '0';
 });
 </script>
 </head><body><div class="page">
@@ -28,10 +37,11 @@ addEventListener('load', () => {
     <div class="hook">Pass <code class="i">instructions=</code> to <code class="i">run_sync()</code> to add rules for <b>this run only</b>. The agent&#x27;s own instructions stay as they are.</div>
     <div class="badges"><span class="badge kind">Concept</span><span class="badge">Module 3 · Instructions and system prompts</span></div>
   </div>
+  <div class="side"><div class="logos"><img class="pai" src="../logos/pydantic-ai.svg" alt="Pydantic AI"><span class="sep"></span><span class="model"><img src="../logos/claude.svg" alt="">Claude Haiku 5.5</span></div>
   <div class="ask"><div class="k"><span class="who">💬</span>Prompt #58 · send this to Claude</div>
-    <p>Show me how to pass instructions per run with run_sync(..., instructions=...).</p></div>
+    <p>Show me how to pass instructions per run with run_sync(..., instructions=...).</p></div></div>
 </header>
-<div class="main"><div class="fit"><div class="cols two"><div class="col"><div class="blk"><div class="label"><div class="num">1</div><h2>Three places to put instructions</h2></div><table class="t"><tr><th>Where</th><th>Applies to</th><th>Good for</th></tr><tr><td><code class="i">Agent(instructions=...)</code></td><td>every run</td><td>role and fixed rules</td></tr><tr><td><code class="i">@agent.instructions</code></td><td>every run, computed</td><td>dates, user data, settings</td></tr><tr><td><code class="i">run_sync(..., instructions=...)</code></td><td>this run only</td><td>one-off tweaks: audience, length</td></tr></table></div><div class="takeaways"><h3>Key takeaways</h3><div class="tk">Per-run instructions are <b>added</b>, not replacing.</div><div class="tk">They come right after the agent&#x27;s static text.</div><div class="tk">The next run without them is back to normal.</div><div class="tk">Handy for A/B tests of one extra rule.</div></div></div><div class="col"><div class="blk"><div class="label"><div class="num">2</div><h2>per_run.py</h2></div><div class="col" style="gap:12px"><pre class="code"><span class="kw">from</span> pydantic_ai <span class="kw">import</span> <span class="ty">Agent</span>
+<div class="main"><div class="fit"><div class="cols two"><div class="col"><div class="blk"><div class="label"><div class="num">1</div><h2>Three places to put instructions</h2></div><table class="t"><tr><th>Where</th><th>Applies to</th><th>Good for</th></tr><tr><td><code class="i">Agent(<wbr>instructions=<wbr>.<wbr>.<wbr>.<wbr>)</code></td><td>every run</td><td>role and fixed rules</td></tr><tr><td><code class="i">@agent.<wbr>instructions</code></td><td>every run, computed</td><td>dates, user data, settings</td></tr><tr><td><code class="i">run_<wbr>sync(<wbr>.<wbr>.<wbr>.<wbr>, instructions=<wbr>.<wbr>.<wbr>.<wbr>)</code></td><td>this run only</td><td>one-off tweaks: audience, length</td></tr></table></div><div class="takeaways"><h3>Key takeaways</h3><div class="tk">Per-run instructions are <b>added</b>, not replacing.</div><div class="tk">They come right after the agent&#x27;s static text.</div><div class="tk">The next run without them is back to normal.</div><div class="tk">Handy for A/B tests of one extra rule.</div></div></div><div class="col"><div class="blk"><div class="label"><div class="num">2</div><h2>per_run.py</h2></div><div class="col" style="gap:12px"><pre class="code"><span class="kw">from</span> pydantic_ai <span class="kw">import</span> <span class="ty">Agent</span>
 
 agent = <span class="ty">Agent</span>(<span class="st">&quot;anthropic:claude-haiku-5-5&quot;</span>,
               instructions=<span class="st">&quot;You are a travel guide.&quot;</span>)
@@ -45,5 +55,5 @@ You are a travel guide.
 
 Answer for a 7-year-old.
 You are a travel guide.</pre></div></div></div></div></div></div>
-<div class="foot"><span class="try"><b>Try it:</b> run the same question with <code class="i">instructions=&quot;Answer in French.&quot;</code> and without it.</span><span class="brand">Pydantic AI · The 250-Prompt Method</span></div>
+<div class="foot"><span class="try"><b>Try it:</b> run the same question with <code class="i">instructions=<wbr>&quot;Answer in French.&quot;</code> and without it.</span><span class="brand">Pydantic AI · The 250-Prompt Method</span></div>
 </div></body></html>

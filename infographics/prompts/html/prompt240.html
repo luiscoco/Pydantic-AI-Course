@@ -16,8 +16,17 @@ addEventListener('load', () => {
   fit.style.width = (W / s) + 'px';
   while (fit.offsetHeight * s > avail && s > 0.55) { s -= 0.01; fit.style.width = (W / s) + 'px'; }
   fit.style.transform = `scale(${s})`;
+  // a code or output block still wider than its box: shrink its font a little (to 78% at most) so no line is cut off
+  for (const pre of document.querySelectorAll('pre')) {
+    const base = parseFloat(getComputedStyle(pre).fontSize);
+    for (let f = base; pre.scrollWidth > pre.clientWidth + 1 && f > base * 0.78; f -= 0.25) pre.style.fontSize = f + 'px';
+  }
   document.body.dataset.s = s.toFixed(3);
   document.body.dataset.over = fit.offsetHeight * s > avail + 2 ? '1' : '0';
+  // content wider than its box (a long code line, a crowded row of cards) is cut off or overlaps
+  const wide = [...document.querySelectorAll('.col, pre, .blk > div')].filter(e => e.scrollWidth > e.clientWidth + 2)
+    .map(e => (e.className || e.tagName).split(' ')[0] + '+' + (e.scrollWidth - e.clientWidth) + 'px');
+  document.body.dataset.wide = wide.length ? wide.join(',') : '0';
 });
 </script>
 </head><body><div class="page">
@@ -28,10 +37,11 @@ addEventListener('load', () => {
     <div class="hook">Make the RAG agent return <b>structured output</b>: the answer <b>plus the files and quotes</b> it used. Reject answers whose sources don&#x27;t exist.</div>
     <div class="badges"><span class="badge kind">Exercise</span><span class="badge">Module 10 · Multi-agent apps, MCP and capstone projects</span></div>
   </div>
+  <div class="side"><div class="logos"><img class="pai" src="../logos/pydantic-ai.svg" alt="Pydantic AI"><span class="sep"></span><span class="model"><img src="../logos/claude.svg" alt="">Claude Haiku 5.5</span></div>
   <div class="ask"><div class="k"><span class="who">💬</span>Prompt #240 · send this to Claude</div>
-    <p>Exercise: add source citations to my RAG agent&#x27;s structured output.</p></div>
+    <p>Exercise: add source citations to my RAG agent&#x27;s structured output.</p></div></div>
 </header>
-<div class="main"><div class="fit"><div class="cols two"><div class="col"><div class="blk"><div class="label"><div class="num">1</div><h2>Your plan</h2></div><div class="steps n4"><div class="step"><div class="sn">1</div><h3>Model the output</h3><p><code class="i">Answer(text, sources: list[Source])</code></p></div><div class="step"><div class="sn">2</div><h3>Describe fields</h3><p><code class="i">Field(description=...)</code> tells the model what a quote is.</p></div><div class="step"><div class="sn">3</div><h3>Validate</h3><p>An output validator checks each file is real, else <code class="i">ModelRetry</code>.</p></div><div class="step"><div class="sn">4</div><h3>Show it</h3><p>Print the answer, then the sources as a list.</p></div></div></div><div class="takeaways"><h3>Key takeaways</h3><div class="tk">Citations are just fields in the output model.</div><div class="tk">Validators catch invented sources.</div><div class="tk"><code class="i">ModelRetry</code> asks the model to fix its answer.</div></div></div><div class="col"><div class="blk"><div class="label"><div class="num">2</div><h2>In code</h2></div><div class="col" style="gap:12px"><pre class="code"><span class="kw">class</span> <span class="ty">Source</span>(<span class="ty">BaseModel</span>):
+<div class="main"><div class="fit"><div class="cols two"><div class="col"><div class="blk"><div class="label"><div class="num">1</div><h2>Your plan</h2></div><div class="steps n4"><div class="step"><div class="sn">1</div><h3>Model the output</h3><p><code class="i">Answer(<wbr>text, sources: list[Source])</code></p></div><div class="step"><div class="sn">2</div><h3>Describe fields</h3><p><code class="i">Field(<wbr>description=<wbr>.<wbr>.<wbr>.<wbr>)</code> tells the model what a quote is.</p></div><div class="step"><div class="sn">3</div><h3>Validate</h3><p>An output validator checks each file is real, else <code class="i">ModelRetry</code>.</p></div><div class="step"><div class="sn">4</div><h3>Show it</h3><p>Print the answer, then the sources as a list.</p></div></div></div><div class="takeaways"><h3>Key takeaways</h3><div class="tk">Citations are just fields in the output model.</div><div class="tk">Validators catch invented sources.</div><div class="tk"><code class="i">ModelRetry</code> asks the model to fix its answer.</div></div></div><div class="col"><div class="blk"><div class="label"><div class="num">2</div><h2>In code</h2></div><div class="col" style="gap:12px"><pre class="code"><span class="kw">class</span> <span class="ty">Source</span>(<span class="ty">BaseModel</span>):
     file: <span class="ty">str</span>
     quote: <span class="ty">str</span> = <span class="ty">Field</span>(description=<span class="st">&quot;exact sentence used&quot;</span>)
 

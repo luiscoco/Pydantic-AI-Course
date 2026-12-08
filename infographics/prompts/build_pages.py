@@ -36,15 +36,25 @@ TYPES = {"str", "int", "float", "bool", "list", "dict", "tuple", "set", "None", 
          "Union", "BaseModel", "Field", "Agent", "RunContext", "TestModel", "FunctionModel", "ModelRetry"}
 
 
+def soft_breaks(text: str) -> str:
+    """Escape text, adding invisible break points inside long identifiers (after . _ ( , = / and between
+    camelCase words), so a narrow card wraps `@agent.output_validator` as `@agent.` + `output_validator`
+    instead of cutting it at an arbitrary letter."""
+    def mark(m):
+        return re.sub(r"(?<=[._(,=/])(?=.)|(?<=[a-z])(?=[A-Z])", "\x01", m.group())
+    s = re.sub(r"[^\s]{12,}", mark, text)
+    return html.escape(s).replace("\x01", "<wbr>")
+
+
 def inline(text: str) -> str:
     """Escape text, then allow `code` and **bold**."""
     codes = []
 
     def stash(m):
-        codes.append(f'<code class="i">{html.escape(m.group(1))}</code>')
+        codes.append(f'<code class="i">{soft_breaks(m.group(1))}</code>')
         return f"\x00{len(codes) - 1}\x00"
 
-    s = html.escape(re.sub(r"`([^`]+)`", stash, text or ""))
+    s = soft_breaks(re.sub(r"`([^`]+)`", stash, text or ""))
     s = re.sub(r"\*\*(.+?)\*\*", r"<b>\1</b>", s)
     return re.sub(r"\x00(\d+)\x00", lambda m: codes[int(m.group(1))], s)
 
@@ -127,6 +137,40 @@ def visual(v: dict) -> str:
     raise ValueError(f"unknown visual type {t!r}")
 
 
+# Model ids in a page's code -> (provider logo, label). Ids not listed (e.g. claude-haiku-0, a deliberately
+# wrong name on the fallback page, or "test") get no chip: only real models the code can call are shown.
+MODELS = {
+    "claude-haiku-5-5": ("claude.svg", "Claude", "Haiku 5.5"),
+    "HAIKU": ("claude.svg", "Claude", "Haiku 5.5"),        # the course's model constants
+    "claude-sonnet-5-5": ("claude.svg", "Claude", "Sonnet 5.5"),
+    "SONNET": ("claude.svg", "Claude", "Sonnet 5.5"),
+    "claude-opus-5-5": ("claude.svg", "Claude", "Opus 5.5"),
+    "gpt-5": ("openai.svg", "OpenAI", "GPT-5"),
+    "text-embedding-3-small": ("openai.svg", "OpenAI", "text-embedding-3-small"),
+    "llama3.2": ("ollama.png", "Ollama", "Llama 3.2"),
+}
+# Pages whose slide runs (or adds tools to) a course agent built on another page, so no model name is on
+# the slide: those agents run on the course's default model, Claude Haiku 5.5.
+COURSE_AGENT_PAGES = {32, 41, 44, 48, 98, 100, 107, 112, 113, 123, 125, 139, 141, 142, 145, 147, 148, 149, 153,
+                      156, 157, 159, 160, 172, 179, 183, 185, 194, 198, 211, 213, 215, 216, 229, 232, 233, 244, 250}
+
+
+def logos(code: str, n: int) -> str:
+    """The upper-right logo row: Pydantic AI, then one chip per AI provider the page's code calls."""
+    found = {}
+    ids = re.findall(r"[\w.-]+", code) + (["claude-haiku-5-5"] if n in COURSE_AGENT_PAGES else [])
+    for model_id in ids:
+        if model_id in MODELS:
+            logo, brand, name = MODELS[model_id]
+            names = found.setdefault((logo, brand), [])
+            if name not in names:
+                names.append(name)
+    chips = "".join(f'<span class="model"><img src="../logos/{logo}" alt="">{brand} {" · ".join(names)}</span>'
+                    for (logo, brand), names in found.items())
+    sep = '<span class="sep"></span>' if chips else ""
+    return f'<div class="logos"><img class="pai" src="../logos/pydantic-ai.svg" alt="Pydantic AI">{sep}{chips}</div>'
+
+
 def page(p: dict, module: dict, c: dict) -> str:
     n = p["n"]
     badges = [f'<span class="badge kind">{KIND.get(c.get("kind"), "Concept")}</span>',
@@ -181,8 +225,17 @@ addEventListener('load', () => {{
   fit.style.width = (W / s) + 'px';
   while (fit.offsetHeight * s > avail && s > 0.55) {{ s -= 0.01; fit.style.width = (W / s) + 'px'; }}
   fit.style.transform = `scale(${{s}})`;
+  // a code or output block still wider than its box: shrink its font a little (to 78% at most) so no line is cut off
+  for (const pre of document.querySelectorAll('pre')) {{
+    const base = parseFloat(getComputedStyle(pre).fontSize);
+    for (let f = base; pre.scrollWidth > pre.clientWidth + 1 && f > base * 0.78; f -= 0.25) pre.style.fontSize = f + 'px';
+  }}
   document.body.dataset.s = s.toFixed(3);
   document.body.dataset.over = fit.offsetHeight * s > avail + 2 ? '1' : '0';
+  // content wider than its box (a long code line, a crowded row of cards) is cut off or overlaps
+  const wide = [...document.querySelectorAll('.col, pre, .blk > div')].filter(e => e.scrollWidth > e.clientWidth + 2)
+    .map(e => (e.className || e.tagName).split(' ')[0] + '+' + (e.scrollWidth - e.clientWidth) + 'px');
+  document.body.dataset.wide = wide.length ? wide.join(',') : '0';
 }});
 </script>
 </head><body><div class="page">
@@ -193,8 +246,9 @@ addEventListener('load', () => {{
     <div class="hook">{inline(c["hook"])}</div>
     <div class="badges">{"".join(badges)}</div>
   </div>
+  <div class="side">{logos(c.get("code", ""), n)}
   <div class="ask"><div class="k"><span class="who">💬</span>Prompt #{n} · send this to Claude</div>
-    <p>{html.escape(prompt_text)}</p></div>
+    <p>{html.escape(prompt_text)}</p></div></div>
 </header>
 <div class="main"><div class="fit">{cols}</div></div>
 <div class="foot"><span class="try"><b>Try it:</b> {inline(c["tryit"])}</span><span class="brand">Pydantic AI · The 250-Prompt Method</span></div>

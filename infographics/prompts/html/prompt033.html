@@ -16,8 +16,17 @@ addEventListener('load', () => {
   fit.style.width = (W / s) + 'px';
   while (fit.offsetHeight * s > avail && s > 0.55) { s -= 0.01; fit.style.width = (W / s) + 'px'; }
   fit.style.transform = `scale(${s})`;
+  // a code or output block still wider than its box: shrink its font a little (to 78% at most) so no line is cut off
+  for (const pre of document.querySelectorAll('pre')) {
+    const base = parseFloat(getComputedStyle(pre).fontSize);
+    for (let f = base; pre.scrollWidth > pre.clientWidth + 1 && f > base * 0.78; f -= 0.25) pre.style.fontSize = f + 'px';
+  }
   document.body.dataset.s = s.toFixed(3);
   document.body.dataset.over = fit.offsetHeight * s > avail + 2 ? '1' : '0';
+  // content wider than its box (a long code line, a crowded row of cards) is cut off or overlaps
+  const wide = [...document.querySelectorAll('.col, pre, .blk > div')].filter(e => e.scrollWidth > e.clientWidth + 2)
+    .map(e => (e.className || e.tagName).split(' ')[0] + '+' + (e.scrollWidth - e.clientWidth) + 'px');
+  document.body.dataset.wide = wide.length ? wide.join(',') : '0';
 });
 </script>
 </head><body><div class="page">
@@ -25,13 +34,14 @@ addEventListener('load', () => {
   <div>
     <div class="kicker">Learn Pydantic AI in 250 Prompts · Module 2 · <b>Prompt 33</b></div>
     <h1>TestModel: agents with no key, no cost</h1>
-    <div class="hook"><b>TestModel</b> is a fake model built into Pydantic AI. It answers instantly, calls your tools and fills your <code class="i">output_type</code> with <b>valid dummy data</b>, all offline.</div>
+    <div class="hook"><b>Test<wbr>Model</b> is a fake model built into Pydantic AI. It answers instantly, calls your tools and fills your <code class="i">output_type</code> with <b>valid dummy data</b>, all offline.</div>
     <div class="badges"><span class="badge kind">Concept</span><span class="badge">Module 2 · Setup and your first agent</span><span class="badge free">No API key needed</span></div>
   </div>
+  <div class="side"><div class="logos"><img class="pai" src="../logos/pydantic-ai.svg" alt="Pydantic AI"></div>
   <div class="ask"><div class="k"><span class="who">💬</span>Prompt #33 · send this to Claude</div>
-    <p>Show me TestModel so I can run agents with no API key and no cost.</p></div>
+    <p>Show me TestModel so I can run agents with no API key and no cost.</p></div></div>
 </header>
-<div class="main"><div class="fit"><div class="cols two"><div class="col"><div class="blk"><div class="label"><div class="num">1</div><h2>Two ways to use it</h2></div><div class="compare neutral"><div class="col left"><h3>Build the agent on it</h3><ul><li><code class="i">Agent(TestModel())</code> or <code class="i">Agent(&quot;test&quot;)</code></li><li>No API key at all</li><li>Great for learning the API</li><li>Text output: <code class="i">success (no tool calls)</code></li></ul></div><div class="col right"><h3>Swap it in for tests</h3><ul><li><code class="i">with agent.override(model=TestModel()):</code></li><li>Your real agent, a fake model</li><li>Perfect for unit tests</li><li>Creating the agent still needs a key (a dummy works)</li></ul></div></div></div><div class="takeaways"><h3>Key takeaways</h3><div class="tk">The data is fake but always schema-valid.</div><div class="tk">TestModel calls every tool once by default.</div><div class="tk">Zero cost: run it as often as you like.</div><div class="tk">Use a real model to judge answer <b>quality</b>.</div></div></div><div class="col"><div class="blk"><div class="label"><div class="num">2</div><h2>offline.py</h2></div><div class="col" style="gap:12px"><pre class="code"><span class="kw">from</span> pydantic <span class="kw">import</span> <span class="ty">BaseModel</span>
+<div class="main"><div class="fit"><div class="cols two"><div class="col"><div class="blk"><div class="label"><div class="num">1</div><h2>Two ways to use it</h2></div><div class="compare neutral"><div class="col left"><h3>Build the agent on it</h3><ul><li><code class="i">Agent(<wbr>Test<wbr>Model(<wbr>))</code> or <code class="i">Agent(<wbr>&quot;test&quot;)</code></li><li>No API key at all</li><li>Great for learning the API</li><li>Text output: <code class="i">success (no tool calls)</code></li></ul></div><div class="col right"><h3>Swap it in for tests</h3><ul><li><code class="i">with agent.<wbr>override(<wbr>model=<wbr>Test<wbr>Model(<wbr>)):</code></li><li>Your real agent, a fake model</li><li>Perfect for unit tests</li><li>Creating the agent still needs a key (a dummy works)</li></ul></div></div></div><div class="takeaways"><h3>Key takeaways</h3><div class="tk">The data is fake but always schema-valid.</div><div class="tk">TestModel calls every tool once by default.</div><div class="tk">Zero cost: run it as often as you like.</div><div class="tk">Use a real model to judge answer <b>quality</b>.</div></div></div><div class="col"><div class="blk"><div class="label"><div class="num">2</div><h2>offline.py</h2></div><div class="col" style="gap:12px"><pre class="code"><span class="kw">from</span> pydantic <span class="kw">import</span> <span class="ty">BaseModel</span>
 <span class="kw">from</span> pydantic_ai <span class="kw">import</span> <span class="ty">Agent</span>
 <span class="kw">from</span> pydantic_ai.models.test <span class="kw">import</span> <span class="ty">TestModel</span>
 
@@ -43,5 +53,5 @@ agent = <span class="ty">Agent</span>(<span class="ty">TestModel</span>(), outpu
 result = agent.run_sync(<span class="st">&quot;Biggest city in Spain?&quot;</span>)
 print(result.output)</pre><pre class="out"><span class="p">&gt;</span> python offline.py
 name=&#x27;a&#x27; population=0</pre></div></div></div></div></div></div>
-<div class="foot"><span class="try"><b>Try it:</b> add a tool to the agent and check <code class="i">result.all_messages()</code> to see it was called.</span><span class="brand">Pydantic AI · The 250-Prompt Method</span></div>
+<div class="foot"><span class="try"><b>Try it:</b> add a tool to the agent and check <code class="i">result.<wbr>all_<wbr>messages(<wbr>)</code> to see it was called.</span><span class="brand">Pydantic AI · The 250-Prompt Method</span></div>
 </div></body></html>

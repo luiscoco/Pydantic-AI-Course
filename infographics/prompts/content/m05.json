@@ -166,7 +166,7 @@
   },
   "code": "from pydantic_ai.messages import ToolCallPart, ToolReturnPart\n\nresult = agent.run_sync(\"Roll a d20 and flip a coin\")\nfor msg in result.all_messages():\n    for part in msg.parts:\n        if isinstance(part, ToolCallPart):\n            print(\"CALL  \", part.tool_name,\n                  part.args_as_dict())\n        elif isinstance(part, ToolReturnPart):\n            print(\"RETURN\", part.tool_name,\n                  part.content)",
   "codeLabel": "trace_tools.py (agent from #105)",
-  "output": "> python trace_tools.py\nCALL   roll_die {'sides': 20}\nCALL   flip_coin {}\nRETURN roll_die 17\nRETURN flip_coin heads",
+  "output": "> python trace_tools.py\nCALL   roll_die {'sides': 20}\nCALL   flip_coin {}\nRETURN roll_die 9\nRETURN flip_coin tails",
   "takeaways": [
    "`all_messages()` and `new_messages()` are methods.",
    "`ToolCallPart`: `tool_name`, `args`, `tool_call_id`.",
@@ -298,7 +298,7 @@
   },
   "code": "@agent.tool_plain\nasync def weather(city: str) -> dict:\n    \"\"\"Current weather for a city.\"\"\"\n    try:\n        return await fetch_weather(city)     # your API call\n    except CityNotFound:\n        return {\"error\": f\"City {city!r} not found.\"}\n    except httpx.TimeoutException:\n        return {\"error\": \"Service is slow. Try later.\"}",
   "codeLabel": "Expected failures become data",
-  "output": "> python weather.py\nI couldn't find \"Atlantis\". Did you mean\nAthens? I can check that for you.",
+  "output": "> python weather.py\nThe weather tool couldn't find Hogsmeade.\nIt's the village from the Harry Potter\nbooks, so it probably isn't in the tool's\ndatabase. …",
   "takeaways": [
    "Uncaught exceptions end the run with that error.",
    "Expected failures: return a clear error message.",

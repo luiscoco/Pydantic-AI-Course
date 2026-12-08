@@ -16,8 +16,17 @@ addEventListener('load', () => {
   fit.style.width = (W / s) + 'px';
   while (fit.offsetHeight * s > avail && s > 0.55) { s -= 0.01; fit.style.width = (W / s) + 'px'; }
   fit.style.transform = `scale(${s})`;
+  // a code or output block still wider than its box: shrink its font a little (to 78% at most) so no line is cut off
+  for (const pre of document.querySelectorAll('pre')) {
+    const base = parseFloat(getComputedStyle(pre).fontSize);
+    for (let f = base; pre.scrollWidth > pre.clientWidth + 1 && f > base * 0.78; f -= 0.25) pre.style.fontSize = f + 'px';
+  }
   document.body.dataset.s = s.toFixed(3);
   document.body.dataset.over = fit.offsetHeight * s > avail + 2 ? '1' : '0';
+  // content wider than its box (a long code line, a crowded row of cards) is cut off or overlaps
+  const wide = [...document.querySelectorAll('.col, pre, .blk > div')].filter(e => e.scrollWidth > e.clientWidth + 2)
+    .map(e => (e.className || e.tagName).split(' ')[0] + '+' + (e.scrollWidth - e.clientWidth) + 'px');
+  document.body.dataset.wide = wide.length ? wide.join(',') : '0';
 });
 </script>
 </head><body><div class="page">
@@ -28,8 +37,9 @@ addEventListener('load', () => {
     <div class="hook">Use <b>Python 3.11+</b>, one <b>virtual environment</b> per project, and a small, predictable folder layout. <code class="i">uv</code> does it all in seconds.</div>
     <div class="badges"><span class="badge kind">Concept</span><span class="badge">Module 1 · Python and Pydantic foundations</span></div>
   </div>
+  <div class="side"><div class="logos"><img class="pai" src="../logos/pydantic-ai.svg" alt="Pydantic AI"></div>
   <div class="ask"><div class="k"><span class="who">💬</span>Prompt #2 · send this to Claude</div>
-    <p>Help me set up a clean Python project for learning Pydantic AI: Python version, virtual environment with uv or venv, and folder layout.</p></div>
+    <p>Help me set up a clean Python project for learning Pydantic AI: Python version, virtual environment with uv or venv, and folder layout.</p></div></div>
 </header>
 <div class="main"><div class="fit"><div class="cols two"><div class="col"><div class="blk"><div class="label"><div class="num">1</div><h2>Three decisions</h2></div><div class="grid3"><div class="card"><div class="icon">🐍</div><h3>Python 3.11 or newer</h3><p>pydantic-ai 2.x needs <code class="i">&gt;=3.11</code>. Check with <code class="i">python --version</code>.</p></div><div class="card"><div class="icon">📦</div><h3>uv (or venv)</h3><p><code class="i">uv</code> is fast and creates <code class="i">.venv</code> for you. Plain <code class="i">python -m venv .venv</code> works too.</p></div><div class="card"><div class="icon">🗂️</div><h3>Simple layout</h3><p><code class="i">src/</code> or flat scripts, a <code class="i">.env</code> for keys, a <code class="i">.gitignore</code> that hides it.</p></div></div></div><div class="takeaways"><h3>Key takeaways</h3><div class="tk">One project = one virtual environment.</div><div class="tk"><code class="i">uv add</code> installs and records the dependency.</div><div class="tk">Keep API keys in <code class="i">.env</code>, never in code.</div><div class="tk">Small scripts per lesson are easy to rerun.</div></div></div><div class="col"><div class="blk"><div class="label"><div class="num">2</div><h2>In the terminal</h2></div><div class="col" style="gap:12px"><pre class="out"><span class="p">&gt;</span> uv init learn-pydantic-ai
 <span class="p">&gt;</span> cd learn-pydantic-ai
@@ -38,6 +48,6 @@ addEventListener('load', () => {
 <span class="dim"># without uv:</span>
 <span class="p">&gt;</span> python -m venv .venv
 <span class="p">&gt;</span> .venv\Scripts\activate        # Windows  (macOS/Linux: source .venv/bin/activate)
-<span class="p">&gt;</span> pip install pydantic-ai python-dotenv</pre></div></div><div class="callout tip"><div class="ct">Suggested layout</div><code class="i">learn-pydantic-ai/</code> → <code class="i">.venv/</code> · <code class="i">.env</code> · <code class="i">.gitignore</code> · <code class="i">pyproject.toml</code> · <code class="i">module01/</code> · <code class="i">module02/</code> … one small script per prompt.</div></div></div></div></div>
-<div class="foot"><span class="try"><b>Try it:</b> create the project, then print <code class="i">pydantic_ai.__version__</code> to check the install.</span><span class="brand">Pydantic AI · The 250-Prompt Method</span></div>
+<span class="p">&gt;</span> pip install pydantic-ai python-dotenv</pre></div></div><div class="callout tip"><div class="ct">Suggested layout</div><code class="i">learn-pydantic-ai/</code> → <code class="i">.venv/</code> · <code class="i">.env</code> · <code class="i">.gitignore</code> · <code class="i">pyproject.<wbr>toml</code> · <code class="i">module01/</code> · <code class="i">module02/</code> … one small script per prompt.</div></div></div></div></div>
+<div class="foot"><span class="try"><b>Try it:</b> create the project, then print <code class="i">pydantic_<wbr>ai.<wbr>_<wbr>_<wbr>version_<wbr>_</code> to check the install.</span><span class="brand">Pydantic AI · The 250-Prompt Method</span></div>
 </div></body></html>

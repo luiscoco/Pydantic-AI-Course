@@ -16,8 +16,17 @@ addEventListener('load', () => {
   fit.style.width = (W / s) + 'px';
   while (fit.offsetHeight * s > avail && s > 0.55) { s -= 0.01; fit.style.width = (W / s) + 'px'; }
   fit.style.transform = `scale(${s})`;
+  // a code or output block still wider than its box: shrink its font a little (to 78% at most) so no line is cut off
+  for (const pre of document.querySelectorAll('pre')) {
+    const base = parseFloat(getComputedStyle(pre).fontSize);
+    for (let f = base; pre.scrollWidth > pre.clientWidth + 1 && f > base * 0.78; f -= 0.25) pre.style.fontSize = f + 'px';
+  }
   document.body.dataset.s = s.toFixed(3);
   document.body.dataset.over = fit.offsetHeight * s > avail + 2 ? '1' : '0';
+  // content wider than its box (a long code line, a crowded row of cards) is cut off or overlaps
+  const wide = [...document.querySelectorAll('.col, pre, .blk > div')].filter(e => e.scrollWidth > e.clientWidth + 2)
+    .map(e => (e.className || e.tagName).split(' ')[0] + '+' + (e.scrollWidth - e.clientWidth) + 'px');
+  document.body.dataset.wide = wide.length ? wide.join(',') : '0';
 });
 </script>
 </head><body><div class="page">
@@ -25,11 +34,12 @@ addEventListener('load', () => {
   <div>
     <div class="kicker">Learn Pydantic AI in 250 Prompts · Module 1 · <b>Prompt 19</b></div>
     <h1>JSON Schema: the shape an LLM sees</h1>
-    <div class="hook">An LLM can&#x27;t read your Python class. <code class="i">model_json_schema()</code> describes it in <b>JSON Schema</b>, a standard every major model understands. Pydantic AI sends it for you.</div>
+    <div class="hook">An LLM can&#x27;t read your Python class. <code class="i">model_<wbr>json_<wbr>schema(<wbr>)</code> describes it in <b>JSON Schema</b>, a standard every major model understands. Pydantic AI sends it for you.</div>
     <div class="badges"><span class="badge kind">Concept</span><span class="badge">Module 1 · Python and Pydantic foundations</span></div>
   </div>
+  <div class="side"><div class="logos"><img class="pai" src="../logos/pydantic-ai.svg" alt="Pydantic AI"></div>
   <div class="ask"><div class="k"><span class="who">💬</span>Prompt #19 · send this to Claude</div>
-    <p>Show me model_json_schema() and explain why JSON Schema is how an LLM learns the shape of my data.</p></div>
+    <p>Show me model_json_schema() and explain why JSON Schema is how an LLM learns the shape of my data.</p></div></div>
 </header>
 <div class="main"><div class="fit"><div class="cols two"><div class="col"><div class="blk"><div class="label"><div class="num">1</div><h2>From class to validated answer</h2></div><div class="flow"><div class="fbox c-slate"><div class="k">Your class</div><div class="v">class Trip(BaseModel)</div><p>types + descriptions</p></div><div class="sep">→</div><div class="fbox c-blue"><div class="k">Schema</div><div class="v">model_json_schema()</div><p>a JSON description</p></div><div class="sep">→</div><div class="fbox c-purple"><div class="k">LLM</div><div class="v">reads the schema</div><p>writes matching JSON</p></div><div class="sep">→</div><div class="fbox c-teal"><div class="k">Pydantic</div><div class="v">model_validate_json</div><p>checks the JSON</p></div><div class="sep">→</div><div class="fbox c-green"><div class="k">You</div><div class="v">Trip object</div><p>typed and safe</p></div></div></div><div class="takeaways"><h3>Key takeaways</h3><div class="tk">Types become <code class="i">&quot;type&quot;: &quot;string&quot;</code>, <code class="i">&quot;integer&quot;</code>…</div><div class="tk">Descriptions and limits go into the schema.</div><div class="tk">No default → listed in <code class="i">required</code>.</div><div class="tk">Better schema → better LLM answers.</div></div></div><div class="col"><div class="blk"><div class="label"><div class="num">2</div><h2>schema.py</h2></div><div class="col" style="gap:12px"><pre class="code"><span class="kw">from</span> pydantic <span class="kw">import</span> <span class="ty">BaseModel</span>, <span class="ty">Field</span>
 
@@ -44,5 +54,5 @@ print(<span class="st">&quot;required:&quot;</span>, schema[<span class="st">&qu
 city string | City to visit
 days integer | Length in days
 required: [&#x27;city&#x27;, &#x27;days&#x27;]</pre></div></div></div></div></div></div>
-<div class="foot"><span class="try"><b>Try it:</b> print the full schema of your nested Menu model with <code class="i">json.dumps(..., indent=2)</code>.</span><span class="brand">Pydantic AI · The 250-Prompt Method</span></div>
+<div class="foot"><span class="try"><b>Try it:</b> print the full schema of your nested Menu model with <code class="i">json.<wbr>dumps(<wbr>.<wbr>.<wbr>.<wbr>, indent=2)</code>.</span><span class="brand">Pydantic AI · The 250-Prompt Method</span></div>
 </div></body></html>

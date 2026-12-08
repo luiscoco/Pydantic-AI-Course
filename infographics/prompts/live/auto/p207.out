@@ -1,0 +1,4 @@
+ModelRequest ['UserPromptPart']
+ModelResponse ['ToolCallPart']
+ModelRequest ['ToolReturnPart']
+ModelResponse ['TextPart']

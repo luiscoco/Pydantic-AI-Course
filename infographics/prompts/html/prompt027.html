@@ -16,8 +16,17 @@ addEventListener('load', () => {
   fit.style.width = (W / s) + 'px';
   while (fit.offsetHeight * s > avail && s > 0.55) { s -= 0.01; fit.style.width = (W / s) + 'px'; }
   fit.style.transform = `scale(${s})`;
+  // a code or output block still wider than its box: shrink its font a little (to 78% at most) so no line is cut off
+  for (const pre of document.querySelectorAll('pre')) {
+    const base = parseFloat(getComputedStyle(pre).fontSize);
+    for (let f = base; pre.scrollWidth > pre.clientWidth + 1 && f > base * 0.78; f -= 0.25) pre.style.fontSize = f + 'px';
+  }
   document.body.dataset.s = s.toFixed(3);
   document.body.dataset.over = fit.offsetHeight * s > avail + 2 ? '1' : '0';
+  // content wider than its box (a long code line, a crowded row of cards) is cut off or overlaps
+  const wide = [...document.querySelectorAll('.col, pre, .blk > div')].filter(e => e.scrollWidth > e.clientWidth + 2)
+    .map(e => (e.className || e.tagName).split(' ')[0] + '+' + (e.scrollWidth - e.clientWidth) + 'px');
+  document.body.dataset.wide = wide.length ? wide.join(',') : '0';
 });
 </script>
 </head><body><div class="page">
@@ -28,10 +37,11 @@ addEventListener('load', () => {
     <div class="hook">Get a key from the provider&#x27;s console, store it as an <b>environment variable</b> with the expected name, and Pydantic AI finds it when you create the agent.</div>
     <div class="badges"><span class="badge kind">Concept</span><span class="badge">Module 2 · Setup and your first agent</span></div>
   </div>
+  <div class="side"><div class="logos"><img class="pai" src="../logos/pydantic-ai.svg" alt="Pydantic AI"><span class="sep"></span><span class="model"><img src="../logos/claude.svg" alt="">Claude Haiku 5.5</span></div>
   <div class="ask"><div class="k"><span class="who">💬</span>Prompt #27 · send this to Claude</div>
-    <p>Show me how to get and set API keys for OpenAI, Anthropic and Google, and how Pydantic AI finds them.</p></div>
+    <p>Show me how to get and set API keys for OpenAI, Anthropic and Google, and how Pydantic AI finds them.</p></div></div>
 </header>
-<div class="main"><div class="fit"><div class="cols two"><div class="col"><div class="blk"><div class="label"><div class="num">1</div><h2>Where each key goes</h2></div><table class="t"><tr><th>Provider</th><th>Get the key at</th><th>Environment variable</th><th>Model prefix</th></tr><tr><td>Anthropic</td><td>console.anthropic.com</td><td><code class="i">ANTHROPIC_API_KEY</code></td><td><code class="i">anthropic:</code></td></tr><tr><td>OpenAI</td><td>platform.openai.com</td><td><code class="i">OPENAI_API_KEY</code></td><td><code class="i">openai:</code></td></tr><tr><td>Google</td><td>aistudio.google.com</td><td><code class="i">GOOGLE_API_KEY</code> (or <code class="i">GEMINI_API_KEY</code>)</td><td><code class="i">google:</code></td></tr></table></div><div class="takeaways"><h3>Key takeaways</h3><div class="tk">Each provider looks for its own variable name.</div><div class="tk">Set keys in <code class="i">.env</code> + <code class="i">load_dotenv()</code>.</div><div class="tk">Pass <code class="i">api_key=</code> to a Provider for full control.</div><div class="tk">Older code uses <code class="i">google-gla:</code>; 2.78 uses <code class="i">google:</code>.</div></div></div><div class="col"><div class="blk"><div class="label"><div class="num">2</div><h2>Two ways to give the key</h2></div><div class="col" style="gap:12px"><pre class="code"><span class="kw">import</span> os
+<div class="main"><div class="fit"><div class="cols two"><div class="col"><div class="blk"><div class="label"><div class="num">1</div><h2>Where each key goes</h2></div><table class="t"><tr><th>Provider</th><th>Get the key at</th><th>Environment variable</th><th>Model prefix</th></tr><tr><td>Anthropic</td><td>console.<wbr>anthropic.<wbr>com</td><td><code class="i">ANTHROPIC_<wbr>API_<wbr>KEY</code></td><td><code class="i">anthropic:</code></td></tr><tr><td>OpenAI</td><td>platform.<wbr>openai.<wbr>com</td><td><code class="i">OPENAI_<wbr>API_<wbr>KEY</code></td><td><code class="i">openai:</code></td></tr><tr><td>Google</td><td>aistudio.<wbr>google.<wbr>com</td><td><code class="i">GOOGLE_<wbr>API_<wbr>KEY</code> (or <code class="i">GEMINI_<wbr>API_<wbr>KEY</code>)</td><td><code class="i">google:</code></td></tr></table></div><div class="takeaways"><h3>Key takeaways</h3><div class="tk">Each provider looks for its own variable name.</div><div class="tk">Set keys in <code class="i">.env</code> + <code class="i">load_<wbr>dotenv(<wbr>)</code>.</div><div class="tk">Pass <code class="i">api_key=</code> to a Provider for full control.</div><div class="tk">Older code uses <code class="i">google-gla:</code>; 2.78 uses <code class="i">google:</code>.</div></div></div><div class="col"><div class="blk"><div class="label"><div class="num">2</div><h2>Two ways to give the key</h2></div><div class="col" style="gap:12px"><pre class="code"><span class="kw">import</span> os
 <span class="kw">from</span> pydantic_ai <span class="kw">import</span> <span class="ty">Agent</span>
 <span class="kw">from</span> pydantic_ai.models.anthropic <span class="kw">import</span> <span class="ty">AnthropicModel</span>
 <span class="kw">from</span> pydantic_ai.providers.anthropic <span class="kw">import</span> <span class="ty">AnthropicProvider</span>
@@ -44,6 +54,6 @@ model = <span class="ty">AnthropicModel</span>(
     <span class="st">&quot;claude-haiku-5-5&quot;</span>,
     provider=<span class="ty">AnthropicProvider</span>(api_key=os.environ[<span class="st">&quot;MY_CLAUDE_KEY&quot;</span>]),
 )
-agent = <span class="ty">Agent</span>(model)</pre></div></div><div class="callout warn"><div class="ct">Checked at creation</div>If the variable is missing, <code class="i">Agent(&quot;anthropic:…&quot;)</code> raises <code class="i">UserError</code> right away, before any request is sent.</div></div></div></div></div>
+agent = <span class="ty">Agent</span>(model)</pre></div></div><div class="callout warn"><div class="ct">Checked at creation</div>If the variable is missing, <code class="i">Agent(<wbr>&quot;anthropic:…&quot;)</code> raises <code class="i">UserError</code> right away, before any request is sent.</div></div></div></div></div>
 <div class="foot"><span class="try"><b>Try it:</b> unset your key, create an agent, and read the <code class="i">UserError</code> message carefully.</span><span class="brand">Pydantic AI · The 250-Prompt Method</span></div>
 </div></body></html>

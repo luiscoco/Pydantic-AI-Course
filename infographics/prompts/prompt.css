@@ -21,6 +21,15 @@ html, body { width: 1600px; height: 900px; overflow: hidden; }
 .ask .k .who { width: 30px; height: 30px; border-radius: 50%; background: var(--purple); display: grid; place-items: center; font-size: 15px; }
 .ask p { font-size: 19px; line-height: 1.4; color: #fff; margin-top: 8px; }
 
+/* upper-right logo row: Pydantic AI, then the AI model(s) the page's code calls */
+.side { display: flex; flex-direction: column; gap: 14px; position: relative; z-index: 2; }
+.logos { display: flex; align-items: center; justify-content: flex-end; gap: 14px; flex-wrap: wrap; }
+.logos .pai { height: 26px; }
+.logos .sep { width: 1.5px; height: 26px; background: rgba(255,255,255,0.3); }
+.logos .model { display: inline-flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 700; color: #fff;
+  background: rgba(255,255,255,0.10); border: 1.5px solid rgba(255,255,255,0.22); border-radius: 999px; padding: 4px 14px 4px 5px; }
+.logos .model img { width: 26px; height: 26px; border-radius: 7px; background: #fff; padding: 3px; }
+
 /* ---------- body */
 .main { flex: 1; min-height: 0; padding: 22px 56px 0; overflow: hidden; }
 .fit { width: 1488px; transform-origin: top left; }
@@ -65,3 +74,7 @@ pre.out .p { color: #7EE787; }
 .foot .try { background: #EDF7EE; border-left: 6px solid var(--green); border-radius: 10px; padding: 9px 16px; color: var(--ink); flex: 1; font-size: 16.5px; }
 .foot .try b { color: var(--green); }
 .foot .brand { white-space: nowrap; font-size: 14px; color: var(--muted); }
+
+/* nothing may widen its column: long inline code wraps inside cards and boxes instead of pushing them apart */
+.grid2 > *, .grid3 > *, .grid4 > *, .steps > *, .compare > *, .flow .fbox { min-width: 0; }
+.card, .card code.i, .steps code.i, .compare code.i, .flow code.i, .fbox code.i { overflow-wrap: anywhere; }

@@ -154,7 +154,7 @@
    ]
   },
   "code": "from pydantic_ai import UsageLimits\nfrom pydantic_ai.usage import RunUsage\n\ndeps = AppDeps(db=db, user_id=7)\nusage = RunUsage()                     # one counter\nlimits = UsageLimits(request_limit=10)\n\nplan = planner.run_sync(question, deps=deps,\n                        usage=usage, usage_limits=limits)\nanswer = writer.run_sync(plan.output, deps=deps,\n                         usage=usage, usage_limits=limits)\nprint(usage)",
-  "output": "> python pipeline.py\nRunUsage(input_tokens=1840,\n  output_tokens=512, requests=3,\n  tool_calls=1)",
+  "output": "> python pipeline.py\nRunUsage(input_tokens=957,\n  output_tokens=375, requests=3,\n  tool_calls=1, …)",
   "takeaways": [
    "Same `deps_type` on all agents keeps tools simple.",
    "One `RunUsage` object = one total for the request.",
@@ -881,7 +881,7 @@
     }
    ]
   },
-  "code": "class Report(BaseModel):\n    title: str\n    summary: str\n    sections: list[Section]\n    sources: list[str]\n\nplanner = Agent(HAIKU, output_type=list[str])\nsearcher = Agent(SONNET, tools=[duckduckgo_search_tool()])\nwriter = Agent(SONNET, output_type=Report)\n\nasync def research(topic: str) -> Report:\n    usage = RunUsage()\n    questions = (await planner.run(topic, usage=usage)).output\n    notes = [(await searcher.run(q, usage=usage)).output for q in questions]\n    return (await writer.run(\"\\n\\n\".join(notes), usage=usage)).output",
+  "code": "class Report(BaseModel):\n    title: str\n    summary: str\n    sections: list[Section]\n    sources: list[str]\n\nplanner = Agent(HAIKU, output_type=list[str])\nsearcher = Agent(SONNET, tools=[duckduckgo_search_tool()])\nwriter = Agent(SONNET, output_type=Report)\n\nasync def research(topic: str) -> Report:\n    usage = RunUsage()\n    questions = (await planner.run(topic, usage=usage)).output\n    notes = [(await searcher.run(q, usage=usage)).output\n             for q in questions]\n    report = await writer.run(\"\\n\\n\".join(notes), usage=usage)\n    return report.output",
   "takeaways": [
    "Each agent has one clear job and output type.",
    "Shared `RunUsage` shows the total cost.",

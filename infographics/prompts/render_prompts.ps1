@@ -1,5 +1,6 @@
 # Renders infographics\prompts\html\promptNNN.html to 16:9 PNGs (2400 x 1350) in "new folder" with headless Edge.
-# Prints each page's fit scale: 1.00 = natural size; low values mean a crowded page; "OVER" means it still overflows.
+# Prints each page's fit scale: 1.00 = natural size; low values mean a crowded page; "OVER" means it still overflows;
+# "WIDE" means something is wider than its box (a cut-off code line, overlapping cards).
 # Usage:  pwsh -File infographics\prompts\render_prompts.ps1              # all pages
 #         pwsh -File infographics\prompts\render_prompts.ps1 -First 1 -Last 25
 param([int]$First = 1, [int]$Last = 250, [int]$Threads = 6)
@@ -23,6 +24,7 @@ $pages | ForEach-Object -ThrottleLimit $Threads -Parallel {
     $dom = & $using:edge @common '--dump-dom' $url 2>$null | Out-String
     $scale = if ($dom -match 'data-s="([\d.]+)"') { $Matches[1] } else { '?' }
     $over = if ($dom -match 'data-over="1"') { 'OVER' } else { '' }
+    if ($dom -match 'data-wide="([^"0][^"]*)"') { $over += ' WIDE ' + $Matches[1] }
     & $using:edge @common '--force-device-scale-factor=1.5' "--screenshot=$png" $url 2>$null | Out-Null
     "{0}  {1}  {2}" -f $html.BaseName, $scale, $over
 }

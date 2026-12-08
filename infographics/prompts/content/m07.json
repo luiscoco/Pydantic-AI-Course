@@ -131,7 +131,7 @@
   },
   "code": "result = agent.run_sync(\"Weather in Rome?\")\n\nfor msg in result.all_messages():\n    print(type(msg).__name__)\n    for part in msg.parts:\n        print(\"   \", type(part).__name__)",
   "codeLabel": "parts.py  (agent has a weather tool)",
-  "output": "> python parts.py\nModelRequest\n    UserPromptPart\nModelResponse\n    ToolCallPart\nModelRequest\n    ToolReturnPart\nModelResponse\n    TextPart",
+  "output": "> python parts.py\nModelRequest\n    UserPromptPart\nModelResponse\n    ToolCallPart\nModelRequest\n    ToolReturnPart\nModelResponse\n    ThinkingPart\n    TextPart",
   "takeaways": [
    "Request = to the model; Response = from it.",
    "A tool call takes a Response + a Request.",
@@ -368,7 +368,7 @@
   },
   "code": "history = []\nfor q in [\"Hi\", \"Tell me a story\", \"Make it longer\", \"Again\"]:\n    r = agent.run_sync(q, message_history=history)\n    history = r.all_messages()\n    print(len(history), \"msgs ->\", r.usage.input_tokens, \"in\")",
   "codeLabel": "grow.py",
-  "output": "> python grow.py\n2 msgs -> 12 in\n4 msgs -> 61 in\n6 msgs -> 598 in\n8 msgs -> 1187 in",
+  "output": "> python grow.py\n2 msgs -> 11 in\n4 msgs -> 33 in\n6 msgs -> 572 in\n8 msgs -> 2457 in",
   "takeaways": [
    "Input tokens = whole history, every turn.",
    "Cost and latency grow with the chat.",
@@ -971,7 +971,7 @@
   },
   "code": "from pydantic_ai import Agent\n\nagent = Agent(\"anthropic:claude-haiku-5-5\")\nLIMIT = 20_000                 # warn above this context size\nconv = None\nwhile (q := input(\"you> \")) != \"quit\":\n    r = agent.run_sync(q, conversation=conv)\n    conv = r.conversation\n    ctx = r.response.usage.input_tokens   # this request\n    total = r.usage.total_tokens          # whole chat\n    print(r.output, f\"\\n[context {ctx} | total {total}]\")\n    if ctx > LIMIT:\n        print(\"Warning: long chat - trim or summarise.\")",
   "codeLabel": "token_meter.py",
-  "output": "you> Summarise War and Peace in detail.\nWar and Peace follows five families…\n[context 20412 | total 24987]\nWarning: long chat - trim or summarise.",
+  "output": "you> Summarise War and Peace in detail.\n# War and Peace: A Detailed Summary …\n[context 21 | total 5527]\nyou> Now in one sentence.\n*War and Peace* follows aristocratic\nRussian families through the Napoleonic\nwars, …\n[context 5539 | total 11152]",
   "takeaways": [
    "Context size = last request's input tokens.",
    "`conversation=` makes `r.usage` cumulative.",

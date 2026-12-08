@@ -16,8 +16,17 @@ addEventListener('load', () => {
   fit.style.width = (W / s) + 'px';
   while (fit.offsetHeight * s > avail && s > 0.55) { s -= 0.01; fit.style.width = (W / s) + 'px'; }
   fit.style.transform = `scale(${s})`;
+  // a code or output block still wider than its box: shrink its font a little (to 78% at most) so no line is cut off
+  for (const pre of document.querySelectorAll('pre')) {
+    const base = parseFloat(getComputedStyle(pre).fontSize);
+    for (let f = base; pre.scrollWidth > pre.clientWidth + 1 && f > base * 0.78; f -= 0.25) pre.style.fontSize = f + 'px';
+  }
   document.body.dataset.s = s.toFixed(3);
   document.body.dataset.over = fit.offsetHeight * s > avail + 2 ? '1' : '0';
+  // content wider than its box (a long code line, a crowded row of cards) is cut off or overlaps
+  const wide = [...document.querySelectorAll('.col, pre, .blk > div')].filter(e => e.scrollWidth > e.clientWidth + 2)
+    .map(e => (e.className || e.tagName).split(' ')[0] + '+' + (e.scrollWidth - e.clientWidth) + 'px');
+  document.body.dataset.wide = wide.length ? wide.join(',') : '0';
 });
 </script>
 </head><body><div class="page">
@@ -28,8 +37,9 @@ addEventListener('load', () => {
     <div class="hook">Pick the model from the command line: <code class="i">--model fast</code>, <code class="i">--model smart</code> or <code class="i">--model test</code>. Same prompt, any model, no code changes.</div>
     <div class="badges"><span class="badge kind">Exercise</span><span class="badge">Module 2 · Setup and your first agent</span></div>
   </div>
+  <div class="side"><div class="logos"><img class="pai" src="../logos/pydantic-ai.svg" alt="Pydantic AI"><span class="sep"></span><span class="model"><img src="../logos/claude.svg" alt="">Claude Haiku 5.5 · Sonnet 5.5</span></div>
   <div class="ask"><div class="k"><span class="who">💬</span>Prompt #40 · send this to Claude</div>
-    <p>Exercise: build a &quot;model switcher&quot; script that runs a prompt on a model chosen by a command-line flag.</p></div>
+    <p>Exercise: build a &quot;model switcher&quot; script that runs a prompt on a model chosen by a command-line flag.</p></div></div>
 </header>
 <div class="main"><div class="fit"><div class="cols two"><div class="col"><div class="blk"><div class="label"><div class="num">1</div><h2>Your plan</h2></div><div class="steps n4"><div class="step"><div class="sn">1</div><h3>Map names</h3><p>A dict of nicknames → model strings.</p></div><div class="step"><div class="sn">2</div><h3>Parse args</h3><p><code class="i">argparse</code>: a prompt plus <code class="i">--model</code> with <code class="i">choices=</code>.</p></div><div class="step"><div class="sn">3</div><h3>Run</h3><p>Build the agent from the chosen string.</p></div><div class="step"><div class="sn">4</div><h3>Show it</h3><p>Print the model name with the answer.</p></div></div></div><div class="takeaways"><h3>Key takeaways</h3><div class="tk"><code class="i">choices=</code> rejects unknown names for you.</div><div class="tk">Defaulting to <code class="i">test</code> keeps runs free.</div><div class="tk">Nicknames hide long model strings.</div><div class="tk">The agent code doesn&#x27;t care which model.</div></div></div><div class="col"><div class="blk"><div class="label"><div class="num">2</div><h2>switch.py</h2></div><div class="col" style="gap:12px"><pre class="code"><span class="kw">import</span> argparse
 <span class="kw">from</span> pydantic_ai <span class="kw">import</span> <span class="ty">Agent</span>
@@ -48,6 +58,6 @@ result = <span class="ty">Agent</span>(MODELS[args.model]).run_sync(args.prompt)
 print(<span class="st">f&quot;[{args.model}] {result.output}&quot;</span>)</pre><pre class="out"><span class="p">&gt;</span> python switch.py &quot;Hi&quot; --model test
 [test] success (no tool calls)
 <span class="p">&gt;</span> python switch.py &quot;Hi&quot; --model fast
-[fast] Hello! How can I help you today?</pre></div></div></div></div></div></div>
-<div class="foot"><span class="try"><b>Try it:</b> add an <code class="i">--effort</code> flag and pass it as <code class="i">model_settings={&quot;thinking&quot;: ...}</code>.</span><span class="brand">Pydantic AI · The 250-Prompt Method</span></div>
+[fast] Hi there! How can I help you today?</pre></div></div></div></div></div></div>
+<div class="foot"><span class="try"><b>Try it:</b> add an <code class="i">--effort</code> flag and pass it as <code class="i">model_<wbr>settings=<wbr>{&quot;thinking&quot;: ...}</code>.</span><span class="brand">Pydantic AI · The 250-Prompt Method</span></div>
 </div></body></html>

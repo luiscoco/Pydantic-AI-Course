@@ -16,8 +16,17 @@ addEventListener('load', () => {
   fit.style.width = (W / s) + 'px';
   while (fit.offsetHeight * s > avail && s > 0.55) { s -= 0.01; fit.style.width = (W / s) + 'px'; }
   fit.style.transform = `scale(${s})`;
+  // a code or output block still wider than its box: shrink its font a little (to 78% at most) so no line is cut off
+  for (const pre of document.querySelectorAll('pre')) {
+    const base = parseFloat(getComputedStyle(pre).fontSize);
+    for (let f = base; pre.scrollWidth > pre.clientWidth + 1 && f > base * 0.78; f -= 0.25) pre.style.fontSize = f + 'px';
+  }
   document.body.dataset.s = s.toFixed(3);
   document.body.dataset.over = fit.offsetHeight * s > avail + 2 ? '1' : '0';
+  // content wider than its box (a long code line, a crowded row of cards) is cut off or overlaps
+  const wide = [...document.querySelectorAll('.col, pre, .blk > div')].filter(e => e.scrollWidth > e.clientWidth + 2)
+    .map(e => (e.className || e.tagName).split(' ')[0] + '+' + (e.scrollWidth - e.clientWidth) + 'px');
+  document.body.dataset.wide = wide.length ? wide.join(',') : '0';
 });
 </script>
 </head><body><div class="page">
@@ -28,8 +37,9 @@ addEventListener('load', () => {
     <div class="hook">Before you ship any change (code, prompt or model), run the layers <b>cheapest first</b>. Stop as soon as one fails.</div>
     <div class="badges"><span class="badge kind">Concept</span><span class="badge">Module 9 · Testing, evals and observability</span></div>
   </div>
+  <div class="side"><div class="logos"><img class="pai" src="../logos/pydantic-ai.svg" alt="Pydantic AI"></div>
   <div class="ask"><div class="k"><span class="who">💬</span>Prompt #223 · send this to Claude</div>
-    <p>Explain a sensible testing routine before every change: unit tests, then evals, then a quick manual check.</p></div>
+    <p>Explain a sensible testing routine before every change: unit tests, then evals, then a quick manual check.</p></div></div>
 </header>
 <div class="main"><div class="fit"><div class="cols one"><div class="col"><div class="blk"><div class="label"><div class="num">1</div><h2>Fast and free first, slow and paid last</h2></div><div class="flow"><div class="fbox c-slate"><div class="k">1 · Unit tests</div><div class="v">pytest</div><p>seconds, free, every save</p></div><div class="sep">→</div><div class="fbox c-blue"><div class="k">2 · Evals</div><div class="v">evaluate_sync</div><p>minutes, costs tokens</p></div><div class="sep">→</div><div class="fbox c-purple"><div class="k">3 · Manual check</div><div class="v">2–3 real chats</div><p>does it *feel* right?</p></div><div class="sep">→</div><div class="fbox c-teal"><div class="k">4 · Ship</div><div class="v">deploy + watch</div><p>traces in Logfire</p></div></div></div><div class="callout tip"><div class="ct">Which layer for which change?</div>Code change → unit tests always. Prompt or model change → <b>evals are a must</b>. Big change → also read a few traces after shipping.</div><div class="takeaways"><h3>Key takeaways</h3><div class="tk">Order: unit tests → evals → manual check.</div><div class="tk">A prompt change needs evals, not just tests.</div><div class="tk">Compare the eval score with the last version.</div><div class="tk">Monitoring catches what all three missed.</div></div></div></div></div></div>
 <div class="foot"><span class="try"><b>Try it:</b> write this routine as a checklist in your project&#x27;s README.</span><span class="brand">Pydantic AI · The 250-Prompt Method</span></div>

@@ -16,8 +16,17 @@ addEventListener('load', () => {
   fit.style.width = (W / s) + 'px';
   while (fit.offsetHeight * s > avail && s > 0.55) { s -= 0.01; fit.style.width = (W / s) + 'px'; }
   fit.style.transform = `scale(${s})`;
+  // a code or output block still wider than its box: shrink its font a little (to 78% at most) so no line is cut off
+  for (const pre of document.querySelectorAll('pre')) {
+    const base = parseFloat(getComputedStyle(pre).fontSize);
+    for (let f = base; pre.scrollWidth > pre.clientWidth + 1 && f > base * 0.78; f -= 0.25) pre.style.fontSize = f + 'px';
+  }
   document.body.dataset.s = s.toFixed(3);
   document.body.dataset.over = fit.offsetHeight * s > avail + 2 ? '1' : '0';
+  // content wider than its box (a long code line, a crowded row of cards) is cut off or overlaps
+  const wide = [...document.querySelectorAll('.col, pre, .blk > div')].filter(e => e.scrollWidth > e.clientWidth + 2)
+    .map(e => (e.className || e.tagName).split(' ')[0] + '+' + (e.scrollWidth - e.clientWidth) + 'px');
+  document.body.dataset.wide = wide.length ? wide.join(',') : '0';
 });
 </script>
 </head><body><div class="page">
@@ -28,8 +37,9 @@ addEventListener('load', () => {
     <div class="hook">Share the <b>expensive services</b> (DB, HTTP, settings) in one object, and give each agent a <b>small deps class</b> with only what it needs plus per-request data.</div>
     <div class="badges"><span class="badge kind">Concept</span><span class="badge">Module 6 · Dependencies and RunContext</span></div>
   </div>
+  <div class="side"><div class="logos"><img class="pai" src="../logos/pydantic-ai.svg" alt="Pydantic AI"><span class="sep"></span><span class="model"><img src="../logos/claude.svg" alt="">Claude Haiku 5.5</span></div>
   <div class="ask"><div class="k"><span class="who">💬</span>Prompt #148 · send this to Claude</div>
-    <p>Explain how to structure deps in a bigger app: one deps class per agent or a shared one?</p></div>
+    <p>Explain how to structure deps in a bigger app: one deps class per agent or a shared one?</p></div></div>
 </header>
 <div class="main"><div class="fit"><div class="cols two"><div class="col"><div class="blk"><div class="label"><div class="num">1</div><h2>Two options</h2></div><div class="compare neutral"><div class="col left"><h3>One shared deps class</h3><ul><li>Simple for small apps</li><li>Every agent sees everything</li><li>Grows into a &quot;god object&quot;</li></ul></div><div class="col right"><h3>Per-agent deps + shared services</h3><ul><li>Each agent gets what it needs</li><li>Services created once, reused</li><li>Easier to test and to secure</li></ul></div></div></div><div class="takeaways"><h3>Key takeaways</h3><div class="tk">Start simple: one deps class is fine at first.</div><div class="tk">Split when agents need different data.</div><div class="tk">Share heavy resources via a <code class="i">Services</code> object.</div><div class="tk">Per-request fields (user, month) stay separate.</div></div></div><div class="col"><div class="blk"><div class="label"><div class="num">2</div><h2>Composition: small deps wrap shared services</h2></div><div class="col" style="gap:12px"><pre class="code"><span class="fn">@dataclass</span>
 <span class="kw">class</span> <span class="ty">Services</span>:                   <span class="cm"># created once at startup</span>

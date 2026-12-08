@@ -16,8 +16,17 @@ addEventListener('load', () => {
   fit.style.width = (W / s) + 'px';
   while (fit.offsetHeight * s > avail && s > 0.55) { s -= 0.01; fit.style.width = (W / s) + 'px'; }
   fit.style.transform = `scale(${s})`;
+  // a code or output block still wider than its box: shrink its font a little (to 78% at most) so no line is cut off
+  for (const pre of document.querySelectorAll('pre')) {
+    const base = parseFloat(getComputedStyle(pre).fontSize);
+    for (let f = base; pre.scrollWidth > pre.clientWidth + 1 && f > base * 0.78; f -= 0.25) pre.style.fontSize = f + 'px';
+  }
   document.body.dataset.s = s.toFixed(3);
   document.body.dataset.over = fit.offsetHeight * s > avail + 2 ? '1' : '0';
+  // content wider than its box (a long code line, a crowded row of cards) is cut off or overlaps
+  const wide = [...document.querySelectorAll('.col, pre, .blk > div')].filter(e => e.scrollWidth > e.clientWidth + 2)
+    .map(e => (e.className || e.tagName).split(' ')[0] + '+' + (e.scrollWidth - e.clientWidth) + 'px');
+  document.body.dataset.wide = wide.length ? wide.join(',') : '0';
 });
 </script>
 </head><body><div class="page">
@@ -28,10 +37,11 @@ addEventListener('load', () => {
     <div class="hook">Write a model with <b>two validators</b>, prepare <b>five inputs</b>, and write down pass/fail for each <b>before</b> you run anything.</div>
     <div class="badges"><span class="badge kind">Exercise</span><span class="badge">Module 1 · Python and Pydantic foundations</span></div>
   </div>
+  <div class="side"><div class="logos"><img class="pai" src="../logos/pydantic-ai.svg" alt="Pydantic AI"></div>
   <div class="ask"><div class="k"><span class="who">💬</span>Prompt #20 · send this to Claude</div>
-    <p>Exercise: write a model with two validators and five test inputs, and predict which ones fail before running.</p></div>
+    <p>Exercise: write a model with two validators and five test inputs, and predict which ones fail before running.</p></div></div>
 </header>
-<div class="main"><div class="fit"><div class="cols two"><div class="col"><div class="blk"><div class="label"><div class="num">1</div><h2>The five inputs and the answers</h2></div><table class="t"><tr><th>Input</th><th>Result</th><th>Why</th></tr><tr><td><code class="i">{&quot;low&quot;: 1, &quot;high&quot;: 5}</code></td><td><b>pass</b></td><td>both ≥ 0 and in order</td></tr><tr><td><code class="i">{&quot;low&quot;: -1, &quot;high&quot;: 5}</code></td><td><b>fail</b></td><td>field validator: must be &gt;= 0</td></tr><tr><td><code class="i">{&quot;low&quot;: 7, &quot;high&quot;: 3}</code></td><td><b>fail</b></td><td>model validator: low &gt; high</td></tr><tr><td><code class="i">{&quot;low&quot;: &quot;4&quot;, &quot;high&quot;: 4}</code></td><td><b>pass</b></td><td><code class="i">&quot;4&quot;</code> is coerced; equal is OK</td></tr><tr><td><code class="i">{&quot;low&quot;: 2}</code></td><td><b>fail</b></td><td><code class="i">high</code> missing: model validator never runs</td></tr></table></div><div class="takeaways"><h3>Key takeaways</h3><div class="tk">Predict first: it trains your mental model.</div><div class="tk">One <code class="i">@field_validator</code> can cover several fields.</div><div class="tk">Field checks run before the model check.</div><div class="tk">Coercion happens before your validators.</div></div></div><div class="col"><div class="blk"><div class="label"><div class="num">2</div><h2>range_model.py</h2></div><div class="col" style="gap:12px"><pre class="code"><span class="kw">from</span> pydantic <span class="kw">import</span> <span class="ty">BaseModel</span>, field_validator, model_validator
+<div class="main"><div class="fit"><div class="cols two"><div class="col"><div class="blk"><div class="label"><div class="num">1</div><h2>The five inputs and the answers</h2></div><table class="t"><tr><th>Input</th><th>Result</th><th>Why</th></tr><tr><td><code class="i">{&quot;low&quot;: 1, &quot;high&quot;: 5}</code></td><td><b>pass</b></td><td>both ≥ 0 and in order</td></tr><tr><td><code class="i">{&quot;low&quot;: -1, &quot;high&quot;: 5}</code></td><td><b>fail</b></td><td>field validator: must be &gt;= 0</td></tr><tr><td><code class="i">{&quot;low&quot;: 7, &quot;high&quot;: 3}</code></td><td><b>fail</b></td><td>model validator: low &gt; high</td></tr><tr><td><code class="i">{&quot;low&quot;: &quot;4&quot;, &quot;high&quot;: 4}</code></td><td><b>pass</b></td><td><code class="i">&quot;4&quot;</code> is coerced; equal is OK</td></tr><tr><td><code class="i">{&quot;low&quot;: 2}</code></td><td><b>fail</b></td><td><code class="i">high</code> missing: model validator never runs</td></tr></table></div><div class="takeaways"><h3>Key takeaways</h3><div class="tk">Predict first: it trains your mental model.</div><div class="tk">One <code class="i">@field_<wbr>validator</code> can cover several fields.</div><div class="tk">Field checks run before the model check.</div><div class="tk">Coercion happens before your validators.</div></div></div><div class="col"><div class="blk"><div class="label"><div class="num">2</div><h2>range_<wbr>model.<wbr>py</h2></div><div class="col" style="gap:12px"><pre class="code"><span class="kw">from</span> pydantic <span class="kw">import</span> <span class="ty">BaseModel</span>, field_validator, model_validator
 
 <span class="kw">class</span> <span class="ty">Range</span>(<span class="ty">BaseModel</span>):
     low: <span class="ty">int</span>
@@ -47,5 +57,5 @@ addEventListener('load', () => {
     <span class="kw">def</span> ordered(self):
         <span class="kw">if</span> self.low &gt; self.high: <span class="kw">raise</span> <span class="ty">ValueError</span>(<span class="st">&quot;low &gt; high&quot;</span>)
         <span class="kw">return</span> self</pre></div></div></div></div></div></div>
-<div class="foot"><span class="try"><b>Try it:</b> loop over the inputs with <code class="i">model_validate</code> and print pass/fail to check your guesses.</span><span class="brand">Pydantic AI · The 250-Prompt Method</span></div>
+<div class="foot"><span class="try"><b>Try it:</b> loop over the inputs with <code class="i">model_<wbr>validate</code> and print pass/fail to check your guesses.</span><span class="brand">Pydantic AI · The 250-Prompt Method</span></div>
 </div></body></html>

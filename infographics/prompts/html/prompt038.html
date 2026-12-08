@@ -16,8 +16,17 @@ addEventListener('load', () => {
   fit.style.width = (W / s) + 'px';
   while (fit.offsetHeight * s > avail && s > 0.55) { s -= 0.01; fit.style.width = (W / s) + 'px'; }
   fit.style.transform = `scale(${s})`;
+  // a code or output block still wider than its box: shrink its font a little (to 78% at most) so no line is cut off
+  for (const pre of document.querySelectorAll('pre')) {
+    const base = parseFloat(getComputedStyle(pre).fontSize);
+    for (let f = base; pre.scrollWidth > pre.clientWidth + 1 && f > base * 0.78; f -= 0.25) pre.style.fontSize = f + 'px';
+  }
   document.body.dataset.s = s.toFixed(3);
   document.body.dataset.over = fit.offsetHeight * s > avail + 2 ? '1' : '0';
+  // content wider than its box (a long code line, a crowded row of cards) is cut off or overlaps
+  const wide = [...document.querySelectorAll('.col, pre, .blk > div')].filter(e => e.scrollWidth > e.clientWidth + 2)
+    .map(e => (e.className || e.tagName).split(' ')[0] + '+' + (e.scrollWidth - e.clientWidth) + 'px');
+  document.body.dataset.wide = wide.length ? wide.join(',') : '0';
 });
 </script>
 </head><body><div class="page">
@@ -25,13 +34,14 @@ addEventListener('load', () => {
   <div>
     <div class="kicker">Learn Pydantic AI in 250 Prompts · Module 2 · <b>Prompt 38</b></div>
     <h1>Local models: Ollama and friends</h1>
-    <div class="hook">Run models on your own machine with <b>Ollama</b>, or point Pydantic AI at <b>any OpenAI-compatible server</b> (vLLM, LM Studio…) by giving it a <b>base URL</b>.</div>
+    <div class="hook">Run models on your own machine with <b>Ollama</b>, or point Pydantic AI at <b>any Open<wbr>AI-compatible server</b> (vLLM, LM Studio…) by giving it a <b>base URL</b>.</div>
     <div class="badges"><span class="badge kind">Concept</span><span class="badge">Module 2 · Setup and your first agent</span></div>
   </div>
+  <div class="side"><div class="logos"><img class="pai" src="../logos/pydantic-ai.svg" alt="Pydantic AI"><span class="sep"></span><span class="model"><img src="../logos/ollama.png" alt="">Ollama Llama 3.2</span></div>
   <div class="ask"><div class="k"><span class="who">💬</span>Prompt #38 · send this to Claude</div>
-    <p>How do I use a local model with Ollama, or any OpenAI-compatible server, in Pydantic AI?</p></div>
+    <p>How do I use a local model with Ollama, or any OpenAI-compatible server, in Pydantic AI?</p></div></div>
 </header>
-<div class="main"><div class="fit"><div class="cols two"><div class="col"><div class="blk"><div class="label"><div class="num">1</div><h2>Three ways in</h2></div><div class="grid3"><div class="card"><div class="tag">string</div><h3>&quot;ollama:llama3.2&quot;</h3><p>Reads <code class="i">OLLAMA_BASE_URL</code>, e.g. <code class="i">http://localhost:11434/v1</code>.</p></div><div class="card"><div class="tag">object</div><h3>OllamaModel</h3><p>Pass an <code class="i">OllamaProvider(base_url=…)</code> explicitly.</p></div><div class="card"><div class="tag">any server</div><h3>OpenAIChatModel</h3><p>With <code class="i">OpenAIProvider(base_url=…, api_key=…)</code>.</p></div></div></div><div class="takeaways"><h3>Key takeaways</h3><div class="tk">Local = free and private, but smaller models.</div><div class="tk">Note the <code class="i">/v1</code> at the end of the URL.</div><div class="tk">Tool calling depends on the local model.</div><div class="tk">The rest of your agent code stays the same.</div></div></div><div class="col"><div class="blk"><div class="label"><div class="num">2</div><h2>local_model.py</h2></div><div class="col" style="gap:12px"><pre class="code"><span class="kw">from</span> pydantic_ai <span class="kw">import</span> <span class="ty">Agent</span>
+<div class="main"><div class="fit"><div class="cols two"><div class="col"><div class="blk"><div class="label"><div class="num">1</div><h2>Three ways in</h2></div><div class="grid3"><div class="card"><div class="tag">string</div><h3>&quot;ollama:llama3.<wbr>2&quot;</h3><p>Reads <code class="i">OLLAMA_<wbr>BASE_<wbr>URL</code>, e.g. <code class="i">http:/<wbr>/<wbr>localhost:11434/<wbr>v1</code>.</p></div><div class="card"><div class="tag">object</div><h3>OllamaModel</h3><p>Pass an <code class="i">Ollama<wbr>Provider(<wbr>base_<wbr>url=<wbr>…)</code> explicitly.</p></div><div class="card"><div class="tag">any server</div><h3>Open<wbr>AIChat<wbr>Model</h3><p>With <code class="i">Open<wbr>AIProvider(<wbr>base_<wbr>url=<wbr>…, api_key=…)</code>.</p></div></div></div><div class="takeaways"><h3>Key takeaways</h3><div class="tk">Local = free and private, but smaller models.</div><div class="tk">Note the <code class="i">/v1</code> at the end of the URL.</div><div class="tk">Tool calling depends on the local model.</div><div class="tk">The rest of your agent code stays the same.</div></div></div><div class="col"><div class="blk"><div class="label"><div class="num">2</div><h2>local_<wbr>model.<wbr>py</h2></div><div class="col" style="gap:12px"><pre class="code"><span class="kw">from</span> pydantic_ai <span class="kw">import</span> <span class="ty">Agent</span>
 <span class="kw">from</span> pydantic_ai.models.ollama <span class="kw">import</span> <span class="ty">OllamaModel</span>
 <span class="kw">from</span> pydantic_ai.models.openai <span class="kw">import</span> <span class="ty">OpenAIChatModel</span>
 <span class="kw">from</span> pydantic_ai.providers.ollama <span class="kw">import</span> <span class="ty">OllamaProvider</span>

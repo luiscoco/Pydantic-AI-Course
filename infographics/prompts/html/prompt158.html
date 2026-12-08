@@ -16,8 +16,17 @@ addEventListener('load', () => {
   fit.style.width = (W / s) + 'px';
   while (fit.offsetHeight * s > avail && s > 0.55) { s -= 0.01; fit.style.width = (W / s) + 'px'; }
   fit.style.transform = `scale(${s})`;
+  // a code or output block still wider than its box: shrink its font a little (to 78% at most) so no line is cut off
+  for (const pre of document.querySelectorAll('pre')) {
+    const base = parseFloat(getComputedStyle(pre).fontSize);
+    for (let f = base; pre.scrollWidth > pre.clientWidth + 1 && f > base * 0.78; f -= 0.25) pre.style.fontSize = f + 'px';
+  }
   document.body.dataset.s = s.toFixed(3);
   document.body.dataset.over = fit.offsetHeight * s > avail + 2 ? '1' : '0';
+  // content wider than its box (a long code line, a crowded row of cards) is cut off or overlaps
+  const wide = [...document.querySelectorAll('.col, pre, .blk > div')].filter(e => e.scrollWidth > e.clientWidth + 2)
+    .map(e => (e.className || e.tagName).split(' ')[0] + '+' + (e.scrollWidth - e.clientWidth) + 'px');
+  document.body.dataset.wide = wide.length ? wide.join(',') : '0';
 });
 </script>
 </head><body><div class="page">
@@ -28,10 +37,11 @@ addEventListener('load', () => {
     <div class="hook">Use <b>one agent</b> for everyone, but keep a <b>separate history</b> for each user or session, keyed by an id.</div>
     <div class="badges"><span class="badge kind">Concept</span><span class="badge">Module 7 · Conversations and message history</span></div>
   </div>
+  <div class="side"><div class="logos"><img class="pai" src="../logos/pydantic-ai.svg" alt="Pydantic AI"><span class="sep"></span><span class="model"><img src="../logos/claude.svg" alt="">Claude Haiku 5.5</span></div>
   <div class="ask"><div class="k"><span class="who">💬</span>Prompt #158 · send this to Claude</div>
-    <p>Show me how to keep separate histories for several users or sessions.</p></div>
+    <p>Show me how to keep separate histories for several users or sessions.</p></div></div>
 </header>
-<div class="main"><div class="fit"><div class="cols two"><div class="col"><div class="blk"><div class="label"><div class="num">1</div><h2>Shared agent, private histories</h2></div><div class="grid3"><div class="card"><div class="icon">🤖</div><h3>One agent</h3><p>Created once at start-up. It holds no conversation state.</p></div><div class="card"><div class="icon">🗂️</div><h3>A dict of histories</h3><p><code class="i">histories[session_id]</code> → that user&#x27;s messages.</p></div><div class="card"><div class="icon">🔒</div><h3>Never mix them</h3><p>Ana&#x27;s run must never receive Bob&#x27;s messages.</p></div></div></div><div class="takeaways"><h3>Key takeaways</h3><div class="tk">The agent is stateless; histories are your data.</div><div class="tk">Key histories by user id or chat id.</div><div class="tk">In a web app, keep them in a DB, not a dict.</div><div class="tk">Check the user owns the chat id they send.</div></div></div><div class="col"><div class="blk"><div class="label"><div class="num">2</div><h2>sessions.py</h2></div><div class="col" style="gap:12px"><pre class="code"><span class="kw">from</span> pydantic_ai <span class="kw">import</span> <span class="ty">Agent</span>
+<div class="main"><div class="fit"><div class="cols two"><div class="col"><div class="blk"><div class="label"><div class="num">1</div><h2>Shared agent, private histories</h2></div><div class="grid3"><div class="card"><div class="icon">🤖</div><h3>One agent</h3><p>Created once at start-up. It holds no conversation state.</p></div><div class="card"><div class="icon">🗂️</div><h3>A dict of histories</h3><p><code class="i">histories[session_<wbr>id]</code> → that user&#x27;s messages.</p></div><div class="card"><div class="icon">🔒</div><h3>Never mix them</h3><p>Ana&#x27;s run must never receive Bob&#x27;s messages.</p></div></div></div><div class="takeaways"><h3>Key takeaways</h3><div class="tk">The agent is stateless; histories are your data.</div><div class="tk">Key histories by user id or chat id.</div><div class="tk">In a web app, keep them in a DB, not a dict.</div><div class="tk">Check the user owns the chat id they send.</div></div></div><div class="col"><div class="blk"><div class="label"><div class="num">2</div><h2>sessions.py</h2></div><div class="col" style="gap:12px"><pre class="code"><span class="kw">from</span> pydantic_ai <span class="kw">import</span> <span class="ty">Agent</span>
 
 agent = <span class="ty">Agent</span>(<span class="st">&quot;anthropic:claude-haiku-5-5&quot;</span>)
 histories: <span class="ty">dict</span>[<span class="ty">str</span>, <span class="ty">list</span>] = {}     <span class="cm"># session_id -&gt; messages</span>

@@ -16,8 +16,17 @@ addEventListener('load', () => {
   fit.style.width = (W / s) + 'px';
   while (fit.offsetHeight * s > avail && s > 0.55) { s -= 0.01; fit.style.width = (W / s) + 'px'; }
   fit.style.transform = `scale(${s})`;
+  // a code or output block still wider than its box: shrink its font a little (to 78% at most) so no line is cut off
+  for (const pre of document.querySelectorAll('pre')) {
+    const base = parseFloat(getComputedStyle(pre).fontSize);
+    for (let f = base; pre.scrollWidth > pre.clientWidth + 1 && f > base * 0.78; f -= 0.25) pre.style.fontSize = f + 'px';
+  }
   document.body.dataset.s = s.toFixed(3);
   document.body.dataset.over = fit.offsetHeight * s > avail + 2 ? '1' : '0';
+  // content wider than its box (a long code line, a crowded row of cards) is cut off or overlaps
+  const wide = [...document.querySelectorAll('.col, pre, .blk > div')].filter(e => e.scrollWidth > e.clientWidth + 2)
+    .map(e => (e.className || e.tagName).split(' ')[0] + '+' + (e.scrollWidth - e.clientWidth) + 'px');
+  document.body.dataset.wide = wide.length ? wide.join(',') : '0';
 });
 </script>
 </head><body><div class="page">
@@ -28,10 +37,11 @@ addEventListener('load', () => {
     <div class="hook">Give the whole agent a default, then <b>raise or lower</b> it for one tool, for the output, or for a single run.</div>
     <div class="badges"><span class="badge kind">Concept</span><span class="badge">Module 8 · Async, streaming, validation and retries</span></div>
   </div>
+  <div class="side"><div class="logos"><img class="pai" src="../logos/pydantic-ai.svg" alt="Pydantic AI"><span class="sep"></span><span class="model"><img src="../logos/claude.svg" alt="">Claude Haiku 5.5</span></div>
   <div class="ask"><div class="k"><span class="who">💬</span>Prompt #187 · send this to Claude</div>
-    <p>Show me how to set different retry limits for the agent, a single tool and the output.</p></div>
+    <p>Show me how to set different retry limits for the agent, a single tool and the output.</p></div></div>
 </header>
-<div class="main"><div class="fit"><div class="cols two"><div class="col"><div class="blk"><div class="label"><div class="num">1</div><h2>Where each limit goes</h2></div><table class="t"><tr><th>Setting</th><th>Applies to</th></tr><tr><td><code class="i">Agent(retries=3)</code></td><td>tools <b>and</b> output (shorthand)</td></tr><tr><td><code class="i">Agent(retries={&quot;tools&quot;: 1, &quot;output&quot;: 4})</code></td><td>each category separately</td></tr><tr><td><code class="i">@agent.tool_plain(retries=5)</code></td><td>this one tool only</td></tr><tr><td><code class="i">ToolOutput(MyModel, max_retries=2)</code></td><td>one output tool</td></tr><tr><td><code class="i">agent.run_sync(q, retries=2)</code></td><td>this run only</td></tr></table></div><div class="takeaways"><h3>Key takeaways</h3><div class="tk">Default budget is 1 retry.</div><div class="tk">A dict sets tools and output separately.</div><div class="tk">The most specific setting wins.</div><div class="tk">Keep budgets small: each retry costs tokens.</div></div></div><div class="col"><div class="blk"><div class="label"><div class="num">2</div><h2>limits.py</h2></div><div class="col" style="gap:12px"><pre class="code"><span class="kw">from</span> pydantic_ai <span class="kw">import</span> <span class="ty">Agent</span>
+<div class="main"><div class="fit"><div class="cols two"><div class="col"><div class="blk"><div class="label"><div class="num">1</div><h2>Where each limit goes</h2></div><table class="t"><tr><th>Setting</th><th>Applies to</th></tr><tr><td><code class="i">Agent(<wbr>retries=<wbr>3)</code></td><td>tools <b>and</b> output (shorthand)</td></tr><tr><td><code class="i">Agent(<wbr>retries=<wbr>{&quot;tools&quot;: 1, &quot;output&quot;: 4})</code></td><td>each category separately</td></tr><tr><td><code class="i">@agent.<wbr>tool_<wbr>plain(<wbr>retries=<wbr>5)</code></td><td>this one tool only</td></tr><tr><td><code class="i">Tool<wbr>Output(<wbr>My<wbr>Model, max_<wbr>retries=<wbr>2)</code></td><td>one output tool</td></tr><tr><td><code class="i">agent.<wbr>run_<wbr>sync(<wbr>q, retries=2)</code></td><td>this run only</td></tr></table></div><div class="takeaways"><h3>Key takeaways</h3><div class="tk">Default budget is 1 retry.</div><div class="tk">A dict sets tools and output separately.</div><div class="tk">The most specific setting wins.</div><div class="tk">Keep budgets small: each retry costs tokens.</div></div></div><div class="col"><div class="blk"><div class="label"><div class="num">2</div><h2>limits.py</h2></div><div class="col" style="gap:12px"><pre class="code"><span class="kw">from</span> pydantic_ai <span class="kw">import</span> <span class="ty">Agent</span>
 
 agent = <span class="ty">Agent</span>(<span class="st">&quot;anthropic:claude-haiku-5-5&quot;</span>,
               retries={<span class="st">&quot;tools&quot;</span>: 1, <span class="st">&quot;output&quot;</span>: 4})

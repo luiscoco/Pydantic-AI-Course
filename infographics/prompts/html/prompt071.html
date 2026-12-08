@@ -16,8 +16,17 @@ addEventListener('load', () => {
   fit.style.width = (W / s) + 'px';
   while (fit.offsetHeight * s > avail && s > 0.55) { s -= 0.01; fit.style.width = (W / s) + 'px'; }
   fit.style.transform = `scale(${s})`;
+  // a code or output block still wider than its box: shrink its font a little (to 78% at most) so no line is cut off
+  for (const pre of document.querySelectorAll('pre')) {
+    const base = parseFloat(getComputedStyle(pre).fontSize);
+    for (let f = base; pre.scrollWidth > pre.clientWidth + 1 && f > base * 0.78; f -= 0.25) pre.style.fontSize = f + 'px';
+  }
   document.body.dataset.s = s.toFixed(3);
   document.body.dataset.over = fit.offsetHeight * s > avail + 2 ? '1' : '0';
+  // content wider than its box (a long code line, a crowded row of cards) is cut off or overlaps
+  const wide = [...document.querySelectorAll('.col, pre, .blk > div')].filter(e => e.scrollWidth > e.clientWidth + 2)
+    .map(e => (e.className || e.tagName).split(' ')[0] + '+' + (e.scrollWidth - e.clientWidth) + 'px');
+  document.body.dataset.wide = wide.length ? wide.join(',') : '0';
 });
 </script>
 </head><body><div class="page">
@@ -28,8 +37,9 @@ addEventListener('load', () => {
     <div class="hook">Keep a <b>fixed set of test questions</b>, change <b>one thing</b> at a time, and compare the results side by side.</div>
     <div class="badges"><span class="badge kind">Concept</span><span class="badge">Module 3 · Instructions and system prompts</span></div>
   </div>
+  <div class="side"><div class="logos"><img class="pai" src="../logos/pydantic-ai.svg" alt="Pydantic AI"><span class="sep"></span><span class="model"><img src="../logos/claude.svg" alt="">Claude Haiku 5.5</span></div>
   <div class="ask"><div class="k"><span class="who">💬</span>Prompt #71 · send this to Claude</div>
-    <p>Teach me how to iterate on a prompt systematically: keep test questions, change one thing, compare.</p></div>
+    <p>Teach me how to iterate on a prompt systematically: keep test questions, change one thing, compare.</p></div></div>
 </header>
 <div class="main"><div class="fit"><div class="cols two"><div class="col"><div class="blk"><div class="label"><div class="num">1</div><h2>The improvement loop</h2></div><div class="flow"><div class="fbox c-slate"><div class="k">1 · Test set</div><div class="v">5–10 questions</div><p>keep them fixed</p></div><div class="sep">→</div><div class="fbox c-blue"><div class="k">2 · Change</div><div class="v">ONE thing</div><p>a rule, a word, an example</p></div><div class="sep">→</div><div class="fbox c-purple"><div class="k">3 · Run all</div><div class="v">old vs new</div><p>same model, same questions</p></div><div class="sep">→</div><div class="fbox c-teal"><div class="k">4 · Decide</div><div class="v">keep or revert</div><p>write down why</p></div></div></div><div class="takeaways"><h3>Key takeaways</h3><div class="tk">Fixed questions make results comparable.</div><div class="tk">One change per round: you know what helped.</div><div class="tk">Measure something: length, label, keyword.</div><div class="tk">Save each version and its results.</div></div></div><div class="col"><div class="blk"><div class="label"><div class="num">2</div><h2>iterate.py</h2></div><div class="col" style="gap:12px"><pre class="code"><span class="kw">from</span> pydantic_ai <span class="kw">import</span> <span class="ty">Agent</span>
 

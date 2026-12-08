@@ -16,8 +16,17 @@ addEventListener('load', () => {
   fit.style.width = (W / s) + 'px';
   while (fit.offsetHeight * s > avail && s > 0.55) { s -= 0.01; fit.style.width = (W / s) + 'px'; }
   fit.style.transform = `scale(${s})`;
+  // a code or output block still wider than its box: shrink its font a little (to 78% at most) so no line is cut off
+  for (const pre of document.querySelectorAll('pre')) {
+    const base = parseFloat(getComputedStyle(pre).fontSize);
+    for (let f = base; pre.scrollWidth > pre.clientWidth + 1 && f > base * 0.78; f -= 0.25) pre.style.fontSize = f + 'px';
+  }
   document.body.dataset.s = s.toFixed(3);
   document.body.dataset.over = fit.offsetHeight * s > avail + 2 ? '1' : '0';
+  // content wider than its box (a long code line, a crowded row of cards) is cut off or overlaps
+  const wide = [...document.querySelectorAll('.col, pre, .blk > div')].filter(e => e.scrollWidth > e.clientWidth + 2)
+    .map(e => (e.className || e.tagName).split(' ')[0] + '+' + (e.scrollWidth - e.clientWidth) + 'px');
+  document.body.dataset.wide = wide.length ? wide.join(',') : '0';
 });
 </script>
 </head><body><div class="page">
@@ -28,10 +37,11 @@ addEventListener('load', () => {
     <div class="hook">Wrap the agent in a small <b>FastAPI</b> app with a <code class="i">/health</code> route, put it in a <b>Docker</b> image, and pass the API key as an <b>environment variable</b> at run time.</div>
     <div class="badges"><span class="badge kind">Concept</span><span class="badge">Module 10 · Multi-agent apps, MCP and capstone projects</span></div>
   </div>
+  <div class="side"><div class="logos"><img class="pai" src="../logos/pydantic-ai.svg" alt="Pydantic AI"><span class="sep"></span><span class="model"><img src="../logos/claude.svg" alt="">Claude Haiku 5.5</span></div>
   <div class="ask"><div class="k"><span class="who">💬</span>Prompt #243 · send this to Claude</div>
-    <p>Show me how to deploy an agent API with Docker, environment variables and a health check.</p></div>
+    <p>Show me how to deploy an agent API with Docker, environment variables and a health check.</p></div></div>
 </header>
-<div class="main"><div class="fit"><div class="cols two"><div class="col"><div class="blk"><div class="label"><div class="num">1</div><h2>Dockerfile and run command</h2></div><table class="t"><tr><th>Line</th><th>Why</th></tr><tr><td><code class="i">FROM python:3.12-slim</code></td><td>small, official base image</td></tr><tr><td><code class="i">COPY requirements.txt .</code> + <code class="i">RUN pip install -r requirements.txt</code></td><td>dependencies, cached between builds</td></tr><tr><td><code class="i">COPY . .</code></td><td>your code</td></tr><tr><td><code class="i">CMD uvicorn app:app --host 0.0.0.0 --port 8000</code></td><td>start the API</td></tr><tr><td><code class="i">HEALTHCHECK CMD curl -f localhost:8000/health</code></td><td>Docker knows if it is alive</td></tr><tr><td><code class="i">docker run -e ANTHROPIC_API_KEY -p 8000:8000 bot</code></td><td>key at run time, never in the image</td></tr></table></div><div class="takeaways"><h3>Key takeaways</h3><div class="tk">Never copy <code class="i">.env</code> or keys into the image.</div><div class="tk">Use <code class="i">await agent.run()</code> inside async routes.</div><div class="tk"><code class="i">/health</code> lets Docker and load balancers check you.</div></div></div><div class="col"><div class="blk"><div class="label"><div class="num">2</div><h2>app.py</h2></div><div class="col" style="gap:12px"><pre class="code"><span class="kw">import</span> os
+<div class="main"><div class="fit"><div class="cols two"><div class="col"><div class="blk"><div class="label"><div class="num">1</div><h2>Dockerfile and run command</h2></div><table class="t"><tr><th>Line</th><th>Why</th></tr><tr><td><code class="i">FROM python:3.<wbr>12-slim</code></td><td>small, official base image</td></tr><tr><td><code class="i">COPY requirements.<wbr>txt .</code> + <code class="i">RUN pip install -r requirements.<wbr>txt</code></td><td>dependencies, cached between builds</td></tr><tr><td><code class="i">COPY . .</code></td><td>your code</td></tr><tr><td><code class="i">CMD uvicorn app:app --host 0.0.0.0 --port 8000</code></td><td>start the API</td></tr><tr><td><code class="i">HEALTHCHECK CMD curl -f localhost:8000/<wbr>health</code></td><td>Docker knows if it is alive</td></tr><tr><td><code class="i">docker run -e ANTHROPIC_<wbr>API_<wbr>KEY -p 8000:8000 bot</code></td><td>key at run time, never in the image</td></tr></table></div><div class="takeaways"><h3>Key takeaways</h3><div class="tk">Never copy <code class="i">.env</code> or keys into the image.</div><div class="tk">Use <code class="i">await agent.run()</code> inside async routes.</div><div class="tk"><code class="i">/health</code> lets Docker and load balancers check you.</div></div></div><div class="col"><div class="blk"><div class="label"><div class="num">2</div><h2>app.py</h2></div><div class="col" style="gap:12px"><pre class="code"><span class="kw">import</span> os
 <span class="kw">from</span> fastapi <span class="kw">import</span> <span class="ty">FastAPI</span>
 <span class="kw">from</span> pydantic <span class="kw">import</span> <span class="ty">BaseModel</span>
 <span class="kw">from</span> pydantic_ai <span class="kw">import</span> <span class="ty">Agent</span>
@@ -47,5 +57,5 @@ agent = <span class="ty">Agent</span>(os.getenv(<span class="st">&quot;MODEL&quo
 <span class="fn">@app.post</span>(<span class="st">&quot;/ask&quot;</span>)
 <span class="kw">async</span> <span class="kw">def</span> ask(body: <span class="ty">Ask</span>) -&gt; <span class="ty">dict</span>:
     <span class="kw">return</span> {<span class="st">&quot;answer&quot;</span>: (<span class="kw">await</span> agent.run(body.question)).output}</pre></div></div></div></div></div></div>
-<div class="foot"><span class="try"><b>Try it:</b> add <code class="i">.env</code> to <code class="i">.dockerignore</code>, build, run, and <code class="i">curl</code> the <code class="i">/health</code> route.</span><span class="brand">Pydantic AI · The 250-Prompt Method</span></div>
+<div class="foot"><span class="try"><b>Try it:</b> add <code class="i">.env</code> to <code class="i">.<wbr>dockerignore</code>, build, run, and <code class="i">curl</code> the <code class="i">/health</code> route.</span><span class="brand">Pydantic AI · The 250-Prompt Method</span></div>
 </div></body></html>

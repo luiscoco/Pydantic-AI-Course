@@ -16,20 +16,30 @@ addEventListener('load', () => {
   fit.style.width = (W / s) + 'px';
   while (fit.offsetHeight * s > avail && s > 0.55) { s -= 0.01; fit.style.width = (W / s) + 'px'; }
   fit.style.transform = `scale(${s})`;
+  // a code or output block still wider than its box: shrink its font a little (to 78% at most) so no line is cut off
+  for (const pre of document.querySelectorAll('pre')) {
+    const base = parseFloat(getComputedStyle(pre).fontSize);
+    for (let f = base; pre.scrollWidth > pre.clientWidth + 1 && f > base * 0.78; f -= 0.25) pre.style.fontSize = f + 'px';
+  }
   document.body.dataset.s = s.toFixed(3);
   document.body.dataset.over = fit.offsetHeight * s > avail + 2 ? '1' : '0';
+  // content wider than its box (a long code line, a crowded row of cards) is cut off or overlaps
+  const wide = [...document.querySelectorAll('.col, pre, .blk > div')].filter(e => e.scrollWidth > e.clientWidth + 2)
+    .map(e => (e.className || e.tagName).split(' ')[0] + '+' + (e.scrollWidth - e.clientWidth) + 'px');
+  document.body.dataset.wide = wide.length ? wide.join(',') : '0';
 });
 </script>
 </head><body><div class="page">
 <header class="hero">
   <div>
     <div class="kicker">Learn Pydantic AI in 250 Prompts · Module 4 · <b>Prompt 89</b></div>
-    <h1>@agent.output_validator + ModelRetry</h1>
-    <div class="hook">An output validator checks the <b>finished output</b> with your own rules. Raise <code class="i">ModelRetry(&quot;why&quot;)</code> and the model gets your message and tries again.</div>
+    <h1>@agent.<wbr>output_<wbr>validator + ModelRetry</h1>
+    <div class="hook">An output validator checks the <b>finished output</b> with your own rules. Raise <code class="i">Model<wbr>Retry(<wbr>&quot;why&quot;)</code> and the model gets your message and tries again.</div>
     <div class="badges"><span class="badge kind">Concept</span><span class="badge">Module 4 · Structured output</span></div>
   </div>
+  <div class="side"><div class="logos"><img class="pai" src="../logos/pydantic-ai.svg" alt="Pydantic AI"><span class="sep"></span><span class="model"><img src="../logos/claude.svg" alt="">Claude Haiku 5.5</span></div>
   <div class="ask"><div class="k"><span class="who">💬</span>Prompt #89 · send this to Claude</div>
-    <p>Explain @agent.output_validator and show a validator that raises ModelRetry with feedback.</p></div>
+    <p>Explain @agent.output_validator and show a validator that raises ModelRetry with feedback.</p></div></div>
 </header>
 <div class="main"><div class="fit"><div class="cols two"><div class="col"><div class="blk"><div class="label"><div class="num">1</div><h2>Check, then accept or retry</h2></div><div class="flow"><div class="fbox c-slate"><div class="k">Model</div><div class="v">an answer</div><p>already type-checked</p></div><div class="sep">→</div><div class="fbox c-blue"><div class="k">Validator</div><div class="v">your function</div><p>any rule you like</p></div><div class="sep">→</div><div class="fbox c-purple"><div class="k">OK</div><div class="v">return output</div><p>can also clean it</p></div><div class="sep">→</div><div class="fbox c-teal"><div class="k">Not OK</div><div class="v">raise ModelRetry</div><p>your text = feedback</p></div></div></div><div class="takeaways"><h3>Key takeaways</h3><div class="tk">Validators run after Pydantic&#x27;s type checks.</div><div class="tk">Return the (possibly cleaned) output to accept it.</div><div class="tk"><code class="i">ModelRetry</code> text tells the model what to fix.</div><div class="tk">It counts against the output retry budget.</div></div></div><div class="col"><div class="blk"><div class="label"><div class="num">2</div><h2>one_word.py</h2></div><div class="col" style="gap:12px"><pre class="code"><span class="kw">from</span> pydantic_ai <span class="kw">import</span> <span class="ty">Agent</span>, <span class="ty">ModelRetry</span>
 

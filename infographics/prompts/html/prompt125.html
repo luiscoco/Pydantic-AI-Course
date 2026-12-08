@@ -16,8 +16,17 @@ addEventListener('load', () => {
   fit.style.width = (W / s) + 'px';
   while (fit.offsetHeight * s > avail && s > 0.55) { s -= 0.01; fit.style.width = (W / s) + 'px'; }
   fit.style.transform = `scale(${s})`;
+  // a code or output block still wider than its box: shrink its font a little (to 78% at most) so no line is cut off
+  for (const pre of document.querySelectorAll('pre')) {
+    const base = parseFloat(getComputedStyle(pre).fontSize);
+    for (let f = base; pre.scrollWidth > pre.clientWidth + 1 && f > base * 0.78; f -= 0.25) pre.style.fontSize = f + 'px';
+  }
   document.body.dataset.s = s.toFixed(3);
   document.body.dataset.over = fit.offsetHeight * s > avail + 2 ? '1' : '0';
+  // content wider than its box (a long code line, a crowded row of cards) is cut off or overlaps
+  const wide = [...document.querySelectorAll('.col, pre, .blk > div')].filter(e => e.scrollWidth > e.clientWidth + 2)
+    .map(e => (e.className || e.tagName).split(' ')[0] + '+' + (e.scrollWidth - e.clientWidth) + 'px');
+  document.body.dataset.wide = wide.length ? wide.join(',') : '0';
 });
 </script>
 </head><body><div class="page">
@@ -28,8 +37,9 @@ addEventListener('load', () => {
     <div class="hook">Ten questions on <b>tools</b>. Answer each one out loud or in a file, then ask Claude to check you and explain any you missed.</div>
     <div class="badges"><span class="badge kind">Review</span><span class="badge">Module 5 · Tools</span></div>
   </div>
+  <div class="side"><div class="logos"><img class="pai" src="../logos/pydantic-ai.svg" alt="Pydantic AI"><span class="sep"></span><span class="model"><img src="../logos/claude.svg" alt="">Claude Haiku 5.5</span></div>
   <div class="ask"><div class="k"><span class="who">💬</span>Prompt #125 · send this to Claude</div>
-    <p>Module 5 review: quiz me with 10 questions on tools.</p></div>
+    <p>Module 5 review: quiz me with 10 questions on tools.</p></div></div>
 </header>
 <div class="main"><div class="fit"><div class="cols two"><div class="col"><div class="blk"><div class="label"><div class="num">1</div><h2>What the quiz covers</h2></div><table class="t"><tr><th>Topic</th><th>Sample question</th></tr><tr><td>Basics</td><td>Who runs a tool: the model or your code?</td></tr><tr><td>Schemas</td><td>Where does a tool&#x27;s description come from?</td></tr><tr><td><code class="i">tool</code> vs <code class="i">tool_plain</code></td><td>When do you need <code class="i">RunContext</code>?</td></tr><tr><td>Errors</td><td><code class="i">ModelRetry</code> vs returning an error: when?</td></tr><tr><td>Advanced</td><td>What does a <code class="i">prepare</code> function returning <code class="i">None</code> do?</td></tr><tr><td>Safety</td><td>How do you pause a tool for a human?</td></tr></table></div><div class="takeaways"><h3>Key takeaways</h3><div class="tk">Explain the full tool loop in your own words.</div><div class="tk">Know the 3 ways to handle a tool error.</div><div class="tk">Know when to use approval and prepare.</div><div class="tk">Missed one? Re-read that prompt&#x27;s page.</div></div></div><div class="col"><div class="blk"><div class="label"><div class="num">2</div><h2>Sample question: what&#x27;s wrong here?</h2></div><div class="col" style="gap:12px"><pre class="code"><span class="fn">@agent.tool_plain</span>
 <span class="kw">def</span> get_user(ctx: <span class="ty">RunContext</span>[<span class="ty">str</span>]) -&gt; <span class="ty">str</span>:

@@ -16,8 +16,17 @@ addEventListener('load', () => {
   fit.style.width = (W / s) + 'px';
   while (fit.offsetHeight * s > avail && s > 0.55) { s -= 0.01; fit.style.width = (W / s) + 'px'; }
   fit.style.transform = `scale(${s})`;
+  // a code or output block still wider than its box: shrink its font a little (to 78% at most) so no line is cut off
+  for (const pre of document.querySelectorAll('pre')) {
+    const base = parseFloat(getComputedStyle(pre).fontSize);
+    for (let f = base; pre.scrollWidth > pre.clientWidth + 1 && f > base * 0.78; f -= 0.25) pre.style.fontSize = f + 'px';
+  }
   document.body.dataset.s = s.toFixed(3);
   document.body.dataset.over = fit.offsetHeight * s > avail + 2 ? '1' : '0';
+  // content wider than its box (a long code line, a crowded row of cards) is cut off or overlaps
+  const wide = [...document.querySelectorAll('.col, pre, .blk > div')].filter(e => e.scrollWidth > e.clientWidth + 2)
+    .map(e => (e.className || e.tagName).split(' ')[0] + '+' + (e.scrollWidth - e.clientWidth) + 'px');
+  document.body.dataset.wide = wide.length ? wide.join(',') : '0';
 });
 </script>
 </head><body><div class="page">
@@ -25,13 +34,14 @@ addEventListener('load', () => {
   <div>
     <div class="kicker">Learn Pydantic AI in 250 Prompts · Module 5 · <b>Prompt 107</b></div>
     <h1>Trace which tools were called</h1>
-    <div class="hook">Every tool call is saved in the run&#x27;s <b>messages</b>. Loop over them and look for <code class="i">ToolCallPart</code> (the request) and <code class="i">ToolReturnPart</code> (the result).</div>
+    <div class="hook">Every tool call is saved in the run&#x27;s <b>messages</b>. Loop over them and look for <code class="i">Tool<wbr>Call<wbr>Part</code> (the request) and <code class="i">Tool<wbr>Return<wbr>Part</code> (the result).</div>
     <div class="badges"><span class="badge kind">Concept</span><span class="badge">Module 5 · Tools</span></div>
   </div>
+  <div class="side"><div class="logos"><img class="pai" src="../logos/pydantic-ai.svg" alt="Pydantic AI"><span class="sep"></span><span class="model"><img src="../logos/claude.svg" alt="">Claude Haiku 5.5</span></div>
   <div class="ask"><div class="k"><span class="who">💬</span>Prompt #107 · send this to Claude</div>
-    <p>Show me how to trace which tools were called, with which arguments, by reading the messages.</p></div>
+    <p>Show me how to trace which tools were called, with which arguments, by reading the messages.</p></div></div>
 </header>
-<div class="main"><div class="fit"><div class="cols two"><div class="col"><div class="blk"><div class="label"><div class="num">1</div><h2>What result.all_messages() contains</h2></div><div class="flow"><div class="fbox c-slate"><div class="k">ModelRequest</div><div class="v">UserPromptPart</div><p>your question</p></div><div class="sep">→</div><div class="fbox c-blue"><div class="k">ModelResponse</div><div class="v">ToolCallPart</div><p>tool name + args</p></div><div class="sep">→</div><div class="fbox c-purple"><div class="k">ModelRequest</div><div class="v">ToolReturnPart</div><p>what your function returned</p></div><div class="sep">→</div><div class="fbox c-teal"><div class="k">ModelResponse</div><div class="v">TextPart</div><p>the final answer</p></div></div></div><div class="takeaways"><h3>Key takeaways</h3><div class="tk"><code class="i">all_messages()</code> and <code class="i">new_messages()</code> are methods.</div><div class="tk"><code class="i">ToolCallPart</code>: <code class="i">tool_name</code>, <code class="i">args</code>, <code class="i">tool_call_id</code>.</div><div class="tk"><code class="i">ToolReturnPart</code>: the value your tool returned.</div><div class="tk"><code class="i">args_as_dict()</code> always gives you a dict.</div></div></div><div class="col"><div class="blk"><div class="label"><div class="num">2</div><h2>trace_tools.py (agent from #105)</h2></div><div class="col" style="gap:12px"><pre class="code"><span class="kw">from</span> pydantic_ai.messages <span class="kw">import</span> <span class="ty">ToolCallPart</span>, <span class="ty">ToolReturnPart</span>
+<div class="main"><div class="fit"><div class="cols two"><div class="col"><div class="blk"><div class="label"><div class="num">1</div><h2>What result.<wbr>all_<wbr>messages(<wbr>) contains</h2></div><div class="flow"><div class="fbox c-slate"><div class="k">Model<wbr>Request</div><div class="v">UserPromptPart</div><p>your question</p></div><div class="sep">→</div><div class="fbox c-blue"><div class="k">Model<wbr>Response</div><div class="v">ToolCallPart</div><p>tool name + args</p></div><div class="sep">→</div><div class="fbox c-purple"><div class="k">Model<wbr>Request</div><div class="v">ToolReturnPart</div><p>what your function returned</p></div><div class="sep">→</div><div class="fbox c-teal"><div class="k">Model<wbr>Response</div><div class="v">TextPart</div><p>the final answer</p></div></div></div><div class="takeaways"><h3>Key takeaways</h3><div class="tk"><code class="i">all_<wbr>messages(<wbr>)</code> and <code class="i">new_<wbr>messages(<wbr>)</code> are methods.</div><div class="tk"><code class="i">Tool<wbr>Call<wbr>Part</code>: <code class="i">tool_name</code>, <code class="i">args</code>, <code class="i">tool_<wbr>call_<wbr>id</code>.</div><div class="tk"><code class="i">Tool<wbr>Return<wbr>Part</code>: the value your tool returned.</div><div class="tk"><code class="i">args_<wbr>as_<wbr>dict(<wbr>)</code> always gives you a dict.</div></div></div><div class="col"><div class="blk"><div class="label"><div class="num">2</div><h2>trace_<wbr>tools.<wbr>py (agent from #105)</h2></div><div class="col" style="gap:12px"><pre class="code"><span class="kw">from</span> pydantic_ai.messages <span class="kw">import</span> <span class="ty">ToolCallPart</span>, <span class="ty">ToolReturnPart</span>
 
 result = agent.run_sync(<span class="st">&quot;Roll a d20 and flip a coin&quot;</span>)
 <span class="kw">for</span> msg <span class="kw">in</span> result.all_messages():
@@ -44,7 +54,7 @@ result = agent.run_sync(<span class="st">&quot;Roll a d20 and flip a coin&quot;<
                   part.content)</pre><pre class="out"><span class="p">&gt;</span> python trace_tools.py
 CALL   roll_die {&#x27;sides&#x27;: 20}
 CALL   flip_coin {}
-RETURN roll_die 17
-RETURN flip_coin heads</pre></div></div></div></div></div></div>
-<div class="foot"><span class="try"><b>Try it:</b> also print <code class="i">result.usage.tool_calls</code> and compare it with your count.</span><span class="brand">Pydantic AI · The 250-Prompt Method</span></div>
+RETURN roll_die 9
+RETURN flip_coin tails</pre></div></div></div></div></div></div>
+<div class="foot"><span class="try"><b>Try it:</b> also print <code class="i">result.<wbr>usage.<wbr>tool_<wbr>calls</code> and compare it with your count.</span><span class="brand">Pydantic AI · The 250-Prompt Method</span></div>
 </div></body></html>

@@ -16,22 +16,32 @@ addEventListener('load', () => {
   fit.style.width = (W / s) + 'px';
   while (fit.offsetHeight * s > avail && s > 0.55) { s -= 0.01; fit.style.width = (W / s) + 'px'; }
   fit.style.transform = `scale(${s})`;
+  // a code or output block still wider than its box: shrink its font a little (to 78% at most) so no line is cut off
+  for (const pre of document.querySelectorAll('pre')) {
+    const base = parseFloat(getComputedStyle(pre).fontSize);
+    for (let f = base; pre.scrollWidth > pre.clientWidth + 1 && f > base * 0.78; f -= 0.25) pre.style.fontSize = f + 'px';
+  }
   document.body.dataset.s = s.toFixed(3);
   document.body.dataset.over = fit.offsetHeight * s > avail + 2 ? '1' : '0';
+  // content wider than its box (a long code line, a crowded row of cards) is cut off or overlaps
+  const wide = [...document.querySelectorAll('.col, pre, .blk > div')].filter(e => e.scrollWidth > e.clientWidth + 2)
+    .map(e => (e.className || e.tagName).split(' ')[0] + '+' + (e.scrollWidth - e.clientWidth) + 'px');
+  document.body.dataset.wide = wide.length ? wide.join(',') : '0';
 });
 </script>
 </head><body><div class="page">
 <header class="hero">
   <div>
     <div class="kicker">Learn Pydantic AI in 250 Prompts · Module 9 · <b>Prompt 207</b></div>
-    <h1>capture_run_messages(): see every step</h1>
-    <div class="hook">Wrap a run in <code class="i">capture_run_messages()</code> and you get the <b>full message list</b>: prompts, tool calls and tool results, even if the run fails.</div>
+    <h1>capture_<wbr>run_<wbr>messages(<wbr>): see every step</h1>
+    <div class="hook">Wrap a run in <code class="i">capture_<wbr>run_<wbr>messages(<wbr>)</code> and you get the <b>full message list</b>: prompts, tool calls and tool results, even if the run fails.</div>
     <div class="badges"><span class="badge kind">Concept</span><span class="badge">Module 9 · Testing, evals and observability</span><span class="badge free">No API key needed</span></div>
   </div>
+  <div class="side"><div class="logos"><img class="pai" src="../logos/pydantic-ai.svg" alt="Pydantic AI"></div>
   <div class="ask"><div class="k"><span class="who">💬</span>Prompt #207 · send this to Claude</div>
-    <p>Show me capture_run_messages() to assert which messages and tool calls happened.</p></div>
+    <p>Show me capture_run_messages() to assert which messages and tool calls happened.</p></div></div>
 </header>
-<div class="main"><div class="fit"><div class="cols two"><div class="col"><div class="blk"><div class="label"><div class="num">1</div><h2>A run with one tool call = 4 messages</h2></div><div class="flow"><div class="fbox c-slate"><div class="k">Request</div><div class="v">UserPromptPart</div><p>your question</p></div><div class="sep">→</div><div class="fbox c-blue"><div class="k">Response</div><div class="v">ToolCallPart</div><p>model asks for a tool</p></div><div class="sep">→</div><div class="fbox c-purple"><div class="k">Request</div><div class="v">ToolReturnPart</div><p>your tool&#x27;s result</p></div><div class="sep">→</div><div class="fbox c-teal"><div class="k">Response</div><div class="v">TextPart</div><p>the final answer</p></div></div></div><div class="takeaways"><h3>Key takeaways</h3><div class="tk">Messages alternate: Request, Response, Request…</div><div class="tk"><code class="i">ToolCallPart</code> has <code class="i">tool_name</code> and <code class="i">args</code>.</div><div class="tk">Works even when the run raises an error.</div><div class="tk">Great for asserting *which* tool was called.</div></div></div><div class="col"><div class="blk"><div class="label"><div class="num">2</div><h2>In code</h2></div><div class="col" style="gap:12px"><pre class="code"><span class="kw">from</span> pydantic_ai <span class="kw">import</span> capture_run_messages
+<div class="main"><div class="fit"><div class="cols two"><div class="col"><div class="blk"><div class="label"><div class="num">1</div><h2>A run with one tool call = 4 messages</h2></div><div class="flow"><div class="fbox c-slate"><div class="k">Request</div><div class="v">UserPromptPart</div><p>your question</p></div><div class="sep">→</div><div class="fbox c-blue"><div class="k">Response</div><div class="v">ToolCallPart</div><p>model asks for a tool</p></div><div class="sep">→</div><div class="fbox c-purple"><div class="k">Request</div><div class="v">ToolReturnPart</div><p>your tool&#x27;s result</p></div><div class="sep">→</div><div class="fbox c-teal"><div class="k">Response</div><div class="v">TextPart</div><p>the final answer</p></div></div></div><div class="takeaways"><h3>Key takeaways</h3><div class="tk">Messages alternate: Request, Response, Request…</div><div class="tk"><code class="i">Tool<wbr>Call<wbr>Part</code> has <code class="i">tool_name</code> and <code class="i">args</code>.</div><div class="tk">Works even when the run raises an error.</div><div class="tk">Great for asserting *which* tool was called.</div></div></div><div class="col"><div class="blk"><div class="label"><div class="num">2</div><h2>In code</h2></div><div class="col" style="gap:12px"><pre class="code"><span class="kw">from</span> pydantic_ai <span class="kw">import</span> capture_run_messages
 <span class="kw">from</span> pydantic_ai.models.test <span class="kw">import</span> <span class="ty">TestModel</span>
 <span class="kw">from</span> todo_app <span class="kw">import</span> agent
 
@@ -47,5 +57,5 @@ ModelRequest [&#x27;UserPromptPart&#x27;]
 ModelResponse [&#x27;ToolCallPart&#x27;]
 ModelRequest [&#x27;ToolReturnPart&#x27;]
 ModelResponse [&#x27;TextPart&#x27;]</pre></div></div></div></div></div></div>
-<div class="foot"><span class="try"><b>Try it:</b> assert on <code class="i">msgs[1].parts[0].args</code> to check the tool got the right arguments.</span><span class="brand">Pydantic AI · The 250-Prompt Method</span></div>
+<div class="foot"><span class="try"><b>Try it:</b> assert on <code class="i">msgs[1].<wbr>parts[0].<wbr>args</code> to check the tool got the right arguments.</span><span class="brand">Pydantic AI · The 250-Prompt Method</span></div>
 </div></body></html>

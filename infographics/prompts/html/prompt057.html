@@ -16,8 +16,17 @@ addEventListener('load', () => {
   fit.style.width = (W / s) + 'px';
   while (fit.offsetHeight * s > avail && s > 0.55) { s -= 0.01; fit.style.width = (W / s) + 'px'; }
   fit.style.transform = `scale(${s})`;
+  // a code or output block still wider than its box: shrink its font a little (to 78% at most) so no line is cut off
+  for (const pre of document.querySelectorAll('pre')) {
+    const base = parseFloat(getComputedStyle(pre).fontSize);
+    for (let f = base; pre.scrollWidth > pre.clientWidth + 1 && f > base * 0.78; f -= 0.25) pre.style.fontSize = f + 'px';
+  }
   document.body.dataset.s = s.toFixed(3);
   document.body.dataset.over = fit.offsetHeight * s > avail + 2 ? '1' : '0';
+  // content wider than its box (a long code line, a crowded row of cards) is cut off or overlaps
+  const wide = [...document.querySelectorAll('.col, pre, .blk > div')].filter(e => e.scrollWidth > e.clientWidth + 2)
+    .map(e => (e.className || e.tagName).split(' ')[0] + '+' + (e.scrollWidth - e.clientWidth) + 'px');
+  document.body.dataset.wide = wide.length ? wide.join(',') : '0';
 });
 </script>
 </head><body><div class="page">
@@ -28,8 +37,9 @@ addEventListener('load', () => {
     <div class="hook">You can mix a fixed text with several decorated functions. They are <b>joined in a fixed order</b>, separated by blank lines.</div>
     <div class="badges"><span class="badge kind">Concept</span><span class="badge">Module 3 · Instructions and system prompts</span></div>
   </div>
+  <div class="side"><div class="logos"><img class="pai" src="../logos/pydantic-ai.svg" alt="Pydantic AI"><span class="sep"></span><span class="model"><img src="../logos/claude.svg" alt="">Claude Haiku 5.5</span></div>
   <div class="ask"><div class="k"><span class="who">💬</span>Prompt #57 · send this to Claude</div>
-    <p>Show me how to combine static instructions with several dynamic instruction functions, and in what order they&#x27;re sent.</p></div>
+    <p>Show me how to combine static instructions with several dynamic instruction functions, and in what order they&#x27;re sent.</p></div></div>
 </header>
 <div class="main"><div class="fit"><div class="cols two"><div class="col"><div class="blk"><div class="label"><div class="num">1</div><h2>The order they are sent</h2></div><div class="flow"><div class="fbox c-slate"><div class="k">1 · Static</div><div class="v">Agent(instructions=)</div><p>the fixed text</p></div><div class="sep">→</div><div class="fbox c-blue"><div class="k">2 · Per run</div><div class="v">run_sync(instructions=)</div><p>only if you pass it</p></div><div class="sep">→</div><div class="fbox c-purple"><div class="k">3 · Dynamic</div><div class="v">@agent.instructions</div><p>first function defined</p></div><div class="sep">→</div><div class="fbox c-teal"><div class="k">4 · Dynamic</div><div class="v">@agent.instructions</div><p>next function, and so on</p></div></div></div><div class="takeaways"><h3>Key takeaways</h3><div class="tk">All parts end up in one instructions text.</div><div class="tk">Static text comes first, functions follow.</div><div class="tk">Functions run in the order you defined them.</div><div class="tk">Printed from a real Haiku 5.5 run.</div></div></div><div class="col"><div class="blk"><div class="label"><div class="num">2</div><h2>order.py</h2></div><div class="col" style="gap:12px"><pre class="code"><span class="kw">from</span> pydantic_ai <span class="kw">import</span> <span class="ty">Agent</span>
 

@@ -16,8 +16,17 @@ addEventListener('load', () => {
   fit.style.width = (W / s) + 'px';
   while (fit.offsetHeight * s > avail && s > 0.55) { s -= 0.01; fit.style.width = (W / s) + 'px'; }
   fit.style.transform = `scale(${s})`;
+  // a code or output block still wider than its box: shrink its font a little (to 78% at most) so no line is cut off
+  for (const pre of document.querySelectorAll('pre')) {
+    const base = parseFloat(getComputedStyle(pre).fontSize);
+    for (let f = base; pre.scrollWidth > pre.clientWidth + 1 && f > base * 0.78; f -= 0.25) pre.style.fontSize = f + 'px';
+  }
   document.body.dataset.s = s.toFixed(3);
   document.body.dataset.over = fit.offsetHeight * s > avail + 2 ? '1' : '0';
+  // content wider than its box (a long code line, a crowded row of cards) is cut off or overlaps
+  const wide = [...document.querySelectorAll('.col, pre, .blk > div')].filter(e => e.scrollWidth > e.clientWidth + 2)
+    .map(e => (e.className || e.tagName).split(' ')[0] + '+' + (e.scrollWidth - e.clientWidth) + 'px');
+  document.body.dataset.wide = wide.length ? wide.join(',') : '0';
 });
 </script>
 </head><body><div class="page">
@@ -28,8 +37,9 @@ addEventListener('load', () => {
     <div class="hook">Smaller models fill <b>small, flat, well-named</b> schemas much more reliably. Make the schema easy and save money.</div>
     <div class="badges"><span class="badge kind">Concept</span><span class="badge">Module 4 · Structured output</span></div>
   </div>
+  <div class="side"><div class="logos"><img class="pai" src="../logos/pydantic-ai.svg" alt="Pydantic AI"></div>
   <div class="ask"><div class="k"><span class="who">💬</span>Prompt #94 · send this to Claude</div>
-    <p>How do I keep output models small and clear so cheaper models still fill them reliably?</p></div>
+    <p>How do I keep output models small and clear so cheaper models still fill them reliably?</p></div></div>
 </header>
 <div class="main"><div class="fit"><div class="cols two"><div class="col"><div class="blk"><div class="label"><div class="num">1</div><h2>Hard vs easy schemas</h2></div><div class="compare"><div class="col left"><h3>Hard to fill</h3><ul><li>Short names like <code class="i">d</code>, <code class="i">v</code>, <code class="i">meta</code></li><li><code class="i">dict[str, Any]</code> and deep nesting</li><li>20+ fields in one go</li><li>Free text where a choice would do</li></ul></div><div class="col right"><h3>Easy to fill</h3><ul><li>Clear names: <code class="i">product</code>, <code class="i">stars</code></li><li>Flat fields, max 1 level of nesting</li><li>Only the fields you will use</li><li><code class="i">Literal</code> choices and <code class="i">Field</code> limits</li></ul></div></div></div><div class="takeaways"><h3>Key takeaways</h3><div class="tk">Fewer fields = fewer mistakes.</div><div class="tk">Names and descriptions are free documentation.</div><div class="tk">Use <code class="i">Literal</code> instead of open strings.</div><div class="tk">Split a huge model into two smaller runs.</div></div></div><div class="col"><div class="blk"><div class="label"><div class="num">2</div><h2>Before and after</h2></div><div class="col" style="gap:12px"><pre class="code"><span class="cm"># Hard for small models</span>
 <span class="kw">class</span> <span class="ty">Thing</span>(<span class="ty">BaseModel</span>):

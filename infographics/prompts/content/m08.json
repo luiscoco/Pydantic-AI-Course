@@ -332,7 +332,7 @@
   },
   "code": "async def main():\n    async with agent.iter(\"Rome weather?\") as run:\n        async for node in run:\n            if Agent.is_model_request_node(node):\n                print(\"-> asking the model\")\n            elif Agent.is_call_tools_node(node):\n                parts = node.model_response.parts\n                print(\"<-\", [type(p).__name__ for p in parts])\n            elif Agent.is_end_node(node):\n                print(\"done:\", node.data.output)\n    print(run.usage)",
   "codeLabel": "iter.py  (agent with a weather tool)",
-  "output": "> python iter.py\n-> asking the model\n<- ['ToolCallPart']\n-> asking the model\n<- ['TextPart']\ndone: It's sunny and 22°C in Rome.\nRunUsage(input_tokens=212,\n  output_tokens=31, requests=2)",
+  "output": "> python iter.py\n-> asking the model\n<- ['ToolCallPart']\n-> asking the model\n<- ['ThinkingPart', 'TextPart']\ndone: Rome is currently 6.4°C (about 44°F)\nand mainly clear.\nRunUsage(…, input_tokens=836,\n  output_tokens=142, requests=2, …)",
   "takeaways": [
    "`iter()` exposes the agent loop node by node.",
    "Use `Agent.is_..._node()` helpers to branch.",
@@ -758,7 +758,7 @@
   },
   "code": "from pydantic import BaseModel, Field\nfrom pydantic_ai import Agent\n\nclass Order(BaseModel):\n    item: str = Field(description=\"Product name\")\n    qty: int = Field(gt=0, le=10, description=\"1 to 10 units\")\n\nagent = Agent(\"anthropic:claude-haiku-5-5\")\n\n@agent.tool_plain\ndef place_order(order: Order) -> str:\n    \"\"\"Place an order for the customer.\"\"\"\n    return f\"Ordered {order.qty} x {order.item}\"",
   "codeLabel": "order_tool.py",
-  "output": "# the model first sent qty=50; it got back:\nloc: ['qty']\nmsg: Input should be less than or equal\n     to 10\n# retry with qty=10 -> \"Ordered 10 x pen\"",
+  "output": "# the model first sent qty=50; it got back:\nloc: ['qty']\nmsg: Input should be less than or equal\n     to 10\n# retry with qty=10 -> \"Ordered 10 x pens\"",
   "takeaways": [
    "Your function only ever sees valid data.",
    "`Field(...)` limits become the JSON schema.",

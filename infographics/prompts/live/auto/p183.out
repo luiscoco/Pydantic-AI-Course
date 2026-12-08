@@ -1,0 +1,6 @@
+-> asking the model
+<- ['ToolCallPart']
+-> asking the model
+<- ['ThinkingPart', 'TextPart']
+done: Rome is currently 6.4°C (about 44°F) and mainly clear.
+RunUsage(cost=Decimal('0.0001546'), details={'input_tokens': 836, 'output_tokens': 142, 'cache_creation_input_tokens': 0, 'cache_read_input_tokens': 0, 'thinking_tokens': 66}, input_tokens=836, output_reasoning_tokens=66, output_tokens=142, requests=2, tool_calls=1)

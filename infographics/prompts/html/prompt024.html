@@ -16,8 +16,17 @@ addEventListener('load', () => {
   fit.style.width = (W / s) + 'px';
   while (fit.offsetHeight * s > avail && s > 0.55) { s -= 0.01; fit.style.width = (W / s) + 'px'; }
   fit.style.transform = `scale(${s})`;
+  // a code or output block still wider than its box: shrink its font a little (to 78% at most) so no line is cut off
+  for (const pre of document.querySelectorAll('pre')) {
+    const base = parseFloat(getComputedStyle(pre).fontSize);
+    for (let f = base; pre.scrollWidth > pre.clientWidth + 1 && f > base * 0.78; f -= 0.25) pre.style.fontSize = f + 'px';
+  }
   document.body.dataset.s = s.toFixed(3);
   document.body.dataset.over = fit.offsetHeight * s > avail + 2 ? '1' : '0';
+  // content wider than its box (a long code line, a crowded row of cards) is cut off or overlaps
+  const wide = [...document.querySelectorAll('.col, pre, .blk > div')].filter(e => e.scrollWidth > e.clientWidth + 2)
+    .map(e => (e.className || e.tagName).split(' ')[0] + '+' + (e.scrollWidth - e.clientWidth) + 'px');
+  document.body.dataset.wide = wide.length ? wide.join(',') : '0';
 });
 </script>
 </head><body><div class="page">
@@ -28,10 +37,11 @@ addEventListener('load', () => {
     <div class="hook">Never paste keys into code. Put them in a <b>.env</b> file, load it with <b>python-dotenv</b>, and Pydantic AI picks them up from the <b>environment</b> automatically.</div>
     <div class="badges"><span class="badge kind">Concept</span><span class="badge">Module 1 · Python and Pydantic foundations</span></div>
   </div>
+  <div class="side"><div class="logos"><img class="pai" src="../logos/pydantic-ai.svg" alt="Pydantic AI"></div>
   <div class="ask"><div class="k"><span class="who">💬</span>Prompt #24 · send this to Claude</div>
-    <p>Explain environment variables and .env files for storing API keys safely, using python-dotenv.</p></div>
+    <p>Explain environment variables and .env files for storing API keys safely, using python-dotenv.</p></div></div>
 </header>
-<div class="main"><div class="fit"><div class="cols two"><div class="col"><div class="blk"><div class="label"><div class="num">1</div><h2>How a key reaches the provider</h2></div><div class="flow"><div class="fbox c-slate"><div class="k">File</div><div class="v">.env</div><p><code class="i">ANTHROPIC_API_KEY=sk-ant-…</code></p></div><div class="sep">→</div><div class="fbox c-blue"><div class="k">Load</div><div class="v">load_dotenv()</div><p>copies lines into the environment</p></div><div class="sep">→</div><div class="fbox c-purple"><div class="k">Environment</div><div class="v">os.environ</div><p>visible to the whole process</p></div><div class="sep">→</div><div class="fbox c-teal"><div class="k">Pydantic AI</div><div class="v">Agent(&quot;anthropic:…&quot;)</div><p>finds the key by name</p></div></div></div><div class="takeaways"><h3>Key takeaways</h3><div class="tk"><code class="i">uv add python-dotenv</code> (or pip install).</div><div class="tk">Call <code class="i">load_dotenv()</code> before creating agents.</div><div class="tk">Real environment variables win by default.</div><div class="tk">Never print or log a real key.</div></div></div><div class="col"><div class="blk"><div class="label"><div class="num">2</div><h2>load_keys.py</h2></div><div class="col" style="gap:12px"><pre class="code"><span class="cm"># .env (one line per key, no quotes needed)</span>
+<div class="main"><div class="fit"><div class="cols two"><div class="col"><div class="blk"><div class="label"><div class="num">1</div><h2>How a key reaches the provider</h2></div><div class="flow"><div class="fbox c-slate"><div class="k">File</div><div class="v">.env</div><p><code class="i">ANTHROPIC_<wbr>API_<wbr>KEY=<wbr>sk-ant-…</code></p></div><div class="sep">→</div><div class="fbox c-blue"><div class="k">Load</div><div class="v">load_dotenv()</div><p>copies lines into the environment</p></div><div class="sep">→</div><div class="fbox c-purple"><div class="k">Environment</div><div class="v">os.environ</div><p>visible to the whole process</p></div><div class="sep">→</div><div class="fbox c-teal"><div class="k">Pydantic AI</div><div class="v">Agent(&quot;anthropic:…&quot;)</div><p>finds the key by name</p></div></div></div><div class="takeaways"><h3>Key takeaways</h3><div class="tk"><code class="i">uv add python-dotenv</code> (or pip install).</div><div class="tk">Call <code class="i">load_<wbr>dotenv(<wbr>)</code> before creating agents.</div><div class="tk">Real environment variables win by default.</div><div class="tk">Never print or log a real key.</div></div></div><div class="col"><div class="blk"><div class="label"><div class="num">2</div><h2>load_<wbr>keys.<wbr>py</h2></div><div class="col" style="gap:12px"><pre class="code"><span class="cm"># .env (one line per key, no quotes needed)</span>
 <span class="cm"># ANTHROPIC_API_KEY=sk-ant-...</span>
 
 <span class="kw">import</span> os
@@ -40,6 +50,6 @@ addEventListener('load', () => {
 load_dotenv()          <span class="cm"># reads .env into os.environ</span>
 key = os.getenv(<span class="st">&quot;ANTHROPIC_API_KEY&quot;</span>)
 print(<span class="st">&quot;key loaded:&quot;</span>, key <span class="kw">is</span> <span class="kw">not</span> <span class="kw">None</span>)</pre><pre class="out"><span class="p">&gt;</span> python load_keys.py
-key loaded: True</pre></div></div><div class="callout warn"><div class="ct">Keep it out of Git</div>Add <code class="i">.env</code> to <code class="i">.gitignore</code> <b>before</b> your first commit. Share a <code class="i">.env.example</code> with empty values instead.</div></div></div></div></div>
-<div class="foot"><span class="try"><b>Try it:</b> create <code class="i">.env.example</code> listing the key names your project needs, with no values.</span><span class="brand">Pydantic AI · The 250-Prompt Method</span></div>
+key loaded: True</pre></div></div><div class="callout warn"><div class="ct">Keep it out of Git</div>Add <code class="i">.env</code> to <code class="i">.gitignore</code> <b>before</b> your first commit. Share a <code class="i">.<wbr>env.<wbr>example</code> with empty values instead.</div></div></div></div></div>
+<div class="foot"><span class="try"><b>Try it:</b> create <code class="i">.<wbr>env.<wbr>example</code> listing the key names your project needs, with no values.</span><span class="brand">Pydantic AI · The 250-Prompt Method</span></div>
 </div></body></html>

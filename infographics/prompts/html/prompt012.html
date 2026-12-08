@@ -16,8 +16,17 @@ addEventListener('load', () => {
   fit.style.width = (W / s) + 'px';
   while (fit.offsetHeight * s > avail && s > 0.55) { s -= 0.01; fit.style.width = (W / s) + 'px'; }
   fit.style.transform = `scale(${s})`;
+  // a code or output block still wider than its box: shrink its font a little (to 78% at most) so no line is cut off
+  for (const pre of document.querySelectorAll('pre')) {
+    const base = parseFloat(getComputedStyle(pre).fontSize);
+    for (let f = base; pre.scrollWidth > pre.clientWidth + 1 && f > base * 0.78; f -= 0.25) pre.style.fontSize = f + 'px';
+  }
   document.body.dataset.s = s.toFixed(3);
   document.body.dataset.over = fit.offsetHeight * s > avail + 2 ? '1' : '0';
+  // content wider than its box (a long code line, a crowded row of cards) is cut off or overlaps
+  const wide = [...document.querySelectorAll('.col, pre, .blk > div')].filter(e => e.scrollWidth > e.clientWidth + 2)
+    .map(e => (e.className || e.tagName).split(' ')[0] + '+' + (e.scrollWidth - e.clientWidth) + 'px');
+  document.body.dataset.wide = wide.length ? wide.join(',') : '0';
 });
 </script>
 </head><body><div class="page">
@@ -28,8 +37,9 @@ addEventListener('load', () => {
     <div class="hook">When an LLM fills your model, the <b>field names and descriptions are its only instructions</b> for that field. Vague fields get vague answers.</div>
     <div class="badges"><span class="badge kind">Concept</span><span class="badge">Module 1 · Python and Pydantic foundations</span></div>
   </div>
+  <div class="side"><div class="logos"><img class="pai" src="../logos/pydantic-ai.svg" alt="Pydantic AI"></div>
   <div class="ask"><div class="k"><span class="who">💬</span>Prompt #12 · send this to Claude</div>
-    <p>Why do field descriptions matter so much when an LLM fills a model? Show a before-and-after.</p></div>
+    <p>Why do field descriptions matter so much when an LLM fills a model? Show a before-and-after.</p></div></div>
 </header>
 <div class="main"><div class="fit"><div class="cols two"><div class="col"><div class="blk"><div class="label"><div class="num">1</div><h2>Same invoice, two models</h2></div><div class="compare"><div class="col left"><h3>Before: no descriptions</h3><ul><li><code class="i">date: str</code> → <code class="i">&quot;next Friday&quot;</code></li><li><code class="i">amount: float</code> → <code class="i">1210.0</code>  (with tax? without?)</li><li><code class="i">currency: str</code> → <code class="i">&quot;euros&quot;</code></li><li>Valid types, but useless for your code</li></ul></div><div class="col right"><h3>After: clear descriptions</h3><ul><li><code class="i">date</code> → <code class="i">&quot;2026-12-11&quot;</code> (ISO format asked)</li><li><code class="i">amount</code> → <code class="i">1000.0</code> (&quot;before tax&quot; asked)</li><li><code class="i">currency</code> → <code class="i">&quot;EUR&quot;</code> (&quot;ISO 4217 code&quot; asked)</li><li>Consistent, ready to store</li></ul></div></div></div><div class="takeaways"><h3>Key takeaways</h3><div class="tk">Write descriptions for the LLM, not for you.</div><div class="tk">State formats, units and edge cases.</div><div class="tk">Good field names help too: <code class="i">amount_eur</code>.</div><div class="tk">Combine with <code class="i">Literal</code> to forbid free text.</div></div></div><div class="col"><div class="blk"><div class="label"><div class="num">2</div><h2>The &quot;after&quot; model</h2></div><div class="col" style="gap:12px"><pre class="code"><span class="kw">from</span> pydantic <span class="kw">import</span> <span class="ty">BaseModel</span>, <span class="ty">Field</span>
 

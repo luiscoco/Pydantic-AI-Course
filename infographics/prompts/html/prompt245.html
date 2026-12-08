@@ -16,8 +16,17 @@ addEventListener('load', () => {
   fit.style.width = (W / s) + 'px';
   while (fit.offsetHeight * s > avail && s > 0.55) { s -= 0.01; fit.style.width = (W / s) + 'px'; }
   fit.style.transform = `scale(${s})`;
+  // a code or output block still wider than its box: shrink its font a little (to 78% at most) so no line is cut off
+  for (const pre of document.querySelectorAll('pre')) {
+    const base = parseFloat(getComputedStyle(pre).fontSize);
+    for (let f = base; pre.scrollWidth > pre.clientWidth + 1 && f > base * 0.78; f -= 0.25) pre.style.fontSize = f + 'px';
+  }
   document.body.dataset.s = s.toFixed(3);
   document.body.dataset.over = fit.offsetHeight * s > avail + 2 ? '1' : '0';
+  // content wider than its box (a long code line, a crowded row of cards) is cut off or overlaps
+  const wide = [...document.querySelectorAll('.col, pre, .blk > div')].filter(e => e.scrollWidth > e.clientWidth + 2)
+    .map(e => (e.className || e.tagName).split(' ')[0] + '+' + (e.scrollWidth - e.clientWidth) + 'px');
+  document.body.dataset.wide = wide.length ? wide.join(',') : '0';
 });
 </script>
 </head><body><div class="page">
@@ -28,10 +37,11 @@ addEventListener('load', () => {
     <div class="hook">Combine RAG, tools, <b>human approval</b> and evals in one support agent. Refunds only happen after a person says yes.</div>
     <div class="badges"><span class="badge kind">Mini-project</span><span class="badge">Module 10 · Multi-agent apps, MCP and capstone projects</span></div>
   </div>
+  <div class="side"><div class="logos"><img class="pai" src="../logos/pydantic-ai.svg" alt="Pydantic AI"><span class="sep"></span><span class="model"><img src="../logos/claude.svg" alt="">Claude Haiku 5.5</span></div>
   <div class="ask"><div class="k"><span class="who">💬</span>Prompt #245 · send this to Claude</div>
-    <p>Capstone 1: a customer-support agent with RAG over FAQs, an order-lookup tool, human approval for refunds, and evals.</p></div>
+    <p>Capstone 1: a customer-support agent with RAG over FAQs, an order-lookup tool, human approval for refunds, and evals.</p></div></div>
 </header>
-<div class="main"><div class="fit"><div class="cols two"><div class="col"><div class="blk"><div class="label"><div class="num">1</div><h2>Build it in five steps</h2></div><div class="steps n5"><div class="step"><div class="sn">1</div><h3>FAQ search</h3><p><code class="i">search_faq</code> tool over your FAQ Markdown (prompt 239).</p></div><div class="step"><div class="sn">2</div><h3>Order lookup</h3><p><code class="i">get_order(ctx)</code> reads the order for the customer in <code class="i">deps</code> only.</p></div><div class="step"><div class="sn">3</div><h3>Refund = approval</h3><p><code class="i">requires_approval=True</code>; the run ends with <code class="i">DeferredToolRequests</code>.</p></div><div class="step"><div class="sn">4</div><h3>Human decides</h3><p>Show the request; resume with <code class="i">DeferredToolResults</code>.</p></div><div class="step"><div class="sn">5</div><h3>Evals</h3><p>15 cases: FAQ, order status, refund asks, off-topic; <code class="i">LLMJudge</code> for tone.</p></div></div></div><div class="takeaways"><h3>Key takeaways</h3><div class="tk">Risky actions wait for a human decision.</div><div class="tk">Customer ids come from deps, never the model.</div><div class="tk">Evals prove quality before launch.</div></div></div><div class="col"><div class="blk"><div class="label"><div class="num">2</div><h2>In code</h2></div><div class="col" style="gap:12px"><pre class="code">support = <span class="ty">Agent</span>(<span class="st">&quot;anthropic:claude-haiku-5-5&quot;</span>, deps_type=<span class="ty">Shop</span>,
+<div class="main"><div class="fit"><div class="cols two"><div class="col"><div class="blk"><div class="label"><div class="num">1</div><h2>Build it in five steps</h2></div><div class="steps n5"><div class="step"><div class="sn">1</div><h3>FAQ search</h3><p><code class="i">search_faq</code> tool over your FAQ Markdown (prompt 239).</p></div><div class="step"><div class="sn">2</div><h3>Order lookup</h3><p><code class="i">get_<wbr>order(<wbr>ctx)</code> reads the order for the customer in <code class="i">deps</code> only.</p></div><div class="step"><div class="sn">3</div><h3>Refund = approval</h3><p><code class="i">requires_<wbr>approval=<wbr>True</code>; the run ends with <code class="i">Deferred<wbr>Tool<wbr>Requests</code>.</p></div><div class="step"><div class="sn">4</div><h3>Human decides</h3><p>Show the request; resume with <code class="i">Deferred<wbr>Tool<wbr>Results</code>.</p></div><div class="step"><div class="sn">5</div><h3>Evals</h3><p>15 cases: FAQ, order status, refund asks, off-topic; <code class="i">LLMJudge</code> for tone.</p></div></div></div><div class="takeaways"><h3>Key takeaways</h3><div class="tk">Risky actions wait for a human decision.</div><div class="tk">Customer ids come from deps, never the model.</div><div class="tk">Evals prove quality before launch.</div></div></div><div class="col"><div class="blk"><div class="label"><div class="num">2</div><h2>In code</h2></div><div class="col" style="gap:12px"><pre class="code">support = <span class="ty">Agent</span>(<span class="st">&quot;anthropic:claude-haiku-5-5&quot;</span>, deps_type=<span class="ty">Shop</span>,
                 output_type=[<span class="ty">str</span>, <span class="ty">DeferredToolRequests</span>])
 
 <span class="fn">@support.tool</span>(requires_approval=<span class="kw">True</span>)

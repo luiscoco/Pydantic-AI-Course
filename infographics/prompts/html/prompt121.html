@@ -16,8 +16,17 @@ addEventListener('load', () => {
   fit.style.width = (W / s) + 'px';
   while (fit.offsetHeight * s > avail && s > 0.55) { s -= 0.01; fit.style.width = (W / s) + 'px'; }
   fit.style.transform = `scale(${s})`;
+  // a code or output block still wider than its box: shrink its font a little (to 78% at most) so no line is cut off
+  for (const pre of document.querySelectorAll('pre')) {
+    const base = parseFloat(getComputedStyle(pre).fontSize);
+    for (let f = base; pre.scrollWidth > pre.clientWidth + 1 && f > base * 0.78; f -= 0.25) pre.style.fontSize = f + 'px';
+  }
   document.body.dataset.s = s.toFixed(3);
   document.body.dataset.over = fit.offsetHeight * s > avail + 2 ? '1' : '0';
+  // content wider than its box (a long code line, a crowded row of cards) is cut off or overlaps
+  const wide = [...document.querySelectorAll('.col, pre, .blk > div')].filter(e => e.scrollWidth > e.clientWidth + 2)
+    .map(e => (e.className || e.tagName).split(' ')[0] + '+' + (e.scrollWidth - e.clientWidth) + 'px');
+  document.body.dataset.wide = wide.length ? wide.join(',') : '0';
 });
 </script>
 </head><body><div class="page">
@@ -28,10 +37,11 @@ addEventListener('load', () => {
     <div class="hook">Tools <b>gather</b> the data, <code class="i">output_type</code> <b>shapes</b> the final answer. The model calls tools as needed, then must return a valid Pydantic object.</div>
     <div class="badges"><span class="badge kind">Concept</span><span class="badge">Module 5 · Tools</span></div>
   </div>
+  <div class="side"><div class="logos"><img class="pai" src="../logos/pydantic-ai.svg" alt="Pydantic AI"><span class="sep"></span><span class="model"><img src="../logos/claude.svg" alt="">Claude Haiku 5.5</span></div>
   <div class="ask"><div class="k"><span class="who">💬</span>Prompt #121 · send this to Claude</div>
-    <p>Show me how tools and structured output work together in one agent.</p></div>
+    <p>Show me how tools and structured output work together in one agent.</p></div></div>
 </header>
-<div class="main"><div class="fit"><div class="cols two"><div class="col"><div class="blk"><div class="label"><div class="num">1</div><h2>Inside one run</h2></div><div class="flow"><div class="fbox c-slate"><div class="k">Prompt</div><div class="v">&quot;Pack for Lisbon&quot;</div><p>a question</p></div><div class="sep">→</div><div class="fbox c-blue"><div class="k">Tool calls</div><div class="v">weather(&quot;Lisbon&quot;)</div><p>fetch real data</p></div><div class="sep">→</div><div class="fbox c-purple"><div class="k">Output tool</div><div class="v">final_result</div><p>model fills your model&#x27;s fields</p></div><div class="sep">→</div><div class="fbox c-teal"><div class="k">Validated</div><div class="v">PackingList</div><p>typed object in <code class="i">result.output</code></p></div></div></div><div class="takeaways"><h3>Key takeaways</h3><div class="tk">Tools and <code class="i">output_type</code> work in the same run.</div><div class="tk">The final answer is validated like any output.</div><div class="tk">Tool data flows into the typed fields.</div><div class="tk"><code class="i">result.output</code> is a <code class="i">PackingList</code>, not text.</div></div></div><div class="col"><div class="blk"><div class="label"><div class="num">2</div><h2>packing.py</h2></div><div class="col" style="gap:12px"><pre class="code"><span class="kw">from</span> pydantic <span class="kw">import</span> <span class="ty">BaseModel</span>
+<div class="main"><div class="fit"><div class="cols two"><div class="col"><div class="blk"><div class="label"><div class="num">1</div><h2>Inside one run</h2></div><div class="flow"><div class="fbox c-slate"><div class="k">Prompt</div><div class="v">&quot;Pack for Lisbon&quot;</div><p>a question</p></div><div class="sep">→</div><div class="fbox c-blue"><div class="k">Tool calls</div><div class="v">weather(&quot;Lisbon&quot;)</div><p>fetch real data</p></div><div class="sep">→</div><div class="fbox c-purple"><div class="k">Output tool</div><div class="v">final_result</div><p>model fills your model&#x27;s fields</p></div><div class="sep">→</div><div class="fbox c-teal"><div class="k">Validated</div><div class="v">PackingList</div><p>typed object in <code class="i">result.<wbr>output</code></p></div></div></div><div class="takeaways"><h3>Key takeaways</h3><div class="tk">Tools and <code class="i">output_type</code> work in the same run.</div><div class="tk">The final answer is validated like any output.</div><div class="tk">Tool data flows into the typed fields.</div><div class="tk"><code class="i">result.<wbr>output</code> is a <code class="i">PackingList</code>, not text.</div></div></div><div class="col"><div class="blk"><div class="label"><div class="num">2</div><h2>packing.py</h2></div><div class="col" style="gap:12px"><pre class="code"><span class="kw">from</span> pydantic <span class="kw">import</span> <span class="ty">BaseModel</span>
 <span class="kw">from</span> pydantic_ai <span class="kw">import</span> <span class="ty">Agent</span>
 <span class="kw">class</span> <span class="ty">PackingList</span>(<span class="ty">BaseModel</span>):
     city: <span class="ty">str</span>
@@ -55,5 +65,5 @@ cobbled streets&#x27;, &#x27;Sunscreen and sunglasses&#x27;,
 &#x27;Refillable water bottle&#x27;, &#x27;Universal power
 adapter (Type C/F)&#x27;, &#x27;Swimsuit if visiting
 beaches&#x27;]</pre></div></div></div></div></div></div>
-<div class="foot"><span class="try"><b>Try it:</b> add <code class="i">bring_umbrella: bool</code> to the model and check it matches <code class="i">rain</code>.</span><span class="brand">Pydantic AI · The 250-Prompt Method</span></div>
+<div class="foot"><span class="try"><b>Try it:</b> add <code class="i">bring_<wbr>umbrella: bool</code> to the model and check it matches <code class="i">rain</code>.</span><span class="brand">Pydantic AI · The 250-Prompt Method</span></div>
 </div></body></html>

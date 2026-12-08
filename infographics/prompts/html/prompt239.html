@@ -16,8 +16,17 @@ addEventListener('load', () => {
   fit.style.width = (W / s) + 'px';
   while (fit.offsetHeight * s > avail && s > 0.55) { s -= 0.01; fit.style.width = (W / s) + 'px'; }
   fit.style.transform = `scale(${s})`;
+  // a code or output block still wider than its box: shrink its font a little (to 78% at most) so no line is cut off
+  for (const pre of document.querySelectorAll('pre')) {
+    const base = parseFloat(getComputedStyle(pre).fontSize);
+    for (let f = base; pre.scrollWidth > pre.clientWidth + 1 && f > base * 0.78; f -= 0.25) pre.style.fontSize = f + 'px';
+  }
   document.body.dataset.s = s.toFixed(3);
   document.body.dataset.over = fit.offsetHeight * s > avail + 2 ? '1' : '0';
+  // content wider than its box (a long code line, a crowded row of cards) is cut off or overlaps
+  const wide = [...document.querySelectorAll('.col, pre, .blk > div')].filter(e => e.scrollWidth > e.clientWidth + 2)
+    .map(e => (e.className || e.tagName).split(' ')[0] + '+' + (e.scrollWidth - e.clientWidth) + 'px');
+  document.body.dataset.wide = wide.length ? wide.join(',') : '0';
 });
 </script>
 </head><body><div class="page">
@@ -28,8 +37,9 @@ addEventListener('load', () => {
     <div class="hook">Start simple: load a folder of <code class="i">.md</code> files and give the agent a <code class="i">search_docs</code> <b>tool</b>. Keyword scoring is enough to begin; swap in embeddings later.</div>
     <div class="badges"><span class="badge kind">Concept</span><span class="badge">Module 10 · Multi-agent apps, MCP and capstone projects</span></div>
   </div>
+  <div class="side"><div class="logos"><img class="pai" src="../logos/pydantic-ai.svg" alt="Pydantic AI"><span class="sep"></span><span class="model"><img src="../logos/claude.svg" alt="">Claude Haiku 5.5</span></div>
   <div class="ask"><div class="k"><span class="who">💬</span>Prompt #239 · send this to Claude</div>
-    <p>Show me a minimal RAG agent over a folder of Markdown files with a search_docs tool.</p></div>
+    <p>Show me a minimal RAG agent over a folder of Markdown files with a search_docs tool.</p></div></div>
 </header>
 <div class="main"><div class="fit"><div class="cols two"><div class="col"><div class="blk"><div class="label"><div class="num">1</div><h2>What happens on a question</h2></div><div class="flow"><div class="fbox c-slate"><div class="k">Question</div><div class="v">“reset password?”</div><p>from the user</p></div><div class="sep">→</div><div class="fbox c-blue"><div class="k">Tool call</div><div class="v">search_docs(query)</div><p>the model chooses words</p></div><div class="sep">→</div><div class="fbox c-purple"><div class="k">Top 3 files</div><div class="v">file + text</div><p>best keyword match</p></div><div class="sep">→</div><div class="fbox c-teal"><div class="k">Answer</div><div class="v">from the docs</div><p>and names the file</p></div></div></div><div class="takeaways"><h3>Key takeaways</h3><div class="tk">RAG is just a search tool plus good instructions.</div><div class="tk">Return the file name so the answer can cite it.</div><div class="tk">Trim long texts to save tokens.</div><div class="tk">Keep the tool, swap keyword search for embeddings.</div></div></div><div class="col"><div class="blk"><div class="label"><div class="num">2</div><h2>In code</h2></div><div class="col" style="gap:12px"><pre class="code"><span class="kw">from</span> pathlib <span class="kw">import</span> <span class="ty">Path</span>
 <span class="kw">from</span> pydantic_ai <span class="kw">import</span> <span class="ty">Agent</span>

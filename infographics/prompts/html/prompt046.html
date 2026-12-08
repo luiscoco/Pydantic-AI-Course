@@ -16,8 +16,17 @@ addEventListener('load', () => {
   fit.style.width = (W / s) + 'px';
   while (fit.offsetHeight * s > avail && s > 0.55) { s -= 0.01; fit.style.width = (W / s) + 'px'; }
   fit.style.transform = `scale(${s})`;
+  // a code or output block still wider than its box: shrink its font a little (to 78% at most) so no line is cut off
+  for (const pre of document.querySelectorAll('pre')) {
+    const base = parseFloat(getComputedStyle(pre).fontSize);
+    for (let f = base; pre.scrollWidth > pre.clientWidth + 1 && f > base * 0.78; f -= 0.25) pre.style.fontSize = f + 'px';
+  }
   document.body.dataset.s = s.toFixed(3);
   document.body.dataset.over = fit.offsetHeight * s > avail + 2 ? '1' : '0';
+  // content wider than its box (a long code line, a crowded row of cards) is cut off or overlaps
+  const wide = [...document.querySelectorAll('.col, pre, .blk > div')].filter(e => e.scrollWidth > e.clientWidth + 2)
+    .map(e => (e.className || e.tagName).split(' ')[0] + '+' + (e.scrollWidth - e.clientWidth) + 'px');
+  document.body.dataset.wide = wide.length ? wide.join(',') : '0';
 });
 </script>
 </head><body><div class="page">
@@ -28,10 +37,11 @@ addEventListener('load', () => {
     <div class="hook">When an answer looks wrong, look at <b>what was really sent and received</b>. Every run keeps a list of messages, made of typed <b>parts</b>.</div>
     <div class="badges"><span class="badge kind">Concept</span><span class="badge">Module 2 · Setup and your first agent</span></div>
   </div>
+  <div class="side"><div class="logos"><img class="pai" src="../logos/pydantic-ai.svg" alt="Pydantic AI"><span class="sep"></span><span class="model"><img src="../logos/claude.svg" alt="">Claude Haiku 5.5</span></div>
   <div class="ask"><div class="k"><span class="who">💬</span>Prompt #46 · send this to Claude</div>
-    <p>Show me how to see the raw messages sent to and received from the model, to debug what really happened.</p></div>
+    <p>Show me how to see the raw messages sent to and received from the model, to debug what really happened.</p></div></div>
 </header>
-<div class="main"><div class="fit"><div class="cols two"><div class="col"><div class="blk"><div class="label"><div class="num">1</div><h2>Three ways to look</h2></div><div class="grid3"><div class="card"><div class="tag">result.all_messages()</div><h3>After a run</h3><p>The full list of <code class="i">ModelRequest</code> / <code class="i">ModelResponse</code>.</p></div><div class="card"><div class="tag">capture_run_messages()</div><h3>Even when it fails</h3><p>Captures messages if the run raises.</p></div><div class="card"><div class="tag">Logfire</div><h3>Visual traces</h3><p>Every request and tool call in a UI.</p></div></div></div><div class="takeaways"><h3>Key takeaways</h3><div class="tk">Requests hold user prompts and tool returns.</div><div class="tk">Responses hold text and tool calls.</div><div class="tk">Instructions sit on the request.</div><div class="tk"><code class="i">all_messages_json()</code> gives a JSON dump.</div></div></div><div class="col"><div class="blk"><div class="label"><div class="num">2</div><h2>debug_messages.py</h2></div><div class="col" style="gap:12px"><pre class="code"><span class="kw">from</span> pydantic_ai <span class="kw">import</span> <span class="ty">Agent</span>, capture_run_messages
+<div class="main"><div class="fit"><div class="cols two"><div class="col"><div class="blk"><div class="label"><div class="num">1</div><h2>Three ways to look</h2></div><div class="grid3"><div class="card"><div class="tag">result.<wbr>all_<wbr>messages(<wbr>)</div><h3>After a run</h3><p>The full list of <code class="i">Model<wbr>Request</code> / <code class="i">Model<wbr>Response</code>.</p></div><div class="card"><div class="tag">capture_<wbr>run_<wbr>messages(<wbr>)</div><h3>Even when it fails</h3><p>Captures messages if the run raises.</p></div><div class="card"><div class="tag">Logfire</div><h3>Visual traces</h3><p>Every request and tool call in a UI.</p></div></div></div><div class="takeaways"><h3>Key takeaways</h3><div class="tk">Requests hold user prompts and tool returns.</div><div class="tk">Responses hold text and tool calls.</div><div class="tk">Instructions sit on the request.</div><div class="tk"><code class="i">all_<wbr>messages_<wbr>json(<wbr>)</code> gives a JSON dump.</div></div></div><div class="col"><div class="blk"><div class="label"><div class="num">2</div><h2>debug_<wbr>messages.<wbr>py</h2></div><div class="col" style="gap:12px"><pre class="code"><span class="kw">from</span> pydantic_ai <span class="kw">import</span> <span class="ty">Agent</span>, capture_run_messages
 
 agent = <span class="ty">Agent</span>(<span class="st">&quot;anthropic:claude-haiku-5-5&quot;</span>,
               instructions=<span class="st">&quot;Be brief.&quot;</span>)
@@ -46,5 +56,5 @@ Be brief.
 request user-prompt Hello!
 response text Hello! How can I help you
 today?</pre></div></div></div></div></div></div>
-<div class="foot"><span class="try"><b>Try it:</b> wrap a failing run in <code class="i">capture_run_messages()</code> and print what got that far.</span><span class="brand">Pydantic AI · The 250-Prompt Method</span></div>
+<div class="foot"><span class="try"><b>Try it:</b> wrap a failing run in <code class="i">capture_<wbr>run_<wbr>messages(<wbr>)</code> and print what got that far.</span><span class="brand">Pydantic AI · The 250-Prompt Method</span></div>
 </div></body></html>

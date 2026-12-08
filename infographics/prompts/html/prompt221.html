@@ -16,8 +16,17 @@ addEventListener('load', () => {
   fit.style.width = (W / s) + 'px';
   while (fit.offsetHeight * s > avail && s > 0.55) { s -= 0.01; fit.style.width = (W / s) + 'px'; }
   fit.style.transform = `scale(${s})`;
+  // a code or output block still wider than its box: shrink its font a little (to 78% at most) so no line is cut off
+  for (const pre of document.querySelectorAll('pre')) {
+    const base = parseFloat(getComputedStyle(pre).fontSize);
+    for (let f = base; pre.scrollWidth > pre.clientWidth + 1 && f > base * 0.78; f -= 0.25) pre.style.fontSize = f + 'px';
+  }
   document.body.dataset.s = s.toFixed(3);
   document.body.dataset.over = fit.offsetHeight * s > avail + 2 ? '1' : '0';
+  // content wider than its box (a long code line, a crowded row of cards) is cut off or overlaps
+  const wide = [...document.querySelectorAll('.col, pre, .blk > div')].filter(e => e.scrollWidth > e.clientWidth + 2)
+    .map(e => (e.className || e.tagName).split(' ')[0] + '+' + (e.scrollWidth - e.clientWidth) + 'px');
+  document.body.dataset.wide = wide.length ? wide.join(',') : '0';
 });
 </script>
 </head><body><div class="page">
@@ -28,8 +37,9 @@ addEventListener('load', () => {
     <div class="hook">Open the trace, find the <b>longest</b> or <b>red</b> span, and read its details. The table shows where to look for each symptom.</div>
     <div class="badges"><span class="badge kind">Concept</span><span class="badge">Module 9 · Testing, evals and observability</span></div>
   </div>
+  <div class="side"><div class="logos"><img class="pai" src="../logos/pydantic-ai.svg" alt="Pydantic AI"></div>
   <div class="ask"><div class="k"><span class="who">💬</span>Prompt #221 · send this to Claude</div>
-    <p>Teach me how to debug a slow or wrong run from its trace: which tool, which retry, how many tokens.</p></div>
+    <p>Teach me how to debug a slow or wrong run from its trace: which tool, which retry, how many tokens.</p></div></div>
 </header>
 <div class="main"><div class="fit"><div class="cols two"><div class="col"><div class="blk"><div class="label"><div class="num">1</div><h2>Symptom → where to look in the trace</h2></div><table class="t"><tr><th>Symptom</th><th>Look at</th><th>Typical fix</th></tr><tr><td>Slow run</td><td>the widest span bar</td><td>cache, faster tool, smaller model</td></tr><tr><td>Wrong answer</td><td>tool arguments and results</td><td>better docstring or instructions</td></tr><tr><td>Many model calls</td><td>repeated retry spans</td><td>clearer output type, fix validator</td></tr><tr><td>High cost</td><td>tokens per model span</td><td>shorter history, cheaper model</td></tr><tr><td>Crash</td><td>the red span&#x27;s exception</td><td>handle the error in the tool</td></tr></table></div><div class="takeaways"><h3>Key takeaways</h3><div class="tk">Start with the slowest or failed span.</div><div class="tk">Tool spans show the exact arguments used.</div><div class="tk">Retries appear as extra model calls.</div><div class="tk">Token counts live on each model span.</div></div></div><div class="col"><div class="blk"><div class="label"><div class="num">2</div><h2>Reading a trace</h2></div><div class="col" style="gap:12px"><pre class="out">agent run (trip_agent)        14.8s  ⚠
 ├─ chat claude-haiku-5-5      1.2s

@@ -16,8 +16,17 @@ addEventListener('load', () => {
   fit.style.width = (W / s) + 'px';
   while (fit.offsetHeight * s > avail && s > 0.55) { s -= 0.01; fit.style.width = (W / s) + 'px'; }
   fit.style.transform = `scale(${s})`;
+  // a code or output block still wider than its box: shrink its font a little (to 78% at most) so no line is cut off
+  for (const pre of document.querySelectorAll('pre')) {
+    const base = parseFloat(getComputedStyle(pre).fontSize);
+    for (let f = base; pre.scrollWidth > pre.clientWidth + 1 && f > base * 0.78; f -= 0.25) pre.style.fontSize = f + 'px';
+  }
   document.body.dataset.s = s.toFixed(3);
   document.body.dataset.over = fit.offsetHeight * s > avail + 2 ? '1' : '0';
+  // content wider than its box (a long code line, a crowded row of cards) is cut off or overlaps
+  const wide = [...document.querySelectorAll('.col, pre, .blk > div')].filter(e => e.scrollWidth > e.clientWidth + 2)
+    .map(e => (e.className || e.tagName).split(' ')[0] + '+' + (e.scrollWidth - e.clientWidth) + 'px');
+  document.body.dataset.wide = wide.length ? wide.join(',') : '0';
 });
 </script>
 </head><body><div class="page">
@@ -28,20 +37,22 @@ addEventListener('load', () => {
     <div class="hook"><code class="i">Agent</code> is <b>generic</b> over its deps type. A type checker (Pyright, mypy, VS Code) sees the mismatch <b>before</b> you run and before you pay for tokens.</div>
     <div class="badges"><span class="badge kind">Concept</span><span class="badge">Module 6 · Dependencies and RunContext</span></div>
   </div>
+  <div class="side"><div class="logos"><img class="pai" src="../logos/pydantic-ai.svg" alt="Pydantic AI"><span class="sep"></span><span class="model"><img src="../logos/claude.svg" alt="">Claude Haiku 5.5</span></div>
   <div class="ask"><div class="k"><span class="who">💬</span>Prompt #134 · send this to Claude</div>
-    <p>Explain why type-checking matters for deps, and show the editor catching a wrong deps type.</p></div>
+    <p>Explain why type-checking matters for deps, and show the editor catching a wrong deps type.</p></div></div>
 </header>
-<div class="main"><div class="fit"><div class="cols two"><div class="col"><div class="blk"><div class="label"><div class="num">1</div><h2>Found early vs found late</h2></div><div class="compare"><div class="col left"><h3>No type hints</h3><ul><li>Wrong deps only fails inside a tool</li><li><code class="i">AttributeError</code> mid-run, after model calls</li><li>You paid for tokens to find a typo</li></ul></div><div class="col right"><h3><code class="i">deps_type</code> + <code class="i">RunContext[Deps]</code></h3><ul><li>Red squiggle as you type</li><li>Autocomplete on <code class="i">ctx.deps.</code></li><li>Wrong <code class="i">deps=</code> flagged at the call site</li></ul></div></div></div><div class="takeaways"><h3>Key takeaways</h3><div class="tk">Python doesn&#x27;t check deps types at runtime.</div><div class="tk">Your editor&#x27;s type checker does, for free.</div><div class="tk">Keep <code class="i">deps_type</code> and <code class="i">RunContext[...]</code> in sync.</div><div class="tk">Run <code class="i">pyright</code> or <code class="i">mypy</code> in CI to catch it.</div></div></div><div class="col"><div class="blk"><div class="label"><div class="num">2</div><h2>What your editor flags (Python itself won&#x27;t stop it)</h2></div><div class="col" style="gap:12px"><pre class="code"><span class="fn">@dataclass</span>
+<div class="main"><div class="fit"><div class="cols two"><div class="col"><div class="blk"><div class="label"><div class="num">1</div><h2>Found early vs found late</h2></div><div class="compare"><div class="col left"><h3>No type hints</h3><ul><li>Wrong deps only fails inside a tool</li><li><code class="i">Attribute<wbr>Error</code> mid-run, after model calls</li><li>You paid for tokens to find a typo</li></ul></div><div class="col right"><h3><code class="i">deps_type</code> + <code class="i">Run<wbr>Context[Deps]</code></h3><ul><li>Red squiggle as you type</li><li>Autocomplete on <code class="i">ctx.deps.</code></li><li>Wrong <code class="i">deps=</code> flagged at the call site</li></ul></div></div></div><div class="takeaways"><h3>Key takeaways</h3><div class="tk">Python doesn&#x27;t check deps types at runtime.</div><div class="tk">Your editor&#x27;s type checker does, for free.</div><div class="tk">Keep <code class="i">deps_type</code> and <code class="i">Run<wbr>Context[.<wbr>.<wbr>.<wbr>]</code> in sync.</div><div class="tk">Run <code class="i">pyright</code> or <code class="i">mypy</code> in CI to catch it.</div></div></div><div class="col"><div class="blk"><div class="label"><div class="num">2</div><h2>What your editor flags (Python itself won&#x27;t stop it)</h2></div><div class="col" style="gap:12px"><pre class="code"><span class="fn">@dataclass</span>
 <span class="kw">class</span> <span class="ty">Deps</span>:
     user_id: <span class="ty">int</span>
 
 agent = <span class="ty">Agent</span>(<span class="st">&quot;anthropic:claude-haiku-5-5&quot;</span>, deps_type=<span class="ty">Deps</span>)
 
+<span class="cm"># ❌ checker: this tool expects str deps; the agent has Deps</span>
 <span class="fn">@agent.tool</span>
-<span class="kw">def</span> orders(ctx: <span class="ty">RunContext</span>[<span class="ty">str</span>]) -&gt; <span class="ty">str</span>:   <span class="cm"># ❌ checker: tool expects str deps, agent has Deps</span>
+<span class="kw">def</span> orders(ctx: <span class="ty">RunContext</span>[<span class="ty">str</span>]) -&gt; <span class="ty">str</span>:
     <span class="kw">return</span> ctx.deps.upper()
 
-agent.run_sync(<span class="st">&quot;Hi&quot;</span>, deps=42)              <span class="cm"># ❌ checker: int is not Deps</span>
+agent.run_sync(<span class="st">&quot;Hi&quot;</span>, deps=42)                <span class="cm"># ❌ int is not Deps</span>
 agent.run_sync(<span class="st">&quot;Hi&quot;</span>, deps=<span class="ty">Deps</span>(user_id=42))  <span class="cm"># ✅</span></pre></div></div></div></div></div></div>
 <div class="foot"><span class="try"><b>Try it:</b> install Pyright (<code class="i">pip install pyright</code>), run it on this file and read both errors.</span><span class="brand">Pydantic AI · The 250-Prompt Method</span></div>
 </div></body></html>

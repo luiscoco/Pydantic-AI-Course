@@ -16,8 +16,17 @@ addEventListener('load', () => {
   fit.style.width = (W / s) + 'px';
   while (fit.offsetHeight * s > avail && s > 0.55) { s -= 0.01; fit.style.width = (W / s) + 'px'; }
   fit.style.transform = `scale(${s})`;
+  // a code or output block still wider than its box: shrink its font a little (to 78% at most) so no line is cut off
+  for (const pre of document.querySelectorAll('pre')) {
+    const base = parseFloat(getComputedStyle(pre).fontSize);
+    for (let f = base; pre.scrollWidth > pre.clientWidth + 1 && f > base * 0.78; f -= 0.25) pre.style.fontSize = f + 'px';
+  }
   document.body.dataset.s = s.toFixed(3);
   document.body.dataset.over = fit.offsetHeight * s > avail + 2 ? '1' : '0';
+  // content wider than its box (a long code line, a crowded row of cards) is cut off or overlaps
+  const wide = [...document.querySelectorAll('.col, pre, .blk > div')].filter(e => e.scrollWidth > e.clientWidth + 2)
+    .map(e => (e.className || e.tagName).split(' ')[0] + '+' + (e.scrollWidth - e.clientWidth) + 'px');
+  document.body.dataset.wide = wide.length ? wide.join(',') : '0';
 });
 </script>
 </head><body><div class="page">
@@ -25,13 +34,14 @@ addEventListener('load', () => {
   <div>
     <div class="kicker">Learn Pydantic AI in 250 Prompts · Module 8 · <b>Prompt 180</b></div>
     <h1>Exercise: a streaming terminal chat</h1>
-    <div class="hook">Combine the chat loop from Module 7 with <code class="i">run_stream()</code> so every answer <b>types itself out</b> while history keeps growing.</div>
+    <div class="hook">Combine the chat loop from Module 7 with <code class="i">run_<wbr>stream(<wbr>)</code> so every answer <b>types itself out</b> while history keeps growing.</div>
     <div class="badges"><span class="badge kind">Exercise</span><span class="badge">Module 8 · Async, streaming, validation and retries</span></div>
   </div>
+  <div class="side"><div class="logos"><img class="pai" src="../logos/pydantic-ai.svg" alt="Pydantic AI"><span class="sep"></span><span class="model"><img src="../logos/claude.svg" alt="">Claude Haiku 5.5</span></div>
   <div class="ask"><div class="k"><span class="who">💬</span>Prompt #180 · send this to Claude</div>
-    <p>Exercise: build a terminal chat that streams every answer word by word.</p></div>
+    <p>Exercise: build a terminal chat that streams every answer word by word.</p></div></div>
 </header>
-<div class="main"><div class="fit"><div class="cols two"><div class="col"><div class="blk"><div class="label"><div class="num">1</div><h2>Your plan</h2></div><div class="steps n4"><div class="step"><div class="sn">1</div><h3>Go async</h3><p>Wrap the loop in <code class="i">async def main()</code>.</p></div><div class="step"><div class="sn">2</div><h3>Stream deltas</h3><p><code class="i">print(piece, end=&quot;&quot;, flush=True)</code>.</p></div><div class="step"><div class="sn">3</div><h3>Then save</h3><p><code class="i">history = r.all_messages()</code> after the stream.</p></div><div class="step"><div class="sn">4</div><h3>New line</h3><p><code class="i">print()</code> when the answer is done.</p></div></div></div><div class="takeaways"><h3>Key takeaways</h3><div class="tk"><code class="i">flush=True</code> shows text immediately.</div><div class="tk">Save history <b>after</b> the stream ends.</div><div class="tk">Same history rules as before.</div><div class="tk"><code class="i">input()</code> blocks; fine in a terminal only.</div></div></div><div class="col"><div class="blk"><div class="label"><div class="num">2</div><h2>stream_chat.py</h2></div><div class="col" style="gap:12px"><pre class="code"><span class="kw">import</span> asyncio
+<div class="main"><div class="fit"><div class="cols two"><div class="col"><div class="blk"><div class="label"><div class="num">1</div><h2>Your plan</h2></div><div class="steps n4"><div class="step"><div class="sn">1</div><h3>Go async</h3><p>Wrap the loop in <code class="i">async def main()</code>.</p></div><div class="step"><div class="sn">2</div><h3>Stream deltas</h3><p><code class="i">print(<wbr>piece, end=&quot;&quot;, flush=True)</code>.</p></div><div class="step"><div class="sn">3</div><h3>Then save</h3><p><code class="i">history = r.<wbr>all_<wbr>messages(<wbr>)</code> after the stream.</p></div><div class="step"><div class="sn">4</div><h3>New line</h3><p><code class="i">print()</code> when the answer is done.</p></div></div></div><div class="takeaways"><h3>Key takeaways</h3><div class="tk"><code class="i">flush=True</code> shows text immediately.</div><div class="tk">Save history <b>after</b> the stream ends.</div><div class="tk">Same history rules as before.</div><div class="tk"><code class="i">input()</code> blocks; fine in a terminal only.</div></div></div><div class="col"><div class="blk"><div class="label"><div class="num">2</div><h2>stream_<wbr>chat.<wbr>py</h2></div><div class="col" style="gap:12px"><pre class="code"><span class="kw">import</span> asyncio
 <span class="kw">from</span> pydantic_ai <span class="kw">import</span> <span class="ty">Agent</span>
 
 agent = <span class="ty">Agent</span>(<span class="st">&quot;anthropic:claude-haiku-5-5&quot;</span>)
@@ -55,5 +65,5 @@ is blue because it uses a copper-based protein
 called hemocyanin to carry oxygen.
 you&gt; Why blue?
 bot&gt; Octopus blood is blue because of…</pre></div></div></div></div></div></div>
-<div class="foot"><span class="try"><b>Try it:</b> print <code class="i">r.usage.output_tokens</code> in grey after each answer.</span><span class="brand">Pydantic AI · The 250-Prompt Method</span></div>
+<div class="foot"><span class="try"><b>Try it:</b> print <code class="i">r.<wbr>usage.<wbr>output_<wbr>tokens</code> in grey after each answer.</span><span class="brand">Pydantic AI · The 250-Prompt Method</span></div>
 </div></body></html>

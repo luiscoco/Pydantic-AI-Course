@@ -16,8 +16,17 @@ addEventListener('load', () => {
   fit.style.width = (W / s) + 'px';
   while (fit.offsetHeight * s > avail && s > 0.55) { s -= 0.01; fit.style.width = (W / s) + 'px'; }
   fit.style.transform = `scale(${s})`;
+  // a code or output block still wider than its box: shrink its font a little (to 78% at most) so no line is cut off
+  for (const pre of document.querySelectorAll('pre')) {
+    const base = parseFloat(getComputedStyle(pre).fontSize);
+    for (let f = base; pre.scrollWidth > pre.clientWidth + 1 && f > base * 0.78; f -= 0.25) pre.style.fontSize = f + 'px';
+  }
   document.body.dataset.s = s.toFixed(3);
   document.body.dataset.over = fit.offsetHeight * s > avail + 2 ? '1' : '0';
+  // content wider than its box (a long code line, a crowded row of cards) is cut off or overlaps
+  const wide = [...document.querySelectorAll('.col, pre, .blk > div')].filter(e => e.scrollWidth > e.clientWidth + 2)
+    .map(e => (e.className || e.tagName).split(' ')[0] + '+' + (e.scrollWidth - e.clientWidth) + 'px');
+  document.body.dataset.wide = wide.length ? wide.join(',') : '0';
 });
 </script>
 </head><body><div class="page">
@@ -28,8 +37,9 @@ addEventListener('load', () => {
     <div class="hook">A run is a <b>loop</b>: the agent sends a request, the model either <b>answers</b> or <b>asks for a tool</b>; tool results go back to the model until it gives a final answer.</div>
     <div class="badges"><span class="badge kind">Concept</span><span class="badge">Module 2 · Setup and your first agent</span></div>
   </div>
+  <div class="side"><div class="logos"><img class="pai" src="../logos/pydantic-ai.svg" alt="Pydantic AI"><span class="sep"></span><span class="model"><img src="../logos/claude.svg" alt="">Claude Haiku 5.5</span></div>
   <div class="ask"><div class="k"><span class="who">💬</span>Prompt #42 · send this to Claude</div>
-    <p>What happens step by step inside one agent run? Draw the loop between my code, the agent and the model.</p></div>
+    <p>What happens step by step inside one agent run? Draw the loop between my code, the agent and the model.</p></div></div>
 </header>
 <div class="main"><div class="fit"><div class="cols two"><div class="col"><div class="blk"><div class="label"><div class="num">1</div><h2>The agent loop</h2></div><div class="flow"><div class="fbox c-slate"><div class="k">Your code</div><div class="v">run_sync(prompt)</div><p>starts the run</p></div><div class="sep">→</div><div class="fbox c-blue"><div class="k">Request</div><div class="v">ModelRequest</div><p>instructions + prompt + tool list</p></div><div class="sep">→</div><div class="fbox c-purple"><div class="k">Model</div><div class="v">ModelResponse</div><p>text, or a tool call</p></div><div class="sep">→</div><div class="fbox c-teal"><div class="k">Tool?</div><div class="v">run it, send result</div><p>loop back to the model</p></div><div class="sep">→</div><div class="fbox c-green"><div class="k">Final</div><div class="v">result.output</div><p>validated answer</p></div></div></div><div class="takeaways"><h3>Key takeaways</h3><div class="tk">One run can make several model requests.</div><div class="tk">Your code waits until the loop ends.</div><div class="tk">Invalid output also loops: it&#x27;s sent back.</div><div class="tk">Every step is a message you can inspect.</div></div></div><div class="col"><div class="blk"><div class="label"><div class="num">2</div><h2>loop.py (live call)</h2></div><div class="col" style="gap:12px"><pre class="code"><span class="kw">from</span> pydantic_ai <span class="kw">import</span> <span class="ty">Agent</span>
 
@@ -46,5 +56,5 @@ request [&#x27;user-prompt&#x27;]
 response [&#x27;tool-call&#x27;]
 request [&#x27;tool-return&#x27;]
 response [&#x27;text&#x27;]</pre></div></div></div></div></div></div>
-<div class="foot"><span class="try"><b>Try it:</b> add a second tool and count how many requests <code class="i">result.usage.requests</code> reports.</span><span class="brand">Pydantic AI · The 250-Prompt Method</span></div>
+<div class="foot"><span class="try"><b>Try it:</b> add a second tool and count how many requests <code class="i">result.<wbr>usage.<wbr>requests</code> reports.</span><span class="brand">Pydantic AI · The 250-Prompt Method</span></div>
 </div></body></html>

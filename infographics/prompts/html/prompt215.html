@@ -16,8 +16,17 @@ addEventListener('load', () => {
   fit.style.width = (W / s) + 'px';
   while (fit.offsetHeight * s > avail && s > 0.55) { s -= 0.01; fit.style.width = (W / s) + 'px'; }
   fit.style.transform = `scale(${s})`;
+  // a code or output block still wider than its box: shrink its font a little (to 78% at most) so no line is cut off
+  for (const pre of document.querySelectorAll('pre')) {
+    const base = parseFloat(getComputedStyle(pre).fontSize);
+    for (let f = base; pre.scrollWidth > pre.clientWidth + 1 && f > base * 0.78; f -= 0.25) pre.style.fontSize = f + 'px';
+  }
   document.body.dataset.s = s.toFixed(3);
   document.body.dataset.over = fit.offsetHeight * s > avail + 2 ? '1' : '0';
+  // content wider than its box (a long code line, a crowded row of cards) is cut off or overlaps
+  const wide = [...document.querySelectorAll('.col, pre, .blk > div')].filter(e => e.scrollWidth > e.clientWidth + 2)
+    .map(e => (e.className || e.tagName).split(' ')[0] + '+' + (e.scrollWidth - e.clientWidth) + 'px');
+  document.body.dataset.wide = wide.length ? wide.join(',') : '0';
 });
 </script>
 </head><body><div class="page">
@@ -28,10 +37,11 @@ addEventListener('load', () => {
     <div class="hook">Write your own <b>Evaluator</b>: a small dataclass with an <code class="i">evaluate()</code> method that returns <code class="i">True</code> when the answer has at most 50 words.</div>
     <div class="badges"><span class="badge kind">Exercise</span><span class="badge">Module 9 · Testing, evals and observability</span></div>
   </div>
+  <div class="side"><div class="logos"><img class="pai" src="../logos/pydantic-ai.svg" alt="Pydantic AI"><span class="sep"></span><span class="model"><img src="../logos/claude.svg" alt="">Claude Haiku 5.5</span></div>
   <div class="ask"><div class="k"><span class="who">💬</span>Prompt #215 · send this to Claude</div>
-    <p>Exercise: write a custom evaluator that checks an answer stays under 50 words.</p></div>
+    <p>Exercise: write a custom evaluator that checks an answer stays under 50 words.</p></div></div>
 </header>
-<div class="main"><div class="fit"><div class="cols two"><div class="col"><div class="blk"><div class="label"><div class="num">1</div><h2>Your plan</h2></div><div class="steps n4"><div class="step"><div class="sn">1</div><h3>Subclass Evaluator</h3><p>A <code class="i">@dataclass</code> with a <code class="i">limit</code> field.</p></div><div class="step"><div class="sn">2</div><h3>Read the output</h3><p><code class="i">ctx.output</code> is what your task returned.</p></div><div class="step"><div class="sn">3</div><h3>Return a bool</h3><p><code class="i">True</code> = ✔, <code class="i">False</code> = ✗ in the report.</p></div><div class="step"><div class="sn">4</div><h3>Add to the dataset</h3><p><code class="i">evaluators=[UnderWords(limit=50)]</code></p></div></div></div><div class="takeaways"><h3>Key takeaways</h3><div class="tk">An evaluator is a dataclass with <code class="i">evaluate(ctx)</code>.</div><div class="tk">Return <code class="i">bool</code> for pass/fail, a number for a score.</div><div class="tk"><code class="i">ctx</code> also has <code class="i">inputs</code> and <code class="i">expected_output</code>.</div></div></div><div class="col"><div class="blk"><div class="label"><div class="num">2</div><h2>In code</h2></div><div class="col" style="gap:12px"><pre class="code"><span class="kw">from</span> dataclasses <span class="kw">import</span> dataclass
+<div class="main"><div class="fit"><div class="cols two"><div class="col"><div class="blk"><div class="label"><div class="num">1</div><h2>Your plan</h2></div><div class="steps n4"><div class="step"><div class="sn">1</div><h3>Subclass Evaluator</h3><p>A <code class="i">@dataclass</code> with a <code class="i">limit</code> field.</p></div><div class="step"><div class="sn">2</div><h3>Read the output</h3><p><code class="i">ctx.output</code> is what your task returned.</p></div><div class="step"><div class="sn">3</div><h3>Return a bool</h3><p><code class="i">True</code> = ✔, <code class="i">False</code> = ✗ in the report.</p></div><div class="step"><div class="sn">4</div><h3>Add to the dataset</h3><p><code class="i">evaluators=<wbr>[Under<wbr>Words(<wbr>limit=<wbr>50)]</code></p></div></div></div><div class="takeaways"><h3>Key takeaways</h3><div class="tk">An evaluator is a dataclass with <code class="i">evaluate(<wbr>ctx)</code>.</div><div class="tk">Return <code class="i">bool</code> for pass/fail, a number for a score.</div><div class="tk"><code class="i">ctx</code> also has <code class="i">inputs</code> and <code class="i">expected_<wbr>output</code>.</div></div></div><div class="col"><div class="blk"><div class="label"><div class="num">2</div><h2>In code</h2></div><div class="col" style="gap:12px"><pre class="code"><span class="kw">from</span> dataclasses <span class="kw">import</span> dataclass
 <span class="kw">from</span> pydantic_evals.evaluators <span class="kw">import</span> (
     <span class="ty">Evaluator</span>, <span class="ty">EvaluatorContext</span>)
 
@@ -46,8 +56,8 @@ dataset = <span class="ty">Dataset</span>(name=<span class="st">&quot;length&quo
                   evaluators=[<span class="ty">UnderWords</span>(limit=50)])
 dataset.evaluate_sync(answer).print()</pre><pre class="out"><span class="p">&gt;</span> python eval_length.py
 Case ID   │ Assertions │ Duration
-short_q   │ ✔          │    0.9s
-<span class="err">explain   │ ✗          │    2.3s</span>
-Averages  │ 50.0% ✔    │    1.6s</pre></div></div></div></div></div></div>
+short_q   │ ✔          │  667.7ms
+<span class="err">explain   │ ✗          │    3.9s</span>
+Averages  │ 50.0% ✔    │    2.3s</pre></div></div></div></div></div></div>
 <div class="foot"><span class="try"><b>Try it:</b> return a dict like <code class="i">{&#x27;short&#x27;: ok, &#x27;words&#x27;: n}</code> to get both a check and a score.</span><span class="brand">Pydantic AI · The 250-Prompt Method</span></div>
 </div></body></html>

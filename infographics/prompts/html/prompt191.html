@@ -16,8 +16,17 @@ addEventListener('load', () => {
   fit.style.width = (W / s) + 'px';
   while (fit.offsetHeight * s > avail && s > 0.55) { s -= 0.01; fit.style.width = (W / s) + 'px'; }
   fit.style.transform = `scale(${s})`;
+  // a code or output block still wider than its box: shrink its font a little (to 78% at most) so no line is cut off
+  for (const pre of document.querySelectorAll('pre')) {
+    const base = parseFloat(getComputedStyle(pre).fontSize);
+    for (let f = base; pre.scrollWidth > pre.clientWidth + 1 && f > base * 0.78; f -= 0.25) pre.style.fontSize = f + 'px';
+  }
   document.body.dataset.s = s.toFixed(3);
   document.body.dataset.over = fit.offsetHeight * s > avail + 2 ? '1' : '0';
+  // content wider than its box (a long code line, a crowded row of cards) is cut off or overlaps
+  const wide = [...document.querySelectorAll('.col, pre, .blk > div')].filter(e => e.scrollWidth > e.clientWidth + 2)
+    .map(e => (e.className || e.tagName).split(' ')[0] + '+' + (e.scrollWidth - e.clientWidth) + 'px');
+  document.body.dataset.wide = wide.length ? wide.join(',') : '0';
 });
 </script>
 </head><body><div class="page">
@@ -28,10 +37,11 @@ addEventListener('load', () => {
     <div class="hook">Set a time limit at each level so one slow request, tool or run <b>can&#x27;t hang</b> your app.</div>
     <div class="badges"><span class="badge kind">Concept</span><span class="badge">Module 8 · Async, streaming, validation and retries</span></div>
   </div>
+  <div class="side"><div class="logos"><img class="pai" src="../logos/pydantic-ai.svg" alt="Pydantic AI"><span class="sep"></span><span class="model"><img src="../logos/claude.svg" alt="">Claude Haiku 5.5</span></div>
   <div class="ask"><div class="k"><span class="who">💬</span>Prompt #191 · send this to Claude</div>
-    <p>Show me how to set timeouts on model requests and on tools.</p></div>
+    <p>Show me how to set timeouts on model requests and on tools.</p></div></div>
 </header>
-<div class="main"><div class="fit"><div class="cols two"><div class="col"><div class="blk"><div class="label"><div class="num">1</div><h2>Which timeout?</h2></div><table class="t"><tr><th>Setting</th><th>Limits</th><th>When exceeded</th></tr><tr><td><code class="i">model_settings={&quot;timeout&quot;: 30}</code></td><td>one HTTP attempt</td><td>error (SDK may retry)</td></tr><tr><td><code class="i">model_settings={&quot;request_timeout&quot;: 60}</code></td><td>one model request, all tries</td><td>error</td></tr><tr><td><code class="i">Agent(tool_timeout=10)</code></td><td>every tool call</td><td><code class="i">ModelRetry</code> to the model</td></tr><tr><td><code class="i">@agent.tool_plain(timeout=3)</code></td><td>one tool</td><td><code class="i">ModelRetry</code> to the model</td></tr><tr><td><code class="i">agent.run(q, timeout=120)</code></td><td>the whole run</td><td><code class="i">RunTimedOut</code></td></tr></table></div><div class="takeaways"><h3>Key takeaways</h3><div class="tk">A slow tool becomes a retry: &quot;Timed out after 3 seconds.&quot;</div><div class="tk">Tool timeouts use up the tool&#x27;s retry budget.</div><div class="tk"><code class="i">RunTimedOut</code> keeps the messages so far.</div><div class="tk">Pick limits from real timings, not guesses.</div></div></div><div class="col"><div class="blk"><div class="label"><div class="num">2</div><h2>timeouts.py</h2></div><div class="col" style="gap:12px"><pre class="code">agent = <span class="ty">Agent</span>(
+<div class="main"><div class="fit"><div class="cols two"><div class="col"><div class="blk"><div class="label"><div class="num">1</div><h2>Which timeout?</h2></div><table class="t"><tr><th>Setting</th><th>Limits</th><th>When exceeded</th></tr><tr><td><code class="i">model_<wbr>settings=<wbr>{&quot;timeout&quot;: 30}</code></td><td>one HTTP attempt</td><td>error (SDK may retry)</td></tr><tr><td><code class="i">model_<wbr>settings=<wbr>{&quot;request_<wbr>timeout&quot;: 60}</code></td><td>one model request, all tries</td><td>error</td></tr><tr><td><code class="i">Agent(<wbr>tool_<wbr>timeout=<wbr>10)</code></td><td>every tool call</td><td><code class="i">ModelRetry</code> to the model</td></tr><tr><td><code class="i">@agent.<wbr>tool_<wbr>plain(<wbr>timeout=<wbr>3)</code></td><td>one tool</td><td><code class="i">ModelRetry</code> to the model</td></tr><tr><td><code class="i">agent.<wbr>run(<wbr>q, timeout=<wbr>120)</code></td><td>the whole run</td><td><code class="i">RunTimedOut</code></td></tr></table></div><div class="takeaways"><h3>Key takeaways</h3><div class="tk">A slow tool becomes a retry: &quot;Timed out after 3 seconds.&quot;</div><div class="tk">Tool timeouts use up the tool&#x27;s retry budget.</div><div class="tk"><code class="i">RunTimedOut</code> keeps the messages so far.</div><div class="tk">Pick limits from real timings, not guesses.</div></div></div><div class="col"><div class="blk"><div class="label"><div class="num">2</div><h2>timeouts.py</h2></div><div class="col" style="gap:12px"><pre class="code">agent = <span class="ty">Agent</span>(
     <span class="st">&quot;anthropic:claude-haiku-5-5&quot;</span>,
     model_settings={<span class="st">&quot;timeout&quot;</span>: 30, <span class="st">&quot;request_timeout&quot;</span>: 60},
     tool_timeout=10,                 <span class="cm"># default for every tool</span>
@@ -42,5 +52,5 @@ addEventListener('load', () => {
     ...
 
 result = <span class="kw">await</span> agent.run(<span class="st">&quot;Find it&quot;</span>, timeout=120)   <span class="cm"># whole run</span></pre></div></div></div></div></div></div>
-<div class="foot"><span class="try"><b>Try it:</b> make a tool <code class="i">await asyncio.sleep(5)</code> with <code class="i">timeout=1</code> and read the retry message.</span><span class="brand">Pydantic AI · The 250-Prompt Method</span></div>
+<div class="foot"><span class="try"><b>Try it:</b> make a tool <code class="i">await asyncio.<wbr>sleep(<wbr>5)</code> with <code class="i">timeout=1</code> and read the retry message.</span><span class="brand">Pydantic AI · The 250-Prompt Method</span></div>
 </div></body></html>

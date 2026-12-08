@@ -16,8 +16,17 @@ addEventListener('load', () => {
   fit.style.width = (W / s) + 'px';
   while (fit.offsetHeight * s > avail && s > 0.55) { s -= 0.01; fit.style.width = (W / s) + 'px'; }
   fit.style.transform = `scale(${s})`;
+  // a code or output block still wider than its box: shrink its font a little (to 78% at most) so no line is cut off
+  for (const pre of document.querySelectorAll('pre')) {
+    const base = parseFloat(getComputedStyle(pre).fontSize);
+    for (let f = base; pre.scrollWidth > pre.clientWidth + 1 && f > base * 0.78; f -= 0.25) pre.style.fontSize = f + 'px';
+  }
   document.body.dataset.s = s.toFixed(3);
   document.body.dataset.over = fit.offsetHeight * s > avail + 2 ? '1' : '0';
+  // content wider than its box (a long code line, a crowded row of cards) is cut off or overlaps
+  const wide = [...document.querySelectorAll('.col, pre, .blk > div')].filter(e => e.scrollWidth > e.clientWidth + 2)
+    .map(e => (e.className || e.tagName).split(' ')[0] + '+' + (e.scrollWidth - e.clientWidth) + 'px');
+  document.body.dataset.wide = wide.length ? wide.join(',') : '0';
 });
 </script>
 </head><body><div class="page">
@@ -25,13 +34,14 @@ addEventListener('load', () => {
   <div>
     <div class="kicker">Learn Pydantic AI in 250 Prompts · Module 7 · <b>Prompt 165</b></div>
     <h1>Exercise: switch models mid-chat</h1>
-    <div class="hook">Start cheap, switch to a strong model for hard questions, and keep <b>the same history</b> the whole time with <code class="i">run_sync(..., model=...)</code>.</div>
+    <div class="hook">Start cheap, switch to a strong model for hard questions, and keep <b>the same history</b> the whole time with <code class="i">run_<wbr>sync(<wbr>.<wbr>.<wbr>.<wbr>, model=...)</code>.</div>
     <div class="badges"><span class="badge kind">Exercise</span><span class="badge">Module 7 · Conversations and message history</span></div>
   </div>
+  <div class="side"><div class="logos"><img class="pai" src="../logos/pydantic-ai.svg" alt="Pydantic AI"><span class="sep"></span><span class="model"><img src="../logos/claude.svg" alt="">Claude Haiku 5.5 · Sonnet 5.5</span></div>
   <div class="ask"><div class="k"><span class="who">💬</span>Prompt #165 · send this to Claude</div>
-    <p>Exercise: build a chat that switches between a cheap and a strong model mid-conversation, keeping history.</p></div>
+    <p>Exercise: build a chat that switches between a cheap and a strong model mid-conversation, keeping history.</p></div></div>
 </header>
-<div class="main"><div class="fit"><div class="cols two"><div class="col"><div class="blk"><div class="label"><div class="num">1</div><h2>Your plan</h2></div><div class="steps n4"><div class="step"><div class="sn">1</div><h3>One agent, two names</h3><p>A cheap and a strong model string.</p></div><div class="step"><div class="sn">2</div><h3>Commands</h3><p><code class="i">/cheap</code> and <code class="i">/strong</code> change <code class="i">model</code>.</p></div><div class="step"><div class="sn">3</div><h3>Override per run</h3><p><code class="i">run_sync(text, model=model, …)</code>.</p></div><div class="step"><div class="sn">4</div><h3>Same history</h3><p>Pass <code class="i">history</code> whichever model answers.</p></div></div></div><div class="takeaways"><h3>Key takeaways</h3><div class="tk"><code class="i">model=</code> on a run overrides the agent&#x27;s model.</div><div class="tk">History is shared across models.</div><div class="tk">Cheap by default, strong on demand.</div><div class="tk">Compare <code class="i">r.usage</code> for each model.</div></div></div><div class="col"><div class="blk"><div class="label"><div class="num">2</div><h2>switch.py</h2></div><div class="col" style="gap:12px"><pre class="code"><span class="kw">from</span> pydantic_ai <span class="kw">import</span> <span class="ty">Agent</span>
+<div class="main"><div class="fit"><div class="cols two"><div class="col"><div class="blk"><div class="label"><div class="num">1</div><h2>Your plan</h2></div><div class="steps n4"><div class="step"><div class="sn">1</div><h3>One agent, two names</h3><p>A cheap and a strong model string.</p></div><div class="step"><div class="sn">2</div><h3>Commands</h3><p><code class="i">/cheap</code> and <code class="i">/strong</code> change <code class="i">model</code>.</p></div><div class="step"><div class="sn">3</div><h3>Override per run</h3><p><code class="i">run_<wbr>sync(<wbr>text, model=<wbr>model, …)</code>.</p></div><div class="step"><div class="sn">4</div><h3>Same history</h3><p>Pass <code class="i">history</code> whichever model answers.</p></div></div></div><div class="takeaways"><h3>Key takeaways</h3><div class="tk"><code class="i">model=</code> on a run overrides the agent&#x27;s model.</div><div class="tk">History is shared across models.</div><div class="tk">Cheap by default, strong on demand.</div><div class="tk">Compare <code class="i">r.usage</code> for each model.</div></div></div><div class="col"><div class="blk"><div class="label"><div class="num">2</div><h2>switch.py</h2></div><div class="col" style="gap:12px"><pre class="code"><span class="kw">from</span> pydantic_ai <span class="kw">import</span> <span class="ty">Agent</span>
 
 CHEAP = <span class="st">&quot;anthropic:claude-haiku-5-5&quot;</span>
 STRONG = <span class="st">&quot;anthropic:claude-sonnet-5-5&quot;</span>
