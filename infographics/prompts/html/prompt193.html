@@ -16,8 +16,17 @@ addEventListener('load', () => {
   fit.style.width = (W / s) + 'px';
   while (fit.offsetHeight * s > avail && s > 0.55) { s -= 0.01; fit.style.width = (W / s) + 'px'; }
   fit.style.transform = `scale(${s})`;
+  // a code or output block still wider than its box: shrink its font a little (to 78% at most) so no line is cut off
+  for (const pre of document.querySelectorAll('pre')) {
+    const base = parseFloat(getComputedStyle(pre).fontSize);
+    for (let f = base; pre.scrollWidth > pre.clientWidth + 1 && f > base * 0.78; f -= 0.25) pre.style.fontSize = f + 'px';
+  }
   document.body.dataset.s = s.toFixed(3);
   document.body.dataset.over = fit.offsetHeight * s > avail + 2 ? '1' : '0';
+  // content wider than its box (a long code line, a crowded row of cards) is cut off or overlaps
+  const wide = [...document.querySelectorAll('.col, pre, .blk > div')].filter(e => e.scrollWidth > e.clientWidth + 2)
+    .map(e => (e.className || e.tagName).split(' ')[0] + '+' + (e.scrollWidth - e.clientWidth) + 'px');
+  document.body.dataset.wide = wide.length ? wide.join(',') : '0';
 });
 </script>
 </head><body><div class="page">
@@ -32,7 +41,7 @@ addEventListener('load', () => {
   <div class="ask"><div class="k"><span class="who">💬</span>Prompt #193 · send this to Claude</div>
     <p>Teach me how to validate tool arguments with Pydantic models as parameters.</p></div></div>
 </header>
-<div class="main"><div class="fit"><div class="cols two"><div class="col"><div class="blk"><div class="label"><div class="num">1</div><h2>What happens to the arguments</h2></div><div class="flow"><div class="fbox c-slate"><div class="k">Model</div><div class="v">{&quot;qty&quot;: 50}</div><p>sends JSON args</p></div><div class="sep">→</div><div class="fbox c-blue"><div class="k">Pydantic</div><div class="v">validates</div><p>qty must be 1 to 10</p></div><div class="sep">→</div><div class="fbox c-purple"><div class="k">Invalid</div><div class="v">error → model</div><p>it retries with qty 10</p></div><div class="sep">→</div><div class="fbox c-teal"><div class="k">Valid</div><div class="v">Order(...)</div><p>your function runs</p></div></div></div><div class="takeaways"><h3>Key takeaways</h3><div class="tk">Your function only ever sees valid data.</div><div class="tk"><code class="i">Field(...)</code> limits become the JSON schema.</div><div class="tk">Descriptions help the model fill args right.</div><div class="tk">Invalid args use the tool&#x27;s retry budget.</div></div></div><div class="col"><div class="blk"><div class="label"><div class="num">2</div><h2>order_tool.py</h2></div><div class="col" style="gap:12px"><pre class="code"><span class="kw">from</span> pydantic <span class="kw">import</span> <span class="ty">BaseModel</span>, <span class="ty">Field</span>
+<div class="main"><div class="fit"><div class="cols two"><div class="col"><div class="blk"><div class="label"><div class="num">1</div><h2>What happens to the arguments</h2></div><div class="flow"><div class="fbox c-slate"><div class="k">Model</div><div class="v">{&quot;qty&quot;: 50}</div><p>sends JSON args</p></div><div class="sep">→</div><div class="fbox c-blue"><div class="k">Pydantic</div><div class="v">validates</div><p>qty must be 1 to 10</p></div><div class="sep">→</div><div class="fbox c-purple"><div class="k">Invalid</div><div class="v">error → model</div><p>it retries with qty 10</p></div><div class="sep">→</div><div class="fbox c-teal"><div class="k">Valid</div><div class="v">Order(...)</div><p>your function runs</p></div></div></div><div class="takeaways"><h3>Key takeaways</h3><div class="tk">Your function only ever sees valid data.</div><div class="tk"><code class="i">Field(...)</code> limits become the JSON schema.</div><div class="tk">Descriptions help the model fill args right.</div><div class="tk">Invalid args use the tool&#x27;s retry budget.</div></div></div><div class="col"><div class="blk"><div class="label"><div class="num">2</div><h2>order_<wbr>tool.<wbr>py</h2></div><div class="col" style="gap:12px"><pre class="code"><span class="kw">from</span> pydantic <span class="kw">import</span> <span class="ty">BaseModel</span>, <span class="ty">Field</span>
 <span class="kw">from</span> pydantic_ai <span class="kw">import</span> <span class="ty">Agent</span>
 
 <span class="kw">class</span> <span class="ty">Order</span>(<span class="ty">BaseModel</span>):
@@ -48,6 +57,6 @@ agent = <span class="ty">Agent</span>(<span class="st">&quot;anthropic:claude-ha
 loc: [&#x27;qty&#x27;]
 msg: Input should be less than or equal
      to 10
-<span class="dim"># retry with qty=10 -&gt; &quot;Ordered 10 x pen&quot;</span></pre></div></div></div></div></div></div>
+<span class="dim"># retry with qty=10 -&gt; &quot;Ordered 10 x pens&quot;</span></pre></div></div></div></div></div></div>
 <div class="foot"><span class="try"><b>Try it:</b> add <code class="i">email: EmailStr</code> to <code class="i">Order</code> and ask for an order with a typo&#x27;d email.</span><span class="brand">Pydantic AI · The 250-Prompt Method</span></div>
 </div></body></html>

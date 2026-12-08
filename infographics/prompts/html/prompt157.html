@@ -16,8 +16,17 @@ addEventListener('load', () => {
   fit.style.width = (W / s) + 'px';
   while (fit.offsetHeight * s > avail && s > 0.55) { s -= 0.01; fit.style.width = (W / s) + 'px'; }
   fit.style.transform = `scale(${s})`;
+  // a code or output block still wider than its box: shrink its font a little (to 78% at most) so no line is cut off
+  for (const pre of document.querySelectorAll('pre')) {
+    const base = parseFloat(getComputedStyle(pre).fontSize);
+    for (let f = base; pre.scrollWidth > pre.clientWidth + 1 && f > base * 0.78; f -= 0.25) pre.style.fontSize = f + 'px';
+  }
   document.body.dataset.s = s.toFixed(3);
   document.body.dataset.over = fit.offsetHeight * s > avail + 2 ? '1' : '0';
+  // content wider than its box (a long code line, a crowded row of cards) is cut off or overlaps
+  const wide = [...document.querySelectorAll('.col, pre, .blk > div')].filter(e => e.scrollWidth > e.clientWidth + 2)
+    .map(e => (e.className || e.tagName).split(' ')[0] + '+' + (e.scrollWidth - e.clientWidth) + 'px');
+  document.body.dataset.wide = wide.length ? wide.join(',') : '0';
 });
 </script>
 </head><body><div class="page">
@@ -28,11 +37,11 @@ addEventListener('load', () => {
     <div class="hook">One row per conversation: a <b>chat id</b> and its <b>messages as JSON</b>. Load before each turn, save after it, and the chat survives a restart.</div>
     <div class="badges"><span class="badge kind">Concept</span><span class="badge">Module 7 · Conversations and message history</span></div>
   </div>
-  <div class="side"><div class="logos"><img class="pai" src="../logos/pydantic-ai.svg" alt="Pydantic AI"></div>
+  <div class="side"><div class="logos"><img class="pai" src="../logos/pydantic-ai.svg" alt="Pydantic AI"><span class="sep"></span><span class="model"><img src="../logos/claude.svg" alt="">Claude Haiku 5.5</span></div>
   <div class="ask"><div class="k"><span class="who">💬</span>Prompt #157 · send this to Claude</div>
     <p>Teach me how to store conversations in SQLite so a chat survives a restart.</p></div></div>
 </header>
-<div class="main"><div class="fit"><div class="cols two"><div class="col"><div class="blk"><div class="label"><div class="num">1</div><h2>Every turn</h2></div><div class="flow"><div class="fbox c-slate"><div class="k">1 Load</div><div class="v">load(chat_id)</div><p>[] for a new chat</p></div><div class="sep">→</div><div class="fbox c-blue"><div class="k">2 Run</div><div class="v">run_sync(q, …)</div><p>message_history=history</p></div><div class="sep">→</div><div class="fbox c-purple"><div class="k">3 Save</div><div class="v">save(chat_id, …)</div><p>result.all_messages()</p></div><div class="sep">→</div><div class="fbox c-teal"><div class="k">DB</div><div class="v">chats.db</div><p>one file, built into Python</p></div></div></div><div class="takeaways"><h3>Key takeaways</h3><div class="tk"><code class="i">sqlite3</code> ships with Python: no server needed.</div><div class="tk">Store messages as JSON with <code class="i">ModelMessagesTypeAdapter</code>.</div><div class="tk">Load → run → save, every single turn.</div><div class="tk">Always use <code class="i">?</code> placeholders, never f-strings.</div></div></div><div class="col"><div class="blk"><div class="label"><div class="num">2</div><h2>store.py</h2></div><div class="col" style="gap:12px"><pre class="code"><span class="kw">import</span> sqlite3
+<div class="main"><div class="fit"><div class="cols two"><div class="col"><div class="blk"><div class="label"><div class="num">1</div><h2>Every turn</h2></div><div class="flow"><div class="fbox c-slate"><div class="k">1 Load</div><div class="v">load(chat_id)</div><p>[] for a new chat</p></div><div class="sep">→</div><div class="fbox c-blue"><div class="k">2 Run</div><div class="v">run_sync(q, …)</div><p>message_<wbr>history=<wbr>history</p></div><div class="sep">→</div><div class="fbox c-purple"><div class="k">3 Save</div><div class="v">save(chat_id, …)</div><p>result.<wbr>all_<wbr>messages(<wbr>)</p></div><div class="sep">→</div><div class="fbox c-teal"><div class="k">DB</div><div class="v">chats.db</div><p>one file, built into Python</p></div></div></div><div class="takeaways"><h3>Key takeaways</h3><div class="tk"><code class="i">sqlite3</code> ships with Python: no server needed.</div><div class="tk">Store messages as JSON with <code class="i">Model<wbr>Messages<wbr>Type<wbr>Adapter</code>.</div><div class="tk">Load → run → save, every single turn.</div><div class="tk">Always use <code class="i">?</code> placeholders, never f-strings.</div></div></div><div class="col"><div class="blk"><div class="label"><div class="num">2</div><h2>store.py</h2></div><div class="col" style="gap:12px"><pre class="code"><span class="kw">import</span> sqlite3
 <span class="kw">from</span> pydantic_ai <span class="kw">import</span> <span class="ty">ModelMessagesTypeAdapter</span> <span class="kw">as</span> MMTA
 db = sqlite3.connect(<span class="st">&quot;chats.db&quot;</span>)
 db.execute(<span class="st">&quot;CREATE TABLE IF NOT EXISTS chats (id TEXT PRIMARY KEY, msgs)&quot;</span>)

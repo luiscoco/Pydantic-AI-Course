@@ -16,15 +16,24 @@ addEventListener('load', () => {
   fit.style.width = (W / s) + 'px';
   while (fit.offsetHeight * s > avail && s > 0.55) { s -= 0.01; fit.style.width = (W / s) + 'px'; }
   fit.style.transform = `scale(${s})`;
+  // a code or output block still wider than its box: shrink its font a little (to 78% at most) so no line is cut off
+  for (const pre of document.querySelectorAll('pre')) {
+    const base = parseFloat(getComputedStyle(pre).fontSize);
+    for (let f = base; pre.scrollWidth > pre.clientWidth + 1 && f > base * 0.78; f -= 0.25) pre.style.fontSize = f + 'px';
+  }
   document.body.dataset.s = s.toFixed(3);
   document.body.dataset.over = fit.offsetHeight * s > avail + 2 ? '1' : '0';
+  // content wider than its box (a long code line, a crowded row of cards) is cut off or overlaps
+  const wide = [...document.querySelectorAll('.col, pre, .blk > div')].filter(e => e.scrollWidth > e.clientWidth + 2)
+    .map(e => (e.className || e.tagName).split(' ')[0] + '+' + (e.scrollWidth - e.clientWidth) + 'px');
+  document.body.dataset.wide = wide.length ? wide.join(',') : '0';
 });
 </script>
 </head><body><div class="page">
 <header class="hero">
   <div>
     <div class="kicker">Learn Pydantic AI in 250 Prompts · Module 10 · <b>Prompt 231</b></div>
-    <h1>pydantic_graph from zero</h1>
+    <h1>pydantic_<wbr>graph from zero</h1>
     <div class="hook">A <b>graph</b> is a workflow drawn as boxes and arrows. Each box (a <b>node</b>) does one step and says which node comes next. Shared <b>state</b> travels along.</div>
     <div class="badges"><span class="badge kind">Concept</span><span class="badge">Module 10 · Multi-agent apps, MCP and capstone projects</span></div>
   </div>
@@ -32,7 +41,7 @@ addEventListener('load', () => {
   <div class="ask"><div class="k"><span class="who">💬</span>Prompt #231 · send this to Claude</div>
     <p>Explain pydantic_graph from zero: nodes, edges, state, and when a graph beats plain code.</p></div></div>
 </header>
-<div class="main"><div class="fit"><div class="cols two"><div class="col"><div class="blk"><div class="label"><div class="num">1</div><h2>Four ideas</h2></div><div class="grid4"><div class="card"><div class="icon">🟦</div><div class="tag">Node</div><h3>One step</h3><p>A class with an async <code class="i">run()</code> method. Can call an agent.</p></div><div class="card"><div class="icon">➡️</div><div class="tag">Edge</div><h3>What comes next</h3><p>The node&#x27;s <b>return type</b> lists where it may go: another node or <code class="i">End</code>.</p></div><div class="card"><div class="icon">🗂️</div><div class="tag">State</div><h3>Shared memory</h3><p>A dataclass every node can read and change: <code class="i">ctx.state</code>.</p></div><div class="card"><div class="icon">🤔</div><div class="tag">When?</div><h3>Graph vs plain code</h3><p>Use a graph for loops, branches and pause/resume. Otherwise, plain code.</p></div></div></div><div class="takeaways"><h3>Key takeaways</h3><div class="tk">Nodes do the work; edges come from type hints.</div><div class="tk">State is a dataclass shared by all nodes.</div><div class="tk"><code class="i">End(value)</code> finishes the graph with a result.</div><div class="tk">If a few <code class="i">if</code>s do it, you don&#x27;t need a graph.</div></div></div><div class="col"><div class="blk"><div class="label"><div class="num">2</div><h2>A graph you can draw</h2></div><div class="col" style="gap:12px"><pre class="out"><span class="dim"># graph.render() gives a Mermaid diagram</span>
+<div class="main"><div class="fit"><div class="cols two"><div class="col"><div class="blk"><div class="label"><div class="num">1</div><h2>Four ideas</h2></div><div class="grid4"><div class="card"><div class="icon">🟦</div><div class="tag">Node</div><h3>One step</h3><p>A class with an async <code class="i">run()</code> method. Can call an agent.</p></div><div class="card"><div class="icon">➡️</div><div class="tag">Edge</div><h3>What comes next</h3><p>The node&#x27;s <b>return type</b> lists where it may go: another node or <code class="i">End</code>.</p></div><div class="card"><div class="icon">🗂️</div><div class="tag">State</div><h3>Shared memory</h3><p>A dataclass every node can read and change: <code class="i">ctx.state</code>.</p></div><div class="card"><div class="icon">🤔</div><div class="tag">When?</div><h3>Graph vs plain code</h3><p>Use a graph for loops, branches and pause/<wbr>resume. Otherwise, plain code.</p></div></div></div><div class="takeaways"><h3>Key takeaways</h3><div class="tk">Nodes do the work; edges come from type hints.</div><div class="tk">State is a dataclass shared by all nodes.</div><div class="tk"><code class="i">End(value)</code> finishes the graph with a result.</div><div class="tk">If a few <code class="i">if</code>s do it, you don&#x27;t need a graph.</div></div></div><div class="col"><div class="blk"><div class="label"><div class="num">2</div><h2>A graph you can draw</h2></div><div class="col" style="gap:12px"><pre class="out"><span class="dim"># graph.render() gives a Mermaid diagram</span>
 [*] --&gt; Draft
 Draft --&gt; Review
 Review --&gt; Revise

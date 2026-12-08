@@ -16,8 +16,17 @@ addEventListener('load', () => {
   fit.style.width = (W / s) + 'px';
   while (fit.offsetHeight * s > avail && s > 0.55) { s -= 0.01; fit.style.width = (W / s) + 'px'; }
   fit.style.transform = `scale(${s})`;
+  // a code or output block still wider than its box: shrink its font a little (to 78% at most) so no line is cut off
+  for (const pre of document.querySelectorAll('pre')) {
+    const base = parseFloat(getComputedStyle(pre).fontSize);
+    for (let f = base; pre.scrollWidth > pre.clientWidth + 1 && f > base * 0.78; f -= 0.25) pre.style.fontSize = f + 'px';
+  }
   document.body.dataset.s = s.toFixed(3);
   document.body.dataset.over = fit.offsetHeight * s > avail + 2 ? '1' : '0';
+  // content wider than its box (a long code line, a crowded row of cards) is cut off or overlaps
+  const wide = [...document.querySelectorAll('.col, pre, .blk > div')].filter(e => e.scrollWidth > e.clientWidth + 2)
+    .map(e => (e.className || e.tagName).split(' ')[0] + '+' + (e.scrollWidth - e.clientWidth) + 'px');
+  document.body.dataset.wide = wide.length ? wide.join(',') : '0';
 });
 </script>
 </head><body><div class="page">
@@ -32,7 +41,7 @@ addEventListener('load', () => {
   <div class="ask"><div class="k"><span class="who">💬</span>Prompt #14 · send this to Claude</div>
     <p>Show me Enum and Literal fields in Pydantic and when to prefer each.</p></div></div>
 </header>
-<div class="main"><div class="fit"><div class="cols two"><div class="col"><div class="blk"><div class="label"><div class="num">1</div><h2>Which one when?</h2></div><div class="compare neutral"><div class="col left"><h3>Literal[&quot;S&quot;, &quot;M&quot;, &quot;L&quot;]</h3><ul><li>Written right in the field</li><li>Values are plain strings</li><li>Best for small, local choices</li><li>Great for LLM labels</li></ul></div><div class="col right"><h3>class Status(StrEnum)</h3><ul><li>Defined once, reused everywhere</li><li>Named members: <code class="i">Status.SHIPPED</code></li><li>Iterate: <code class="i">list(Status)</code></li><li>Best for shared domain concepts</li></ul></div></div></div><div class="takeaways"><h3>Key takeaways</h3><div class="tk">Both reject any value outside the set.</div><div class="tk"><code class="i">StrEnum</code> (3.11+) prints as its plain value.</div><div class="tk">Strings are converted to Enum members.</div><div class="tk">Both appear as <code class="i">enum</code> in the JSON Schema.</div></div></div><div class="col"><div class="blk"><div class="label"><div class="num">2</div><h2>choices.py</h2></div><div class="col" style="gap:12px"><pre class="code"><span class="kw">from</span> enum <span class="kw">import</span> <span class="ty">StrEnum</span>
+<div class="main"><div class="fit"><div class="cols two"><div class="col"><div class="blk"><div class="label"><div class="num">1</div><h2>Which one when?</h2></div><div class="compare neutral"><div class="col left"><h3>Literal[&quot;S&quot;, &quot;M&quot;, &quot;L&quot;]</h3><ul><li>Written right in the field</li><li>Values are plain strings</li><li>Best for small, local choices</li><li>Great for LLM labels</li></ul></div><div class="col right"><h3>class Status(<wbr>Str<wbr>Enum)</h3><ul><li>Defined once, reused everywhere</li><li>Named members: <code class="i">Status.<wbr>SHIPPED</code></li><li>Iterate: <code class="i">list(<wbr>Status)</code></li><li>Best for shared domain concepts</li></ul></div></div></div><div class="takeaways"><h3>Key takeaways</h3><div class="tk">Both reject any value outside the set.</div><div class="tk"><code class="i">StrEnum</code> (3.11+) prints as its plain value.</div><div class="tk">Strings are converted to Enum members.</div><div class="tk">Both appear as <code class="i">enum</code> in the JSON Schema.</div></div></div><div class="col"><div class="blk"><div class="label"><div class="num">2</div><h2>choices.py</h2></div><div class="col" style="gap:12px"><pre class="code"><span class="kw">from</span> enum <span class="kw">import</span> <span class="ty">StrEnum</span>
 <span class="kw">from</span> typing <span class="kw">import</span> <span class="ty">Literal</span>
 <span class="kw">from</span> pydantic <span class="kw">import</span> <span class="ty">BaseModel</span>
 
@@ -49,5 +58,5 @@ print(o.status, o.status <span class="kw">is</span> <span class="ty">Status</spa
 print(o.size)</pre><pre class="out"><span class="p">&gt;</span> python choices.py
 shipped True
 M</pre></div></div></div></div></div></div>
-<div class="foot"><span class="try"><b>Try it:</b> create <code class="i">Order(status=&quot;lost&quot;, size=&quot;XL&quot;)</code> and count the errors.</span><span class="brand">Pydantic AI · The 250-Prompt Method</span></div>
+<div class="foot"><span class="try"><b>Try it:</b> create <code class="i">Order(<wbr>status=<wbr>&quot;lost&quot;, size=&quot;XL&quot;)</code> and count the errors.</span><span class="brand">Pydantic AI · The 250-Prompt Method</span></div>
 </div></body></html>

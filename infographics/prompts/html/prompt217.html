@@ -16,8 +16,17 @@ addEventListener('load', () => {
   fit.style.width = (W / s) + 'px';
   while (fit.offsetHeight * s > avail && s > 0.55) { s -= 0.01; fit.style.width = (W / s) + 'px'; }
   fit.style.transform = `scale(${s})`;
+  // a code or output block still wider than its box: shrink its font a little (to 78% at most) so no line is cut off
+  for (const pre of document.querySelectorAll('pre')) {
+    const base = parseFloat(getComputedStyle(pre).fontSize);
+    for (let f = base; pre.scrollWidth > pre.clientWidth + 1 && f > base * 0.78; f -= 0.25) pre.style.fontSize = f + 'px';
+  }
   document.body.dataset.s = s.toFixed(3);
   document.body.dataset.over = fit.offsetHeight * s > avail + 2 ? '1' : '0';
+  // content wider than its box (a long code line, a crowded row of cards) is cut off or overlaps
+  const wide = [...document.querySelectorAll('.col, pre, .blk > div')].filter(e => e.scrollWidth > e.clientWidth + 2)
+    .map(e => (e.className || e.tagName).split(' ')[0] + '+' + (e.scrollWidth - e.clientWidth) + 'px');
+  document.body.dataset.wide = wide.length ? wide.join(',') : '0';
 });
 </script>
 </head><body><div class="page">
@@ -32,7 +41,7 @@ addEventListener('load', () => {
   <div class="ask"><div class="k"><span class="who">💬</span>Prompt #217 · send this to Claude</div>
     <p>Teach me how to save eval datasets to YAML or JSON and grow them from real failures.</p></div></div>
 </header>
-<div class="main"><div class="fit"><div class="cols two"><div class="col"><div class="blk"><div class="label"><div class="num">1</div><h2>The growth loop</h2></div><div class="flow"><div class="fbox c-slate"><div class="k">Production</div><div class="v">a bad answer</div><p>seen in a trace or a complaint</p></div><div class="sep">→</div><div class="fbox c-blue"><div class="k">New case</div><div class="v">Case(...)</div><p>input + what should happen</p></div><div class="sep">→</div><div class="fbox c-purple"><div class="k">File</div><div class="v">evals/sentiment.yaml</div><p>committed with the code</p></div><div class="sep">→</div><div class="fbox c-teal"><div class="k">Re-run</div><div class="v">evaluate_sync</div><p>fix until it passes</p></div></div></div><div class="takeaways"><h3>Key takeaways</h3><div class="tk"><code class="i">to_file()</code> writes YAML or JSON (plus a schema).</div><div class="tk">Type it as <code class="i">Dataset[Inputs, Output, Metadata]</code> to load.</div><div class="tk">Custom evaluators need <code class="i">custom_evaluator_types=[...]</code>.</div><div class="tk">Every real failure becomes a permanent test.</div></div></div><div class="col"><div class="blk"><div class="label"><div class="num">2</div><h2>In code</h2></div><div class="col" style="gap:12px"><pre class="code"><span class="kw">from</span> pydantic_evals <span class="kw">import</span> <span class="ty">Case</span>, <span class="ty">Dataset</span>
+<div class="main"><div class="fit"><div class="cols two"><div class="col"><div class="blk"><div class="label"><div class="num">1</div><h2>The growth loop</h2></div><div class="flow"><div class="fbox c-slate"><div class="k">Production</div><div class="v">a bad answer</div><p>seen in a trace or a complaint</p></div><div class="sep">→</div><div class="fbox c-blue"><div class="k">New case</div><div class="v">Case(...)</div><p>input + what should happen</p></div><div class="sep">→</div><div class="fbox c-purple"><div class="k">File</div><div class="v">evals/sentiment.yaml</div><p>committed with the code</p></div><div class="sep">→</div><div class="fbox c-teal"><div class="k">Re-run</div><div class="v">evaluate_sync</div><p>fix until it passes</p></div></div></div><div class="takeaways"><h3>Key takeaways</h3><div class="tk"><code class="i">to_file()</code> writes YAML or JSON (plus a schema).</div><div class="tk">Type it as <code class="i">Dataset[Inputs, Output, Metadata]</code> to load.</div><div class="tk">Custom evaluators need <code class="i">custom_<wbr>evaluator_<wbr>types=<wbr>[.<wbr>.<wbr>.<wbr>]</code>.</div><div class="tk">Every real failure becomes a permanent test.</div></div></div><div class="col"><div class="blk"><div class="label"><div class="num">2</div><h2>In code</h2></div><div class="col" style="gap:12px"><pre class="code"><span class="kw">from</span> pydantic_evals <span class="kw">import</span> <span class="ty">Case</span>, <span class="ty">Dataset</span>
 
 dataset.to_file(<span class="st">&quot;evals/sentiment.yaml&quot;</span>)   <span class="cm"># or .json</span>
 

@@ -16,8 +16,17 @@ addEventListener('load', () => {
   fit.style.width = (W / s) + 'px';
   while (fit.offsetHeight * s > avail && s > 0.55) { s -= 0.01; fit.style.width = (W / s) + 'px'; }
   fit.style.transform = `scale(${s})`;
+  // a code or output block still wider than its box: shrink its font a little (to 78% at most) so no line is cut off
+  for (const pre of document.querySelectorAll('pre')) {
+    const base = parseFloat(getComputedStyle(pre).fontSize);
+    for (let f = base; pre.scrollWidth > pre.clientWidth + 1 && f > base * 0.78; f -= 0.25) pre.style.fontSize = f + 'px';
+  }
   document.body.dataset.s = s.toFixed(3);
   document.body.dataset.over = fit.offsetHeight * s > avail + 2 ? '1' : '0';
+  // content wider than its box (a long code line, a crowded row of cards) is cut off or overlaps
+  const wide = [...document.querySelectorAll('.col, pre, .blk > div')].filter(e => e.scrollWidth > e.clientWidth + 2)
+    .map(e => (e.className || e.tagName).split(' ')[0] + '+' + (e.scrollWidth - e.clientWidth) + 'px');
+  document.body.dataset.wide = wide.length ? wide.join(',') : '0';
 });
 </script>
 </head><body><div class="page">
@@ -32,7 +41,7 @@ addEventListener('load', () => {
   <div class="ask"><div class="k"><span class="who">💬</span>Prompt #116 · send this to Claude</div>
     <p>Teach me tool prepare functions to hide or change a tool depending on the run.</p></div></div>
 </header>
-<div class="main"><div class="fit"><div class="cols two"><div class="col"><div class="blk"><div class="label"><div class="num">1</div><h2>prepare(ctx, tool_def) decides</h2></div><div class="grid3"><div class="card"><div class="icon">👁</div><h3>return tool_def</h3><p>Tool shown as normal.</p></div><div class="card"><div class="icon">✏️</div><h3>return a changed copy</h3><p>e.g. new <code class="i">description</code> for this user.</p></div><div class="card"><div class="icon">🙈</div><h3>return None</h3><p>Model doesn&#x27;t even know the tool exists.</p></div></div></div><div class="takeaways"><h3>Key takeaways</h3><div class="tk"><code class="i">prepare=</code> is set per tool on the decorator.</div><div class="tk">It receives <code class="i">ctx</code>, so it can read deps.</div><div class="tk">Return <code class="i">None</code> to hide the tool this step.</div><div class="tk">Hidden tools can&#x27;t be called at all.</div></div></div><div class="col"><div class="blk"><div class="label"><div class="num">2</div><h2>prepare_demo.py</h2></div><div class="col" style="gap:12px"><pre class="code"><span class="kw">from</span> pydantic_ai <span class="kw">import</span> <span class="ty">Agent</span>, <span class="ty">RunContext</span>, <span class="ty">ToolDefinition</span>
+<div class="main"><div class="fit"><div class="cols two"><div class="col"><div class="blk"><div class="label"><div class="num">1</div><h2>prepare(<wbr>ctx, tool_def) decides</h2></div><div class="grid3"><div class="card"><div class="icon">👁</div><h3>return tool_def</h3><p>Tool shown as normal.</p></div><div class="card"><div class="icon">✏️</div><h3>return a changed copy</h3><p>e.g. new <code class="i">description</code> for this user.</p></div><div class="card"><div class="icon">🙈</div><h3>return None</h3><p>Model doesn&#x27;t even know the tool exists.</p></div></div></div><div class="takeaways"><h3>Key takeaways</h3><div class="tk"><code class="i">prepare=</code> is set per tool on the decorator.</div><div class="tk">It receives <code class="i">ctx</code>, so it can read deps.</div><div class="tk">Return <code class="i">None</code> to hide the tool this step.</div><div class="tk">Hidden tools can&#x27;t be called at all.</div></div></div><div class="col"><div class="blk"><div class="label"><div class="num">2</div><h2>prepare_<wbr>demo.<wbr>py</h2></div><div class="col" style="gap:12px"><pre class="code"><span class="kw">from</span> pydantic_ai <span class="kw">import</span> <span class="ty">Agent</span>, <span class="ty">RunContext</span>, <span class="ty">ToolDefinition</span>
 agent = <span class="ty">Agent</span>(<span class="st">&quot;anthropic:claude-haiku-5-5&quot;</span>, deps_type=<span class="ty">str</span>,
               instructions=<span class="st">&quot;Reply in at most 10 words.&quot;</span>)
 <span class="kw">async</span> <span class="kw">def</span> admins_only(ctx: <span class="ty">RunContext</span>[<span class="ty">str</span>],
@@ -50,5 +59,5 @@ guest -&gt; I can&#x27;t delete users or access your
 system. Please use your admin panel or
 contact your system administrator.
 admin -&gt; User 7 has been deleted.</pre></div></div></div></div></div></div>
-<div class="foot"><span class="try"><b>Try it:</b> return <code class="i">replace(tool_def, description=...)</code> to change the text for guests.</span><span class="brand">Pydantic AI · The 250-Prompt Method</span></div>
+<div class="foot"><span class="try"><b>Try it:</b> return <code class="i">replace(<wbr>tool_<wbr>def, description=<wbr>.<wbr>.<wbr>.<wbr>)</code> to change the text for guests.</span><span class="brand">Pydantic AI · The 250-Prompt Method</span></div>
 </div></body></html>

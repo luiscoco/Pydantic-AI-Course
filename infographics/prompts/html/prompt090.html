@@ -16,8 +16,17 @@ addEventListener('load', () => {
   fit.style.width = (W / s) + 'px';
   while (fit.offsetHeight * s > avail && s > 0.55) { s -= 0.01; fit.style.width = (W / s) + 'px'; }
   fit.style.transform = `scale(${s})`;
+  // a code or output block still wider than its box: shrink its font a little (to 78% at most) so no line is cut off
+  for (const pre of document.querySelectorAll('pre')) {
+    const base = parseFloat(getComputedStyle(pre).fontSize);
+    for (let f = base; pre.scrollWidth > pre.clientWidth + 1 && f > base * 0.78; f -= 0.25) pre.style.fontSize = f + 'px';
+  }
   document.body.dataset.s = s.toFixed(3);
   document.body.dataset.over = fit.offsetHeight * s > avail + 2 ? '1' : '0';
+  // content wider than its box (a long code line, a crowded row of cards) is cut off or overlaps
+  const wide = [...document.querySelectorAll('.col, pre, .blk > div')].filter(e => e.scrollWidth > e.clientWidth + 2)
+    .map(e => (e.className || e.tagName).split(' ')[0] + '+' + (e.scrollWidth - e.clientWidth) + 'px');
+  document.body.dataset.wide = wide.length ? wide.join(',') : '0';
 });
 </script>
 </head><body><div class="page">
@@ -32,7 +41,7 @@ addEventListener('load', () => {
   <div class="ask"><div class="k"><span class="who">💬</span>Prompt #90 · send this to Claude</div>
     <p>Exercise: build a SQL-query generator whose output validator rejects anything that isn&#x27;t a SELECT.</p></div></div>
 </header>
-<div class="main"><div class="fit"><div class="cols two"><div class="col"><div class="blk"><div class="label"><div class="num">1</div><h2>Your plan</h2></div><div class="steps n4"><div class="step"><div class="sn">1</div><h3>Instructions</h3><p>Describe the tables; ask for SQL only.</p></div><div class="step"><div class="sn">2</div><h3>Validator</h3><p>Strip code fences, check it starts with SELECT.</p></div><div class="step"><div class="sn">3</div><h3>Retry</h3><p>Raise <code class="i">ModelRetry</code> with a clear reason.</p></div><div class="step"><div class="sn">4</div><h3>Test</h3><p>Ask for a report, then ask to delete rows.</p></div></div></div><div class="takeaways"><h3>Key takeaways</h3><div class="tk">Validators are a cheap safety net for generated code.</div><div class="tk">Clean the output first (fences, spaces).</div><div class="tk">Still use a read-only database user!</div><div class="tk">Out of retries = <code class="i">UnexpectedModelBehavior</code>.</div></div></div><div class="col"><div class="blk"><div class="label"><div class="num">2</div><h2>Starter: sql_agent.py</h2></div><div class="col" style="gap:12px"><pre class="code"><span class="kw">from</span> pydantic_ai <span class="kw">import</span> <span class="ty">Agent</span>, <span class="ty">ModelRetry</span>
+<div class="main"><div class="fit"><div class="cols two"><div class="col"><div class="blk"><div class="label"><div class="num">1</div><h2>Your plan</h2></div><div class="steps n4"><div class="step"><div class="sn">1</div><h3>Instructions</h3><p>Describe the tables; ask for SQL only.</p></div><div class="step"><div class="sn">2</div><h3>Validator</h3><p>Strip code fences, check it starts with SELECT.</p></div><div class="step"><div class="sn">3</div><h3>Retry</h3><p>Raise <code class="i">ModelRetry</code> with a clear reason.</p></div><div class="step"><div class="sn">4</div><h3>Test</h3><p>Ask for a report, then ask to delete rows.</p></div></div></div><div class="takeaways"><h3>Key takeaways</h3><div class="tk">Validators are a cheap safety net for generated code.</div><div class="tk">Clean the output first (fences, spaces).</div><div class="tk">Still use a read-only database user!</div><div class="tk">Out of retries = <code class="i">Unexpected<wbr>Model<wbr>Behavior</code>.</div></div></div><div class="col"><div class="blk"><div class="label"><div class="num">2</div><h2>Starter: sql_<wbr>agent.<wbr>py</h2></div><div class="col" style="gap:12px"><pre class="code"><span class="kw">from</span> pydantic_ai <span class="kw">import</span> <span class="ty">Agent</span>, <span class="ty">ModelRetry</span>
 
 sql_agent = <span class="ty">Agent</span>(
     <span class="st">&quot;anthropic:claude-haiku-5-5&quot;</span>,

@@ -16,8 +16,17 @@ addEventListener('load', () => {
   fit.style.width = (W / s) + 'px';
   while (fit.offsetHeight * s > avail && s > 0.55) { s -= 0.01; fit.style.width = (W / s) + 'px'; }
   fit.style.transform = `scale(${s})`;
+  // a code or output block still wider than its box: shrink its font a little (to 78% at most) so no line is cut off
+  for (const pre of document.querySelectorAll('pre')) {
+    const base = parseFloat(getComputedStyle(pre).fontSize);
+    for (let f = base; pre.scrollWidth > pre.clientWidth + 1 && f > base * 0.78; f -= 0.25) pre.style.fontSize = f + 'px';
+  }
   document.body.dataset.s = s.toFixed(3);
   document.body.dataset.over = fit.offsetHeight * s > avail + 2 ? '1' : '0';
+  // content wider than its box (a long code line, a crowded row of cards) is cut off or overlaps
+  const wide = [...document.querySelectorAll('.col, pre, .blk > div')].filter(e => e.scrollWidth > e.clientWidth + 2)
+    .map(e => (e.className || e.tagName).split(' ')[0] + '+' + (e.scrollWidth - e.clientWidth) + 'px');
+  document.body.dataset.wide = wide.length ? wide.join(',') : '0';
 });
 </script>
 </head><body><div class="page">
@@ -32,7 +41,7 @@ addEventListener('load', () => {
   <div class="ask"><div class="k"><span class="who">💬</span>Prompt #6 · send this to Claude</div>
     <p>What is Pydantic and why does validation matter? Show me my first BaseModel with three fields.</p></div></div>
 </header>
-<div class="main"><div class="fit"><div class="cols two"><div class="col"><div class="blk"><div class="label"><div class="num">1</div><h2>Where validation happens</h2></div><div class="flow"><div class="fbox c-slate"><div class="k">Raw data</div><div class="v">dict / JSON</div><p>from a user, an API or an LLM</p></div><div class="sep">→</div><div class="fbox c-blue"><div class="k">Your model</div><div class="v">class User(BaseModel)</div><p>fields + type hints</p></div><div class="sep">→</div><div class="fbox c-purple"><div class="k">Validation</div><div class="v">check &amp; convert</div><p>types, required fields</p></div><div class="sep">→</div><div class="fbox c-teal"><div class="k">Result</div><div class="v">User object</div><p>or a <code class="i">ValidationError</code></p></div></div></div><div class="takeaways"><h3>Key takeaways</h3><div class="tk">Subclass <code class="i">BaseModel</code>, list fields with hints.</div><div class="tk">Create objects with keyword arguments.</div><div class="tk">Fields become attributes: <code class="i">u.name</code>.</div><div class="tk">LLM output is untrusted data: validate it.</div></div></div><div class="col"><div class="blk"><div class="label"><div class="num">2</div><h2>first_model.py</h2></div><div class="col" style="gap:12px"><pre class="code"><span class="kw">from</span> pydantic <span class="kw">import</span> <span class="ty">BaseModel</span>
+<div class="main"><div class="fit"><div class="cols two"><div class="col"><div class="blk"><div class="label"><div class="num">1</div><h2>Where validation happens</h2></div><div class="flow"><div class="fbox c-slate"><div class="k">Raw data</div><div class="v">dict / JSON</div><p>from a user, an API or an LLM</p></div><div class="sep">→</div><div class="fbox c-blue"><div class="k">Your model</div><div class="v">class User(BaseModel)</div><p>fields + type hints</p></div><div class="sep">→</div><div class="fbox c-purple"><div class="k">Validation</div><div class="v">check &amp; convert</div><p>types, required fields</p></div><div class="sep">→</div><div class="fbox c-teal"><div class="k">Result</div><div class="v">User object</div><p>or a <code class="i">Validation<wbr>Error</code></p></div></div></div><div class="takeaways"><h3>Key takeaways</h3><div class="tk">Subclass <code class="i">BaseModel</code>, list fields with hints.</div><div class="tk">Create objects with keyword arguments.</div><div class="tk">Fields become attributes: <code class="i">u.name</code>.</div><div class="tk">LLM output is untrusted data: validate it.</div></div></div><div class="col"><div class="blk"><div class="label"><div class="num">2</div><h2>first_<wbr>model.<wbr>py</h2></div><div class="col" style="gap:12px"><pre class="code"><span class="kw">from</span> pydantic <span class="kw">import</span> <span class="ty">BaseModel</span>
 
 <span class="kw">class</span> <span class="ty">User</span>(<span class="ty">BaseModel</span>):
     name: <span class="ty">str</span>
@@ -44,5 +53,5 @@ print(u.name, u.age)
 print(u)</pre><pre class="out"><span class="p">&gt;</span> python first_model.py
 Ana 31
 name=&#x27;Ana&#x27; age=31 email=&#x27;ana@example.com&#x27;</pre></div></div></div></div></div></div>
-<div class="foot"><span class="try"><b>Try it:</b> create a <code class="i">User</code> with <code class="i">age=&quot;thirty&quot;</code> and read what Pydantic tells you.</span><span class="brand">Pydantic AI · The 250-Prompt Method</span></div>
+<div class="foot"><span class="try"><b>Try it:</b> create a <code class="i">User</code> with <code class="i">age=<wbr>&quot;thirty&quot;</code> and read what Pydantic tells you.</span><span class="brand">Pydantic AI · The 250-Prompt Method</span></div>
 </div></body></html>

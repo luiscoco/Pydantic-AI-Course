@@ -16,8 +16,17 @@ addEventListener('load', () => {
   fit.style.width = (W / s) + 'px';
   while (fit.offsetHeight * s > avail && s > 0.55) { s -= 0.01; fit.style.width = (W / s) + 'px'; }
   fit.style.transform = `scale(${s})`;
+  // a code or output block still wider than its box: shrink its font a little (to 78% at most) so no line is cut off
+  for (const pre of document.querySelectorAll('pre')) {
+    const base = parseFloat(getComputedStyle(pre).fontSize);
+    for (let f = base; pre.scrollWidth > pre.clientWidth + 1 && f > base * 0.78; f -= 0.25) pre.style.fontSize = f + 'px';
+  }
   document.body.dataset.s = s.toFixed(3);
   document.body.dataset.over = fit.offsetHeight * s > avail + 2 ? '1' : '0';
+  // content wider than its box (a long code line, a crowded row of cards) is cut off or overlaps
+  const wide = [...document.querySelectorAll('.col, pre, .blk > div')].filter(e => e.scrollWidth > e.clientWidth + 2)
+    .map(e => (e.className || e.tagName).split(' ')[0] + '+' + (e.scrollWidth - e.clientWidth) + 'px');
+  document.body.dataset.wide = wide.length ? wide.join(',') : '0';
 });
 </script>
 </head><body><div class="page">
@@ -25,14 +34,14 @@ addEventListener('load', () => {
   <div>
     <div class="kicker">Learn Pydantic AI in 250 Prompts · Module 5 · <b>Prompt 117</b></div>
     <h1>Toolsets: tools you can reuse</h1>
-    <div class="hook">A <b>FunctionToolset</b> is a box of tools. Fill it once, then plug it into any agent with <code class="i">toolsets=[...]</code>.</div>
+    <div class="hook">A <b>Function<wbr>Toolset</b> is a box of tools. Fill it once, then plug it into any agent with <code class="i">toolsets=<wbr>[.<wbr>.<wbr>.<wbr>]</code>.</div>
     <div class="badges"><span class="badge kind">Concept</span><span class="badge">Module 5 · Tools</span></div>
   </div>
   <div class="side"><div class="logos"><img class="pai" src="../logos/pydantic-ai.svg" alt="Pydantic AI"><span class="sep"></span><span class="model"><img src="../logos/claude.svg" alt="">Claude Sonnet 5.5 · Haiku 5.5</span></div>
   <div class="ask"><div class="k"><span class="who">💬</span>Prompt #117 · send this to Claude</div>
     <p>Explain toolsets: FunctionToolset and how to group and reuse tools across agents.</p></div></div>
 </header>
-<div class="main"><div class="fit"><div class="cols two"><div class="col"><div class="blk"><div class="label"><div class="num">1</div><h2>What you can do with toolsets</h2></div><div class="grid4"><div class="card"><div class="icon">📦</div><h3>Group</h3><p><code class="i">FunctionToolset()</code> + <code class="i">@ts.tool_plain</code> / <code class="i">@ts.tool</code>.</p></div><div class="card"><div class="icon">🔁</div><h3>Reuse</h3><p>Same toolset in many agents: <code class="i">toolsets=[ts]</code>.</p></div><div class="card"><div class="icon">🏷</div><h3>Rename</h3><p><code class="i">ts.prefixed(&quot;math&quot;)</code> → <code class="i">math_add</code>, <code class="i">math_mul</code>.</p></div><div class="card"><div class="icon">🧹</div><h3>Filter</h3><p><code class="i">ts.filtered(func)</code> keeps only some tools per run.</p></div></div></div><div class="takeaways"><h3>Key takeaways</h3><div class="tk"><code class="i">FunctionToolset</code> groups related tools.</div><div class="tk">Attach with <code class="i">toolsets=[...]</code> on the Agent.</div><div class="tk">Or pass functions: <code class="i">FunctionToolset([add, mul])</code>.</div><div class="tk">MCP servers are toolsets too (later module).</div></div></div><div class="col"><div class="blk"><div class="label"><div class="num">2</div><h2>One toolset, two agents</h2></div><div class="col" style="gap:12px"><pre class="code"><span class="kw">from</span> pydantic_ai <span class="kw">import</span> <span class="ty">Agent</span>, <span class="ty">FunctionToolset</span>
+<div class="main"><div class="fit"><div class="cols two"><div class="col"><div class="blk"><div class="label"><div class="num">1</div><h2>What you can do with toolsets</h2></div><div class="grid4"><div class="card"><div class="icon">📦</div><h3>Group</h3><p><code class="i">Function<wbr>Toolset(<wbr>)</code> + <code class="i">@ts.<wbr>tool_<wbr>plain</code> / <code class="i">@ts.tool</code>.</p></div><div class="card"><div class="icon">🔁</div><h3>Reuse</h3><p>Same toolset in many agents: <code class="i">toolsets=<wbr>[ts]</code>.</p></div><div class="card"><div class="icon">🏷</div><h3>Rename</h3><p><code class="i">ts.<wbr>prefixed(<wbr>&quot;math&quot;)</code> → <code class="i">math_add</code>, <code class="i">math_mul</code>.</p></div><div class="card"><div class="icon">🧹</div><h3>Filter</h3><p><code class="i">ts.<wbr>filtered(<wbr>func)</code> keeps only some tools per run.</p></div></div></div><div class="takeaways"><h3>Key takeaways</h3><div class="tk"><code class="i">Function<wbr>Toolset</code> groups related tools.</div><div class="tk">Attach with <code class="i">toolsets=<wbr>[.<wbr>.<wbr>.<wbr>]</code> on the Agent.</div><div class="tk">Or pass functions: <code class="i">Function<wbr>Toolset(<wbr>[add, mul])</code>.</div><div class="tk">MCP servers are toolsets too (later module).</div></div></div><div class="col"><div class="blk"><div class="label"><div class="num">2</div><h2>One toolset, two agents</h2></div><div class="col" style="gap:12px"><pre class="code"><span class="kw">from</span> pydantic_ai <span class="kw">import</span> <span class="ty">Agent</span>, <span class="ty">FunctionToolset</span>
 
 math_tools = <span class="ty">FunctionToolset</span>()
 
@@ -48,5 +57,5 @@ math_tools = <span class="ty">FunctionToolset</span>()
 
 tutor  = <span class="ty">Agent</span>(<span class="st">&quot;anthropic:claude-sonnet-5-5&quot;</span>, toolsets=[math_tools])
 grader = <span class="ty">Agent</span>(<span class="st">&quot;anthropic:claude-haiku-5-5&quot;</span>,  toolsets=[math_tools])</pre></div></div></div></div></div></div>
-<div class="foot"><span class="try"><b>Try it:</b> add <code class="i">math_tools.prefixed(&quot;math&quot;)</code> to an agent and list the tool names it sees.</span><span class="brand">Pydantic AI · The 250-Prompt Method</span></div>
+<div class="foot"><span class="try"><b>Try it:</b> add <code class="i">math_<wbr>tools.<wbr>prefixed(<wbr>&quot;math&quot;)</code> to an agent and list the tool names it sees.</span><span class="brand">Pydantic AI · The 250-Prompt Method</span></div>
 </div></body></html>

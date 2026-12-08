@@ -141,9 +141,9 @@
     {"k": "Answer", "v": "Book, Lamp", "p": "\"You ordered a book and a lamp.\""}
    ]
   },
-  "code": "from dataclasses import dataclass\nfrom pydantic_ai import Agent, RunContext\n\nORDERS = {\"u1\": [\"Book\", \"Lamp\"], \"u2\": [\"Bike\"]}\n\n@dataclass\nclass Deps:\n    user_id: str\n    orders: dict[str, list[str]]\n\nagent = Agent(\"anthropic:claude-haiku-5-5\", deps_type=Deps)\n\n@agent.tool\ndef my_orders(ctx: RunContext[Deps]) -> list[str]:\n    \"\"\"Orders of the current user.\"\"\"\n    return ctx.deps.orders.get(ctx.deps.user_id, [])",
+  "code": "from dataclasses import dataclass\nfrom pydantic_ai import Agent, RunContext\n\nORDERS = {\"u1\": [\"Book\", \"Lamp\"], \"u2\": [\"Bike\"]}\n\n@dataclass\nclass Deps:\n    user_id: str\n    orders: dict[str, list[str]]\n\nagent = Agent(\"anthropic:claude-haiku-5-5\", deps_type=Deps)\n\n@agent.tool\ndef my_orders(ctx: RunContext[Deps]) -> dict[str, list[str]]:\n    \"\"\"Orders of the current user.\"\"\"\n    return {\"orders\": ctx.deps.orders.get(ctx.deps.user_id, [])}",
   "codeLabel": "orders.py",
-  "output": "> agent.run_sync(\"What did I order?\",\n    deps=Deps(\"u1\", ORDERS)).output\n'You ordered a Book and a Lamp.'",
+  "output": "> agent.run_sync(\"What did I order?\",\n    deps=Deps(\"u1\", ORDERS)).output\n'You have two orders on record: a\n**Book** and a **Lamp**. …'",
   "takeaways": [
    "Tools get data through `ctx.deps`.",
    "No `user_id` parameter = the model can't pick one.",
@@ -212,7 +212,7 @@
    "left": {"h": "No type hints", "items": ["Wrong deps only fails inside a tool", "`AttributeError` mid-run, after model calls", "You paid for tokens to find a typo"]},
    "right": {"h": "`deps_type` + `RunContext[Deps]`", "items": ["Red squiggle as you type", "Autocomplete on `ctx.deps.`", "Wrong `deps=` flagged at the call site"]}
   },
-  "code": "@dataclass\nclass Deps:\n    user_id: int\n\nagent = Agent(\"anthropic:claude-haiku-5-5\", deps_type=Deps)\n\n@agent.tool\ndef orders(ctx: RunContext[str]) -> str:   # ❌ checker: tool expects str deps, agent has Deps\n    return ctx.deps.upper()\n\nagent.run_sync(\"Hi\", deps=42)              # ❌ checker: int is not Deps\nagent.run_sync(\"Hi\", deps=Deps(user_id=42))  # ✅",
+  "code": "@dataclass\nclass Deps:\n    user_id: int\n\nagent = Agent(\"anthropic:claude-haiku-5-5\", deps_type=Deps)\n\n# ❌ checker: this tool expects str deps; the agent has Deps\n@agent.tool\ndef orders(ctx: RunContext[str]) -> str:\n    return ctx.deps.upper()\n\nagent.run_sync(\"Hi\", deps=42)                # ❌ int is not Deps\nagent.run_sync(\"Hi\", deps=Deps(user_id=42))  # ✅",
   "codeLabel": "What your editor flags (Python itself won't stop it)",
   "takeaways": [
    "Python doesn't check deps types at runtime.",

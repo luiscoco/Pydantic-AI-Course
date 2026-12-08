@@ -16,8 +16,17 @@ addEventListener('load', () => {
   fit.style.width = (W / s) + 'px';
   while (fit.offsetHeight * s > avail && s > 0.55) { s -= 0.01; fit.style.width = (W / s) + 'px'; }
   fit.style.transform = `scale(${s})`;
+  // a code or output block still wider than its box: shrink its font a little (to 78% at most) so no line is cut off
+  for (const pre of document.querySelectorAll('pre')) {
+    const base = parseFloat(getComputedStyle(pre).fontSize);
+    for (let f = base; pre.scrollWidth > pre.clientWidth + 1 && f > base * 0.78; f -= 0.25) pre.style.fontSize = f + 'px';
+  }
   document.body.dataset.s = s.toFixed(3);
   document.body.dataset.over = fit.offsetHeight * s > avail + 2 ? '1' : '0';
+  // content wider than its box (a long code line, a crowded row of cards) is cut off or overlaps
+  const wide = [...document.querySelectorAll('.col, pre, .blk > div')].filter(e => e.scrollWidth > e.clientWidth + 2)
+    .map(e => (e.className || e.tagName).split(' ')[0] + '+' + (e.scrollWidth - e.clientWidth) + 'px');
+  document.body.dataset.wide = wide.length ? wide.join(',') : '0';
 });
 </script>
 </head><body><div class="page">
@@ -25,14 +34,14 @@ addEventListener('load', () => {
   <div>
     <div class="kicker">Learn Pydantic AI in 250 Prompts · Module 9 · <b>Prompt 205</b></div>
     <h1>Exercise: 3 tests for the to-do agent</h1>
-    <div class="hook">Write <b>three small tests</b> for your to-do agent: one with TestModel, two with FunctionModel. No API key needed.</div>
+    <div class="hook">Write <b>three small tests</b> for your to-do agent: one with TestModel, two with Function<wbr>Model. No API key needed.</div>
     <div class="badges"><span class="badge kind">Exercise</span><span class="badge">Module 9 · Testing, evals and observability</span><span class="badge free">No API key needed</span></div>
   </div>
   <div class="side"><div class="logos"><img class="pai" src="../logos/pydantic-ai.svg" alt="Pydantic AI"></div>
   <div class="ask"><div class="k"><span class="who">💬</span>Prompt #205 · send this to Claude</div>
     <p>Exercise: write three tests for my to-do agent from prompt 115 using TestModel and FunctionModel.</p></div></div>
 </header>
-<div class="main"><div class="fit"><div class="cols two"><div class="col"><div class="blk"><div class="label"><div class="num">1</div><h2>Your three tests</h2></div><div class="steps n3"><div class="step"><div class="sn">1</div><h3>It runs</h3><p><code class="i">TestModel()</code> → the run ends and every tool was callable.</p></div><div class="step"><div class="sn">2</div><h3>It adds</h3><p>FunctionModel calls <code class="i">add_todo(&#x27;milk&#x27;)</code> → the list now has milk.</p></div><div class="step"><div class="sn">3</div><h3>It refuses</h3><p>FunctionModel calls <code class="i">done_todo(99)</code> → your tool raises <code class="i">ModelRetry</code>.</p></div></div></div><div class="takeaways"><h3>Key takeaways</h3><div class="tk">One test = one behaviour.</div><div class="tk">Reset shared state (<code class="i">todos.clear()</code>) in each test.</div><div class="tk">Assert on <b>effects</b>, not on exact model wording.</div></div></div><div class="col"><div class="blk"><div class="label"><div class="num">2</div><h2>tests/test_todo.py (test 2 of 3)</h2></div><div class="col" style="gap:12px"><pre class="code"><span class="kw">from</span> pydantic_ai.models.function <span class="kw">import</span> <span class="ty">FunctionModel</span>
+<div class="main"><div class="fit"><div class="cols two"><div class="col"><div class="blk"><div class="label"><div class="num">1</div><h2>Your three tests</h2></div><div class="steps n3"><div class="step"><div class="sn">1</div><h3>It runs</h3><p><code class="i">TestModel()</code> → the run ends and every tool was callable.</p></div><div class="step"><div class="sn">2</div><h3>It adds</h3><p>Function<wbr>Model calls <code class="i">add_<wbr>todo(<wbr>&#x27;milk&#x27;)</code> → the list now has milk.</p></div><div class="step"><div class="sn">3</div><h3>It refuses</h3><p>Function<wbr>Model calls <code class="i">done_<wbr>todo(<wbr>99)</code> → your tool raises <code class="i">ModelRetry</code>.</p></div></div></div><div class="takeaways"><h3>Key takeaways</h3><div class="tk">One test = one behaviour.</div><div class="tk">Reset shared state (<code class="i">todos.<wbr>clear(<wbr>)</code>) in each test.</div><div class="tk">Assert on <b>effects</b>, not on exact model wording.</div></div></div><div class="col"><div class="blk"><div class="label"><div class="num">2</div><h2>tests/<wbr>test_<wbr>todo.<wbr>py (test 2 of 3)</h2></div><div class="col" style="gap:12px"><pre class="code"><span class="kw">from</span> pydantic_ai.models.function <span class="kw">import</span> <span class="ty">FunctionModel</span>
 <span class="kw">from</span> pydantic_ai <span class="kw">import</span> <span class="ty">ModelResponse</span>, <span class="ty">TextPart</span>, <span class="ty">ToolCallPart</span>
 <span class="kw">from</span> todo_app <span class="kw">import</span> agent, todos
 

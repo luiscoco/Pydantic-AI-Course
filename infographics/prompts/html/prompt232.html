@@ -16,8 +16,17 @@ addEventListener('load', () => {
   fit.style.width = (W / s) + 'px';
   while (fit.offsetHeight * s > avail && s > 0.55) { s -= 0.01; fit.style.width = (W / s) + 'px'; }
   fit.style.transform = `scale(${s})`;
+  // a code or output block still wider than its box: shrink its font a little (to 78% at most) so no line is cut off
+  for (const pre of document.querySelectorAll('pre')) {
+    const base = parseFloat(getComputedStyle(pre).fontSize);
+    for (let f = base; pre.scrollWidth > pre.clientWidth + 1 && f > base * 0.78; f -= 0.25) pre.style.fontSize = f + 'px';
+  }
   document.body.dataset.s = s.toFixed(3);
   document.body.dataset.over = fit.offsetHeight * s > avail + 2 ? '1' : '0';
+  // content wider than its box (a long code line, a crowded row of cards) is cut off or overlaps
+  const wide = [...document.querySelectorAll('.col, pre, .blk > div')].filter(e => e.scrollWidth > e.clientWidth + 2)
+    .map(e => (e.className || e.tagName).split(' ')[0] + '+' + (e.scrollWidth - e.clientWidth) + 'px');
+  document.body.dataset.wide = wide.length ? wide.join(',') : '0';
 });
 </script>
 </head><body><div class="page">
@@ -28,11 +37,11 @@ addEventListener('load', () => {
     <div class="hook">Three nodes and a loop: <b>Draft</b> writes, <b>Review</b> approves or asks for changes, <b>Revise</b> fixes and goes back to Review, until approved.</div>
     <div class="badges"><span class="badge kind">Concept</span><span class="badge">Module 10 · Multi-agent apps, MCP and capstone projects</span></div>
   </div>
-  <div class="side"><div class="logos"><img class="pai" src="../logos/pydantic-ai.svg" alt="Pydantic AI"></div>
+  <div class="side"><div class="logos"><img class="pai" src="../logos/pydantic-ai.svg" alt="Pydantic AI"><span class="sep"></span><span class="model"><img src="../logos/claude.svg" alt="">Claude Haiku 5.5</span></div>
   <div class="ask"><div class="k"><span class="who">💬</span>Prompt #232 · send this to Claude</div>
     <p>Show me a small graph with three nodes, such as draft → review → revise, looping until approved.</p></div></div>
 </header>
-<div class="main"><div class="fit"><div class="cols two"><div class="col"><div class="blk"><div class="label"><div class="num">1</div><h2>The loop</h2></div><div class="flow"><div class="fbox c-slate"><div class="k">Draft</div><div class="v">writer agent</div><p>first version</p></div><div class="sep">→</div><div class="fbox c-blue"><div class="k">Review</div><div class="v">reviewer agent</div><p>approved? → <code class="i">End</code></p></div><div class="sep">→</div><div class="fbox c-purple"><div class="k">Revise</div><div class="v">writer agent</div><p>apply the notes</p></div><div class="sep">→</div><div class="fbox c-teal"><div class="k">Back to</div><div class="v">Review</div><p>loop until approved</p></div></div></div><div class="takeaways"><h3>Key takeaways</h3><div class="tk"><code class="i">-&gt; Revise | End[str]</code> defines the two edges.</div><div class="tk"><code class="i">add_reachable()</code> finds nodes from return types.</div><div class="tk">The start node gets a node <b>instance</b> as input.</div></div></div><div class="col"><div class="blk"><div class="label"><div class="num">2</div><h2>Review node + building the graph (Draft and Revise look similar)</h2></div><div class="col" style="gap:12px"><pre class="code"><span class="fn">@dataclass</span>
+<div class="main"><div class="fit"><div class="cols two"><div class="col"><div class="blk"><div class="label"><div class="num">1</div><h2>The loop</h2></div><div class="flow"><div class="fbox c-slate"><div class="k">Draft</div><div class="v">writer agent</div><p>first version</p></div><div class="sep">→</div><div class="fbox c-blue"><div class="k">Review</div><div class="v">reviewer agent</div><p>approved? → <code class="i">End</code></p></div><div class="sep">→</div><div class="fbox c-purple"><div class="k">Revise</div><div class="v">writer agent</div><p>apply the notes</p></div><div class="sep">→</div><div class="fbox c-teal"><div class="k">Back to</div><div class="v">Review</div><p>loop until approved</p></div></div></div><div class="takeaways"><h3>Key takeaways</h3><div class="tk"><code class="i">-&gt; Revise | End[str]</code> defines the two edges.</div><div class="tk"><code class="i">add_<wbr>reachable(<wbr>)</code> finds nodes from return types.</div><div class="tk">The start node gets a node <b>instance</b> as input.</div></div></div><div class="col"><div class="blk"><div class="label"><div class="num">2</div><h2>Review node + building the graph (Draft and Revise look similar)</h2></div><div class="col" style="gap:12px"><pre class="code"><span class="fn">@dataclass</span>
 <span class="kw">class</span> <span class="ty">Review</span>(<span class="ty">BaseNode</span>[<span class="ty">State</span>, <span class="kw">None</span>, <span class="ty">str</span>]):
     <span class="kw">async</span> <span class="kw">def</span> run(self, ctx: <span class="ty">GraphRunContext</span>[<span class="ty">State</span>]) -&gt; <span class="ty">Revise</span> | <span class="ty">End</span>[<span class="ty">str</span>]:
         verdict = <span class="kw">await</span> reviewer.run(ctx.state.draft)
@@ -48,5 +57,5 @@ graph = g.build()
 
 final = graph.run_sync(state=<span class="ty">State</span>(topic=<span class="st">&quot;cats&quot;</span>), inputs=<span class="ty">Draft</span>())
 print(final)</pre></div></div><div class="callout tip"><div class="ct">Always cap the loop</div>Count rounds in the state (<code class="i">rounds &gt;= 3</code>) so a picky reviewer can&#x27;t loop forever and burn tokens.</div></div></div></div></div>
-<div class="foot"><span class="try"><b>Try it:</b> call <code class="i">print(graph.render())</code> and paste the Mermaid text into a viewer.</span><span class="brand">Pydantic AI · The 250-Prompt Method</span></div>
+<div class="foot"><span class="try"><b>Try it:</b> call <code class="i">print(<wbr>graph.<wbr>render(<wbr>))</code> and paste the Mermaid text into a viewer.</span><span class="brand">Pydantic AI · The 250-Prompt Method</span></div>
 </div></body></html>

@@ -16,23 +16,32 @@ addEventListener('load', () => {
   fit.style.width = (W / s) + 'px';
   while (fit.offsetHeight * s > avail && s > 0.55) { s -= 0.01; fit.style.width = (W / s) + 'px'; }
   fit.style.transform = `scale(${s})`;
+  // a code or output block still wider than its box: shrink its font a little (to 78% at most) so no line is cut off
+  for (const pre of document.querySelectorAll('pre')) {
+    const base = parseFloat(getComputedStyle(pre).fontSize);
+    for (let f = base; pre.scrollWidth > pre.clientWidth + 1 && f > base * 0.78; f -= 0.25) pre.style.fontSize = f + 'px';
+  }
   document.body.dataset.s = s.toFixed(3);
   document.body.dataset.over = fit.offsetHeight * s > avail + 2 ? '1' : '0';
+  // content wider than its box (a long code line, a crowded row of cards) is cut off or overlaps
+  const wide = [...document.querySelectorAll('.col, pre, .blk > div')].filter(e => e.scrollWidth > e.clientWidth + 2)
+    .map(e => (e.className || e.tagName).split(' ')[0] + '+' + (e.scrollWidth - e.clientWidth) + 'px');
+  document.body.dataset.wide = wide.length ? wide.join(',') : '0';
 });
 </script>
 </head><body><div class="page">
 <header class="hero">
   <div>
     <div class="kicker">Learn Pydantic AI in 250 Prompts · Module 7 · <b>Prompt 154</b></div>
-    <h1>all_messages() vs new_messages()</h1>
-    <div class="hook">Both return a list of messages. <code class="i">all_messages()</code> includes the <b>history you passed in</b>; <code class="i">new_messages()</code> has <b>only this run</b>.</div>
+    <h1>all_<wbr>messages(<wbr>) vs new_<wbr>messages(<wbr>)</h1>
+    <div class="hook">Both return a list of messages. <code class="i">all_<wbr>messages(<wbr>)</code> includes the <b>history you passed in</b>; <code class="i">new_<wbr>messages(<wbr>)</code> has <b>only this run</b>.</div>
     <div class="badges"><span class="badge kind">Concept</span><span class="badge">Module 7 · Conversations and message history</span></div>
   </div>
   <div class="side"><div class="logos"><img class="pai" src="../logos/pydantic-ai.svg" alt="Pydantic AI"><span class="sep"></span><span class="model"><img src="../logos/claude.svg" alt="">Claude Haiku 5.5</span></div>
   <div class="ask"><div class="k"><span class="who">💬</span>Prompt #154 · send this to Claude</div>
     <p>Show me the difference between all_messages() and new_messages() and when to use each.</p></div></div>
 </header>
-<div class="main"><div class="fit"><div class="cols two"><div class="col"><div class="blk"><div class="label"><div class="num">1</div><h2>Which one do I need?</h2></div><div class="compare neutral"><div class="col left"><h3><code class="i">all_messages()</code></h3><ul><li>old history <b>+</b> this run</li><li>pass it to the next turn</li><li>save the <b>whole</b> chat (overwrite)</li></ul></div><div class="col right"><h3><code class="i">new_messages()</code></h3><ul><li><b>only</b> this run&#x27;s messages</li><li>append to a log or DB row by row</li><li>show just the latest exchange</li></ul></div></div></div><div class="takeaways"><h3>Key takeaways</h3><div class="tk"><code class="i">all_messages()</code> = history passed in + this run.</div><div class="tk"><code class="i">new_messages()</code> = this run only.</div><div class="tk">Continue a chat with <code class="i">all_messages()</code>.</div><div class="tk">Append-only storage likes <code class="i">new_messages()</code>.</div></div></div><div class="col"><div class="blk"><div class="label"><div class="num">2</div><h2>count.py</h2></div><div class="col" style="gap:12px"><pre class="code"><span class="kw">from</span> pydantic_ai <span class="kw">import</span> <span class="ty">Agent</span>
+<div class="main"><div class="fit"><div class="cols two"><div class="col"><div class="blk"><div class="label"><div class="num">1</div><h2>Which one do I need?</h2></div><div class="compare neutral"><div class="col left"><h3><code class="i">all_<wbr>messages(<wbr>)</code></h3><ul><li>old history <b>+</b> this run</li><li>pass it to the next turn</li><li>save the <b>whole</b> chat (overwrite)</li></ul></div><div class="col right"><h3><code class="i">new_<wbr>messages(<wbr>)</code></h3><ul><li><b>only</b> this run&#x27;s messages</li><li>append to a log or DB row by row</li><li>show just the latest exchange</li></ul></div></div></div><div class="takeaways"><h3>Key takeaways</h3><div class="tk"><code class="i">all_<wbr>messages(<wbr>)</code> = history passed in + this run.</div><div class="tk"><code class="i">new_<wbr>messages(<wbr>)</code> = this run only.</div><div class="tk">Continue a chat with <code class="i">all_<wbr>messages(<wbr>)</code>.</div><div class="tk">Append-only storage likes <code class="i">new_<wbr>messages(<wbr>)</code>.</div></div></div><div class="col"><div class="blk"><div class="label"><div class="num">2</div><h2>count.py</h2></div><div class="col" style="gap:12px"><pre class="code"><span class="kw">from</span> pydantic_ai <span class="kw">import</span> <span class="ty">Agent</span>
 
 agent = <span class="ty">Agent</span>(<span class="st">&quot;anthropic:claude-haiku-5-5&quot;</span>)
 r1 = agent.run_sync(<span class="st">&quot;Hi&quot;</span>)

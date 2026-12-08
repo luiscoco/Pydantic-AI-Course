@@ -16,8 +16,17 @@ addEventListener('load', () => {
   fit.style.width = (W / s) + 'px';
   while (fit.offsetHeight * s > avail && s > 0.55) { s -= 0.01; fit.style.width = (W / s) + 'px'; }
   fit.style.transform = `scale(${s})`;
+  // a code or output block still wider than its box: shrink its font a little (to 78% at most) so no line is cut off
+  for (const pre of document.querySelectorAll('pre')) {
+    const base = parseFloat(getComputedStyle(pre).fontSize);
+    for (let f = base; pre.scrollWidth > pre.clientWidth + 1 && f > base * 0.78; f -= 0.25) pre.style.fontSize = f + 'px';
+  }
   document.body.dataset.s = s.toFixed(3);
   document.body.dataset.over = fit.offsetHeight * s > avail + 2 ? '1' : '0';
+  // content wider than its box (a long code line, a crowded row of cards) is cut off or overlaps
+  const wide = [...document.querySelectorAll('.col, pre, .blk > div')].filter(e => e.scrollWidth > e.clientWidth + 2)
+    .map(e => (e.className || e.tagName).split(' ')[0] + '+' + (e.scrollWidth - e.clientWidth) + 'px');
+  document.body.dataset.wide = wide.length ? wide.join(',') : '0';
 });
 </script>
 </head><body><div class="page">
@@ -32,7 +41,7 @@ addEventListener('load', () => {
   <div class="ask"><div class="k"><span class="who">💬</span>Prompt #51 · send this to Claude</div>
     <p>Explain the instructions parameter of Agent and show the same question answered with and without it.</p></div></div>
 </header>
-<div class="main"><div class="fit"><div class="cols two"><div class="col"><div class="blk"><div class="label"><div class="num">1</div><h2>Same question, two agents</h2></div><div class="compare neutral"><div class="col left"><h3>Without instructions</h3><ul><li>The model uses its default style</li><li>Often long and general</li><li>Tone and length change from run to run</li></ul></div><div class="col right"><h3>With instructions</h3><ul><li>You set role, audience and format</li><li>Short and on target</li><li>Every run follows the same rules</li></ul></div></div></div><div class="takeaways"><h3>Key takeaways</h3><div class="tk"><code class="i">instructions=</code> is text the model reads before your prompt.</div><div class="tk">It is sent on <b>every</b> run of this agent.</div><div class="tk">The user prompt is the question; instructions are the rules.</div><div class="tk">Small wording changes can change answers a lot.</div></div></div><div class="col"><div class="blk"><div class="label"><div class="num">2</div><h2>with_without.py</h2></div><div class="col" style="gap:12px"><pre class="code"><span class="kw">from</span> pydantic_ai <span class="kw">import</span> <span class="ty">Agent</span>
+<div class="main"><div class="fit"><div class="cols two"><div class="col"><div class="blk"><div class="label"><div class="num">1</div><h2>Same question, two agents</h2></div><div class="compare neutral"><div class="col left"><h3>Without instructions</h3><ul><li>The model uses its default style</li><li>Often long and general</li><li>Tone and length change from run to run</li></ul></div><div class="col right"><h3>With instructions</h3><ul><li>You set role, audience and format</li><li>Short and on target</li><li>Every run follows the same rules</li></ul></div></div></div><div class="takeaways"><h3>Key takeaways</h3><div class="tk"><code class="i">instructions=</code> is text the model reads before your prompt.</div><div class="tk">It is sent on <b>every</b> run of this agent.</div><div class="tk">The user prompt is the question; instructions are the rules.</div><div class="tk">Small wording changes can change answers a lot.</div></div></div><div class="col"><div class="blk"><div class="label"><div class="num">2</div><h2>with_<wbr>without.<wbr>py</h2></div><div class="col" style="gap:12px"><pre class="code"><span class="kw">from</span> pydantic_ai <span class="kw">import</span> <span class="ty">Agent</span>
 
 q = <span class="st">&quot;What is a Python list?&quot;</span>
 plain = <span class="ty">Agent</span>(<span class="st">&quot;anthropic:claude-haiku-5-5&quot;</span>)

@@ -16,8 +16,17 @@ addEventListener('load', () => {
   fit.style.width = (W / s) + 'px';
   while (fit.offsetHeight * s > avail && s > 0.55) { s -= 0.01; fit.style.width = (W / s) + 'px'; }
   fit.style.transform = `scale(${s})`;
+  // a code or output block still wider than its box: shrink its font a little (to 78% at most) so no line is cut off
+  for (const pre of document.querySelectorAll('pre')) {
+    const base = parseFloat(getComputedStyle(pre).fontSize);
+    for (let f = base; pre.scrollWidth > pre.clientWidth + 1 && f > base * 0.78; f -= 0.25) pre.style.fontSize = f + 'px';
+  }
   document.body.dataset.s = s.toFixed(3);
   document.body.dataset.over = fit.offsetHeight * s > avail + 2 ? '1' : '0';
+  // content wider than its box (a long code line, a crowded row of cards) is cut off or overlaps
+  const wide = [...document.querySelectorAll('.col, pre, .blk > div')].filter(e => e.scrollWidth > e.clientWidth + 2)
+    .map(e => (e.className || e.tagName).split(' ')[0] + '+' + (e.scrollWidth - e.clientWidth) + 'px');
+  document.body.dataset.wide = wide.length ? wide.join(',') : '0';
 });
 </script>
 </head><body><div class="page">
@@ -32,7 +41,7 @@ addEventListener('load', () => {
   <div class="ask"><div class="k"><span class="who">💬</span>Prompt #9 · send this to Claude</div>
     <p>Teach me default values and optional fields in Pydantic models with a snippet.</p></div></div>
 </header>
-<div class="main"><div class="fit"><div class="cols two"><div class="col"><div class="blk"><div class="label"><div class="num">1</div><h2>How each declaration behaves</h2></div><table class="t"><tr><th>Declaration</th><th>Required?</th><th>If you leave it out</th></tr><tr><td><code class="i">name: str</code></td><td>yes</td><td><code class="i">ValidationError</code> (missing)</td></tr><tr><td><code class="i">country: str = &quot;ES&quot;</code></td><td>no</td><td><code class="i">&quot;ES&quot;</code></td></tr><tr><td><code class="i">nickname: str | None = None</code></td><td>no</td><td><code class="i">None</code></td></tr><tr><td><code class="i">nickname: str | None</code></td><td><b>yes</b></td><td>missing! (but <code class="i">None</code> is accepted)</td></tr><tr><td><code class="i">tags: list[str] = []</code></td><td>no</td><td>a fresh empty list</td></tr></table></div><div class="takeaways"><h3>Key takeaways</h3><div class="tk">Optional = has a default. Nullable = <code class="i">| None</code>.</div><div class="tk">The usual combo is <code class="i">X | None = None</code>.</div><div class="tk"><code class="i">= []</code> is safe in Pydantic (copied per object).</div><div class="tk">Required fields make the LLM fill them in.</div></div></div><div class="col"><div class="blk"><div class="label"><div class="num">2</div><h2>defaults.py</h2></div><div class="col" style="gap:12px"><pre class="code"><span class="kw">from</span> pydantic <span class="kw">import</span> <span class="ty">BaseModel</span>
+<div class="main"><div class="fit"><div class="cols two"><div class="col"><div class="blk"><div class="label"><div class="num">1</div><h2>How each declaration behaves</h2></div><table class="t"><tr><th>Declaration</th><th>Required?</th><th>If you leave it out</th></tr><tr><td><code class="i">name: str</code></td><td>yes</td><td><code class="i">Validation<wbr>Error</code> (missing)</td></tr><tr><td><code class="i">country: str = &quot;ES&quot;</code></td><td>no</td><td><code class="i">&quot;ES&quot;</code></td></tr><tr><td><code class="i">nickname: str | None = None</code></td><td>no</td><td><code class="i">None</code></td></tr><tr><td><code class="i">nickname: str | None</code></td><td><b>yes</b></td><td>missing! (but <code class="i">None</code> is accepted)</td></tr><tr><td><code class="i">tags: list[str] = []</code></td><td>no</td><td>a fresh empty list</td></tr></table></div><div class="takeaways"><h3>Key takeaways</h3><div class="tk">Optional = has a default. Nullable = <code class="i">| None</code>.</div><div class="tk">The usual combo is <code class="i">X | None = None</code>.</div><div class="tk"><code class="i">= []</code> is safe in Pydantic (copied per object).</div><div class="tk">Required fields make the LLM fill them in.</div></div></div><div class="col"><div class="blk"><div class="label"><div class="num">2</div><h2>defaults.py</h2></div><div class="col" style="gap:12px"><pre class="code"><span class="kw">from</span> pydantic <span class="kw">import</span> <span class="ty">BaseModel</span>
 
 <span class="kw">class</span> <span class="ty">Profile</span>(<span class="ty">BaseModel</span>):
     name: <span class="ty">str</span>
@@ -43,5 +52,5 @@ addEventListener('load', () => {
 p = <span class="ty">Profile</span>(name=<span class="st">&quot;Ana&quot;</span>)
 print(p)</pre><pre class="out"><span class="p">&gt;</span> python defaults.py
 name=&#x27;Ana&#x27; country=&#x27;ES&#x27; nickname=None tags=[]</pre></div></div></div></div></div></div>
-<div class="foot"><span class="try"><b>Try it:</b> remove <code class="i">= None</code> from <code class="i">nickname</code> and create <code class="i">Profile(name=&quot;Ana&quot;)</code> again.</span><span class="brand">Pydantic AI · The 250-Prompt Method</span></div>
+<div class="foot"><span class="try"><b>Try it:</b> remove <code class="i">= None</code> from <code class="i">nickname</code> and create <code class="i">Profile(<wbr>name=<wbr>&quot;Ana&quot;)</code> again.</span><span class="brand">Pydantic AI · The 250-Prompt Method</span></div>
 </div></body></html>

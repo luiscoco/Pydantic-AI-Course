@@ -16,8 +16,17 @@ addEventListener('load', () => {
   fit.style.width = (W / s) + 'px';
   while (fit.offsetHeight * s > avail && s > 0.55) { s -= 0.01; fit.style.width = (W / s) + 'px'; }
   fit.style.transform = `scale(${s})`;
+  // a code or output block still wider than its box: shrink its font a little (to 78% at most) so no line is cut off
+  for (const pre of document.querySelectorAll('pre')) {
+    const base = parseFloat(getComputedStyle(pre).fontSize);
+    for (let f = base; pre.scrollWidth > pre.clientWidth + 1 && f > base * 0.78; f -= 0.25) pre.style.fontSize = f + 'px';
+  }
   document.body.dataset.s = s.toFixed(3);
   document.body.dataset.over = fit.offsetHeight * s > avail + 2 ? '1' : '0';
+  // content wider than its box (a long code line, a crowded row of cards) is cut off or overlaps
+  const wide = [...document.querySelectorAll('.col, pre, .blk > div')].filter(e => e.scrollWidth > e.clientWidth + 2)
+    .map(e => (e.className || e.tagName).split(' ')[0] + '+' + (e.scrollWidth - e.clientWidth) + 'px');
+  document.body.dataset.wide = wide.length ? wide.join(',') : '0';
 });
 </script>
 </head><body><div class="page">
@@ -32,7 +41,7 @@ addEventListener('load', () => {
   <div class="ask"><div class="k"><span class="who">💬</span>Prompt #11 · send this to Claude</div>
     <p>Explain Field(): descriptions, defaults, gt, lt, min_length, max_length, with examples.</p></div></div>
 </header>
-<div class="main"><div class="fit"><div class="cols two"><div class="col"><div class="blk"><div class="label"><div class="num">1</div><h2>The most useful Field() options</h2></div><table class="t"><tr><th>Option</th><th>Applies to</th><th>Example</th></tr><tr><td><code class="i">description</code></td><td>any field</td><td><code class="i">Field(description=&quot;Price in EUR&quot;)</code></td></tr><tr><td><code class="i">default</code></td><td>any field</td><td><code class="i">Field(default=0)</code></td></tr><tr><td><code class="i">gt</code> / <code class="i">ge</code></td><td>numbers</td><td><code class="i">Field(gt=0)</code> → must be &gt; 0</td></tr><tr><td><code class="i">lt</code> / <code class="i">le</code></td><td>numbers</td><td><code class="i">Field(le=5)</code> → must be ≤ 5</td></tr><tr><td><code class="i">min_length</code> / <code class="i">max_length</code></td><td>str, list</td><td><code class="i">Field(min_length=2)</code></td></tr></table></div><div class="takeaways"><h3>Key takeaways</h3><div class="tk"><code class="i">gt</code>/<code class="i">lt</code> are strict, <code class="i">ge</code>/<code class="i">le</code> include the limit.</div><div class="tk">Lengths work on strings <b>and</b> lists.</div><div class="tk"><code class="i">description</code> changes nothing in validation…</div><div class="tk">…but the LLM reads it (next prompt).</div></div></div><div class="col"><div class="blk"><div class="label"><div class="num">2</div><h2>field_rules.py</h2></div><div class="col" style="gap:12px"><pre class="code"><span class="kw">from</span> pydantic <span class="kw">import</span> <span class="ty">BaseModel</span>, <span class="ty">Field</span>, <span class="ty">ValidationError</span>
+<div class="main"><div class="fit"><div class="cols two"><div class="col"><div class="blk"><div class="label"><div class="num">1</div><h2>The most useful Field() options</h2></div><table class="t"><tr><th>Option</th><th>Applies to</th><th>Example</th></tr><tr><td><code class="i">description</code></td><td>any field</td><td><code class="i">Field(<wbr>description=<wbr>&quot;Price in EUR&quot;)</code></td></tr><tr><td><code class="i">default</code></td><td>any field</td><td><code class="i">Field(<wbr>default=<wbr>0)</code></td></tr><tr><td><code class="i">gt</code> / <code class="i">ge</code></td><td>numbers</td><td><code class="i">Field(gt=0)</code> → must be &gt; 0</td></tr><tr><td><code class="i">lt</code> / <code class="i">le</code></td><td>numbers</td><td><code class="i">Field(le=5)</code> → must be ≤ 5</td></tr><tr><td><code class="i">min_length</code> / <code class="i">max_length</code></td><td>str, list</td><td><code class="i">Field(<wbr>min_<wbr>length=<wbr>2)</code></td></tr></table></div><div class="takeaways"><h3>Key takeaways</h3><div class="tk"><code class="i">gt</code>/<code class="i">lt</code> are strict, <code class="i">ge</code>/<code class="i">le</code> include the limit.</div><div class="tk">Lengths work on strings <b>and</b> lists.</div><div class="tk"><code class="i">description</code> changes nothing in validation…</div><div class="tk">…but the LLM reads it (next prompt).</div></div></div><div class="col"><div class="blk"><div class="label"><div class="num">2</div><h2>field_<wbr>rules.<wbr>py</h2></div><div class="col" style="gap:12px"><pre class="code"><span class="kw">from</span> pydantic <span class="kw">import</span> <span class="ty">BaseModel</span>, <span class="ty">Field</span>, <span class="ty">ValidationError</span>
 
 <span class="kw">class</span> <span class="ty">Product</span>(<span class="ty">BaseModel</span>):
     name: <span class="ty">str</span> = <span class="ty">Field</span>(min_length=2, max_length=40)
@@ -47,5 +56,5 @@ addEventListener('load', () => {
         print(err[<span class="st">&quot;loc&quot;</span>][0], <span class="st">&quot;-&gt;&quot;</span>, err[<span class="st">&quot;type&quot;</span>])</pre><pre class="out"><span class="p">&gt;</span> python field_rules.py
 name -&gt; string_too_short
 price -&gt; greater_than</pre></div></div></div></div></div></div>
-<div class="foot"><span class="try"><b>Try it:</b> add <code class="i">sku: str = Field(pattern=r&quot;^[A-Z]{3}-\d{3}$&quot;)</code> and test a few codes.</span><span class="brand">Pydantic AI · The 250-Prompt Method</span></div>
+<div class="foot"><span class="try"><b>Try it:</b> add <code class="i">sku: str = Field(<wbr>pattern=<wbr>r&quot;^[A-Z]{3}-\d{3}$&quot;)</code> and test a few codes.</span><span class="brand">Pydantic AI · The 250-Prompt Method</span></div>
 </div></body></html>

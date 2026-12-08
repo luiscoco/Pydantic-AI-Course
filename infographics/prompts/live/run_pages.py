@@ -1,10 +1,11 @@
-"""Runs the code shown on every prompt page that calls a Claude model and shows console output,
-and saves what really happened, so the page can show a real run instead of a hand-written one.
+"""Runs the code shown on every prompt page that shows console output ("> python ..."), whether it
+calls a Claude model or is plain Python, and saves what really happened, so the page can show a real
+run instead of a hand-written one.
 
 Usage:  python run_pages.py            # every such page
         python run_pages.py 28 33      # only these prompt numbers
 Writes  auto/pNNN.py (the page's code), auto/pNNN.out (real output) and auto/report.json.
-Each run makes real calls (mostly Claude Haiku 5.5); it needs ANTHROPIC_API_KEY in the course .env.
+Pages that call a model make real calls (mostly Claude Haiku 5.5); they need ANTHROPIC_API_KEY in the course .env.
 """
 import json
 import os
@@ -27,7 +28,7 @@ AUTO.mkdir(exist_ok=True)
 pages = {}
 for f in sorted((HERE.parent / "content").glob("m*.json")):
     for c in json.loads(f.read_text(encoding="utf-8")):
-        if "claude-" in c.get("code", "") and c.get("output", "").startswith("> python"):
+        if c.get("code") and c.get("output", "").startswith("> python"):
             pages[c["n"]] = c
 wanted = {int(a) for a in sys.argv[1:]}
 
@@ -113,7 +114,87 @@ PRELUDE = {
          'and click Reset password. We email you a link.",\n'
          '        "security.md": "Reset links expire in 1 h. Never share them."}\n',
 }
-FIXTURES = {93: ["article.txt"], 169: ["invoice.pdf"], 170: ["dog.jpg"]}
+# Pages whose slide uses an agent built on an earlier page: the agent (always a real Haiku 5.5 agent) and
+# whatever else the slide takes as given. A real weather tool backs the "agent has a weather tool" pages.
+HAIKU = 'from pydantic_ai import Agent\nagent = Agent("anthropic:claude-haiku-5-5")\n'
+WEATHER = ('import httpx\n'
+           'class CityNotFound(Exception): pass\n'
+           'async def fetch_weather(city: str) -> dict:\n'
+           '    async with httpx.AsyncClient(timeout=20) as h:\n'
+           '        g = (await h.get("https://geocoding-api.open-meteo.com/v1/search",\n'
+           '                         params={"name": city, "count": 1})).json().get("results")\n'
+           '        if not g:\n'
+           '            raise CityNotFound(city)\n'
+           '        w = (await h.get("https://api.open-meteo.com/v1/forecast", params={\n'
+           '            "latitude": g[0]["latitude"], "longitude": g[0]["longitude"],\n'
+           '            "current": "temperature_2m,weather_code"})).json()["current"]\n'
+           '    return {"city": g[0]["name"], "temp_c": w["temperature_2m"], "wmo_code": w["weather_code"]}\n')
+WEATHER_TOOL = ('@agent.tool_plain\n'
+                'async def weather(city: str) -> dict:\n'
+                '    """Current weather for a city."""\n'
+                '    return await fetch_weather(city)\n')
+SENTIMENT = ('from typing import Literal\n'
+             'from pydantic_evals import Case, Dataset\n'
+             'from pydantic_evals.evaluators import EqualsExpected\n'
+             'from pydantic_ai import Agent\n'
+             'agent = Agent("anthropic:claude-haiku-5-5", output_type=Literal["positive", "negative"])\n'
+             'async def answer(text: str) -> str:\n'
+             '    return (await agent.run(text)).output\n')
+PRELUDE.update({
+    32: HAIKU,
+    107: 'import random\n' + HAIKU +
+         '@agent.tool_plain\n'
+         'def roll_die(sides: int = 6) -> int:\n'
+         '    """Roll one die with the given number of sides."""\n'
+         '    return random.randint(1, sides)\n'
+         '@agent.tool_plain\n'
+         'def flip_coin() -> str:\n'
+         '    """Flip a coin. Returns heads or tails."""\n'
+         '    return random.choice(["heads", "tails"])\n',
+    112: HAIKU + WEATHER,
+    153: HAIKU + WEATHER + WEATHER_TOOL,
+    159: HAIKU,
+    183: HAIKU + WEATHER + WEATHER_TOOL,
+    213: SENTIMENT + 'cases = [Case(name="happy", inputs="I love it!", expected_output="positive"),\n'
+                     '         Case(name="sarcasm", inputs="Great, it broke again.", expected_output="negative")]\n',
+    215: 'from pydantic_evals import Case, Dataset\n' + HAIKU +
+         'async def answer(question: str) -> str:\n'
+         '    return (await agent.run(question)).output\n'
+         'cases = [Case(name="short_q", inputs="What is 2 + 2?"),\n'
+         '         Case(name="explain", inputs="Explain how a rainbow forms.")]\n',
+    216: SENTIMENT +
+         'dataset = Dataset(name="sentiment", cases=[\n'
+         '    Case(name="happy", inputs="I love it!", expected_output="positive"),\n'
+         '    Case(name="not_bad", inputs="Not bad at all.", expected_output="positive"),\n'
+         '    Case(name="sarcasm", inputs="Great, it broke again.", expected_output="negative")],\n'
+         '    evaluators=[EqualsExpected()])\n'
+         'free = Agent("anthropic:claude-haiku-5-5")   # v1: free text, which rarely equals "positive"\n'
+         'async def answer_v1(text: str) -> str:\n'
+         '    return (await free.run(f"Sentiment of: {text}")).output\n'
+         'answer_v2 = answer   # v2: output_type=Literal["positive", "negative"]\n',
+    229: 'from dataclasses import dataclass\n'
+         'from pydantic_ai import Agent, RunContext\n'
+         '@dataclass\n'
+         'class AppDeps:\n'
+         '    db: dict\n'
+         '    user_id: int\n'
+         'db = {7: {"name": "Ana", "last_order": "a blue rain jacket, shipped Monday"}}\n'
+         'planner = Agent("anthropic:claude-haiku-5-5", deps_type=AppDeps,\n'
+         '                instructions="Look up the user with get_user, then plan the reply in 3 short bullets.")\n'
+         '@planner.tool\n'
+         'def get_user(ctx: RunContext[AppDeps]) -> dict:\n'
+         '    """The current user\'s record."""\n'
+         '    return ctx.deps.db[ctx.deps.user_id]\n'
+         'writer = Agent("anthropic:claude-haiku-5-5", deps_type=AppDeps,\n'
+         '               instructions="Turn the plan into a short, friendly reply.")\n'
+         'question = "Where is my last order?"\n',
+})
+EXTRA.update({
+    112: 'print(agent.run_sync("What\'s the weather in Hogsmeade?").output)',  # the slide is the tool itself
+    183: "import asyncio\nasyncio.run(main())",
+    213: 'dataset.evaluate_sync(answer).print()',
+})
+FIXTURES = {93: ["article.txt"], 169: ["invoice.pdf"], 170: ["dog.jpg"], 207: ["todo_app.py"]}
 DOWNLOADS = {"dog.jpg": "https://storage.googleapis.com/download.tensorflow.org/example_images/YellowLabradorLooking_new.jpg"}
 for name, url in DOWNLOADS.items():  # third-party photos are fetched, not kept in the repo
     if not (HERE / "fixtures" / name).exists():

@@ -16,8 +16,17 @@ addEventListener('load', () => {
   fit.style.width = (W / s) + 'px';
   while (fit.offsetHeight * s > avail && s > 0.55) { s -= 0.01; fit.style.width = (W / s) + 'px'; }
   fit.style.transform = `scale(${s})`;
+  // a code or output block still wider than its box: shrink its font a little (to 78% at most) so no line is cut off
+  for (const pre of document.querySelectorAll('pre')) {
+    const base = parseFloat(getComputedStyle(pre).fontSize);
+    for (let f = base; pre.scrollWidth > pre.clientWidth + 1 && f > base * 0.78; f -= 0.25) pre.style.fontSize = f + 'px';
+  }
   document.body.dataset.s = s.toFixed(3);
   document.body.dataset.over = fit.offsetHeight * s > avail + 2 ? '1' : '0';
+  // content wider than its box (a long code line, a crowded row of cards) is cut off or overlaps
+  const wide = [...document.querySelectorAll('.col, pre, .blk > div')].filter(e => e.scrollWidth > e.clientWidth + 2)
+    .map(e => (e.className || e.tagName).split(' ')[0] + '+' + (e.scrollWidth - e.clientWidth) + 'px');
+  document.body.dataset.wide = wide.length ? wide.join(',') : '0';
 });
 </script>
 </head><body><div class="page">
@@ -25,14 +34,14 @@ addEventListener('load', () => {
   <div>
     <div class="kicker">Learn Pydantic AI in 250 Prompts · Module 1 · <b>Prompt 22</b></div>
     <h1>Generics: reading Agent[Deps, Output]</h1>
-    <div class="hook">A <b>generic</b> class has type <b>slots</b> filled in with square brackets, like <code class="i">list[str]</code>. <code class="i">Agent[DepsType, OutputType]</code> has two slots: what you inject, and what comes out.</div>
+    <div class="hook">A <b>generic</b> class has type <b>slots</b> filled in with square brackets, like <code class="i">list[str]</code>. <code class="i">Agent[Deps<wbr>Type, OutputType]</code> has two slots: what you inject, and what comes out.</div>
     <div class="badges"><span class="badge kind">Concept</span><span class="badge">Module 1 · Python and Pydantic foundations</span></div>
   </div>
   <div class="side"><div class="logos"><img class="pai" src="../logos/pydantic-ai.svg" alt="Pydantic AI"></div>
   <div class="ask"><div class="k"><span class="who">💬</span>Prompt #22 · send this to Claude</div>
     <p>Explain Python generics (TypeVar, Generic) just enough to read Agent[DepsType, OutputType].</p></div></div>
 </header>
-<div class="main"><div class="fit"><div class="cols two"><div class="col"><div class="blk"><div class="label"><div class="num">1</div><h2>Filling the slots</h2></div><div class="grid4"><div class="card"><div class="tag">Box[T]</div><h3>Your own generic</h3><p><code class="i">T</code> is a placeholder; <code class="i">Box[int]</code> fills it with <code class="i">int</code>.</p></div><div class="card"><div class="tag">DepsType</div><h3>Slot 1: dependencies</h3><p>What your tools get via <code class="i">RunContext</code>. <code class="i">None</code> if nothing.</p></div><div class="card"><div class="tag">OutputType</div><h3>Slot 2: output</h3><p>The type of <code class="i">result.output</code>. <code class="i">str</code> by default.</p></div><div class="card"><div class="tag">Agent[None, City]</div><h3>Read it as…</h3><p>&quot;No deps; every run returns a <code class="i">City</code>.&quot;</p></div></div></div><div class="takeaways"><h3>Key takeaways</h3><div class="tk"><code class="i">TypeVar</code> declares a placeholder type.</div><div class="tk">Python 3.12+ also allows <code class="i">class Box[T]:</code>.</div><div class="tk">Pydantic AI infers the slots from your args.</div><div class="tk">You rarely write generics; you read them.</div></div></div><div class="col"><div class="blk"><div class="label"><div class="num">2</div><h2>box.py</h2></div><div class="col" style="gap:12px"><pre class="code"><span class="kw">from</span> typing <span class="kw">import</span> <span class="ty">Generic</span>, <span class="ty">TypeVar</span>
+<div class="main"><div class="fit"><div class="cols two"><div class="col"><div class="blk"><div class="label"><div class="num">1</div><h2>Filling the slots</h2></div><div class="grid4"><div class="card"><div class="tag">Box[T]</div><h3>Your own generic</h3><p><code class="i">T</code> is a placeholder; <code class="i">Box[int]</code> fills it with <code class="i">int</code>.</p></div><div class="card"><div class="tag">DepsType</div><h3>Slot 1: dependencies</h3><p>What your tools get via <code class="i">RunContext</code>. <code class="i">None</code> if nothing.</p></div><div class="card"><div class="tag">OutputType</div><h3>Slot 2: output</h3><p>The type of <code class="i">result.<wbr>output</code>. <code class="i">str</code> by default.</p></div><div class="card"><div class="tag">Agent[None, City]</div><h3>Read it as…</h3><p>&quot;No deps; every run returns a <code class="i">City</code>.&quot;</p></div></div></div><div class="takeaways"><h3>Key takeaways</h3><div class="tk"><code class="i">TypeVar</code> declares a placeholder type.</div><div class="tk">Python 3.12+ also allows <code class="i">class Box[T]:</code>.</div><div class="tk">Pydantic AI infers the slots from your args.</div><div class="tk">You rarely write generics; you read them.</div></div></div><div class="col"><div class="blk"><div class="label"><div class="num">2</div><h2>box.py</h2></div><div class="col" style="gap:12px"><pre class="code"><span class="kw">from</span> typing <span class="kw">import</span> <span class="ty">Generic</span>, <span class="ty">TypeVar</span>
 
 T = <span class="ty">TypeVar</span>(<span class="st">&quot;T&quot;</span>)
 
@@ -46,5 +55,5 @@ T = <span class="ty">TypeVar</span>(<span class="st">&quot;T&quot;</span>)
 b: <span class="ty">Box</span>[<span class="ty">int</span>] = <span class="ty">Box</span>(42)
 print(b.get() + 1)</pre><pre class="out"><span class="p">&gt;</span> python box.py
 43</pre></div></div></div></div></div></div>
-<div class="foot"><span class="try"><b>Try it:</b> hover over an <code class="i">Agent(..., output_type=City)</code> in your editor and read its type.</span><span class="brand">Pydantic AI · The 250-Prompt Method</span></div>
+<div class="foot"><span class="try"><b>Try it:</b> hover over an <code class="i">Agent(..., output_<wbr>type=<wbr>City)</code> in your editor and read its type.</span><span class="brand">Pydantic AI · The 250-Prompt Method</span></div>
 </div></body></html>

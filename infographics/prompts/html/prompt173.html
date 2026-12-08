@@ -16,8 +16,17 @@ addEventListener('load', () => {
   fit.style.width = (W / s) + 'px';
   while (fit.offsetHeight * s > avail && s > 0.55) { s -= 0.01; fit.style.width = (W / s) + 'px'; }
   fit.style.transform = `scale(${s})`;
+  // a code or output block still wider than its box: shrink its font a little (to 78% at most) so no line is cut off
+  for (const pre of document.querySelectorAll('pre')) {
+    const base = parseFloat(getComputedStyle(pre).fontSize);
+    for (let f = base; pre.scrollWidth > pre.clientWidth + 1 && f > base * 0.78; f -= 0.25) pre.style.fontSize = f + 'px';
+  }
   document.body.dataset.s = s.toFixed(3);
   document.body.dataset.over = fit.offsetHeight * s > avail + 2 ? '1' : '0';
+  // content wider than its box (a long code line, a crowded row of cards) is cut off or overlaps
+  const wide = [...document.querySelectorAll('.col, pre, .blk > div')].filter(e => e.scrollWidth > e.clientWidth + 2)
+    .map(e => (e.className || e.tagName).split(' ')[0] + '+' + (e.scrollWidth - e.clientWidth) + 'px');
+  document.body.dataset.wide = wide.length ? wide.join(',') : '0';
 });
 </script>
 </head><body><div class="page">
@@ -32,7 +41,7 @@ addEventListener('load', () => {
   <div class="ask"><div class="k"><span class="who">💬</span>Prompt #173 · send this to Claude</div>
     <p>Show me how to count tokens across a whole conversation and warn when it gets too long.</p></div></div>
 </header>
-<div class="main"><div class="fit"><div class="cols two"><div class="col"><div class="blk"><div class="label"><div class="num">1</div><h2>Where to read them</h2></div><div class="grid3"><div class="card"><div class="tag">context now</div><h3><code class="i">r.response.usage.input_tokens</code></h3><p>Input tokens of the last request = history size.</p></div><div class="card"><div class="tag">whole chat</div><h3><code class="i">r.usage.total_tokens</code></h3><p>With <code class="i">conversation=</code>, usage adds up over all turns.</p></div><div class="card"><div class="tag">hard stop</div><h3><code class="i">UsageLimits(...)</code></h3><p><code class="i">total_tokens_limit=</code> makes the run fail instead.</p></div></div></div><div class="takeaways"><h3>Key takeaways</h3><div class="tk">Context size = last request&#x27;s input tokens.</div><div class="tk"><code class="i">conversation=</code> makes <code class="i">r.usage</code> cumulative.</div><div class="tk">Warn well before the model&#x27;s window.</div><div class="tk"><code class="i">UsageLimits</code> turns a warning into a stop.</div></div></div><div class="col"><div class="blk"><div class="label"><div class="num">2</div><h2>token_meter.py</h2></div><div class="col" style="gap:12px"><pre class="code"><span class="kw">from</span> pydantic_ai <span class="kw">import</span> <span class="ty">Agent</span>
+<div class="main"><div class="fit"><div class="cols two"><div class="col"><div class="blk"><div class="label"><div class="num">1</div><h2>Where to read them</h2></div><div class="grid3"><div class="card"><div class="tag">context now</div><h3><code class="i">r.<wbr>response.<wbr>usage.<wbr>input_<wbr>tokens</code></h3><p>Input tokens of the last request = history size.</p></div><div class="card"><div class="tag">whole chat</div><h3><code class="i">r.<wbr>usage.<wbr>total_<wbr>tokens</code></h3><p>With <code class="i">conversation=</code>, usage adds up over all turns.</p></div><div class="card"><div class="tag">hard stop</div><h3><code class="i">Usage<wbr>Limits(<wbr>.<wbr>.<wbr>.<wbr>)</code></h3><p><code class="i">total_<wbr>tokens_<wbr>limit=</code> makes the run fail instead.</p></div></div></div><div class="takeaways"><h3>Key takeaways</h3><div class="tk">Context size = last request&#x27;s input tokens.</div><div class="tk"><code class="i">conversation=</code> makes <code class="i">r.usage</code> cumulative.</div><div class="tk">Warn well before the model&#x27;s window.</div><div class="tk"><code class="i">UsageLimits</code> turns a warning into a stop.</div></div></div><div class="col"><div class="blk"><div class="label"><div class="num">2</div><h2>token_<wbr>meter.<wbr>py</h2></div><div class="col" style="gap:12px"><pre class="code"><span class="kw">from</span> pydantic_ai <span class="kw">import</span> <span class="ty">Agent</span>
 
 agent = <span class="ty">Agent</span>(<span class="st">&quot;anthropic:claude-haiku-5-5&quot;</span>)
 LIMIT = 20_000                 <span class="cm"># warn above this context size</span>
@@ -45,8 +54,12 @@ conv = <span class="kw">None</span>
     print(r.output, <span class="st">f&quot;\n[context {ctx} | total {total}]&quot;</span>)
     <span class="kw">if</span> ctx &gt; LIMIT:
         print(<span class="st">&quot;Warning: long chat - trim or summarise.&quot;</span>)</pre><pre class="out">you&gt; Summarise War and Peace in detail.
-War and Peace follows five families…
-[context 20412 | total 24987]
-Warning: long chat - trim or summarise.</pre></div></div></div></div></div></div>
+<span class="dim"># War and Peace: A Detailed Summary …</span>
+[context 21 | total 5527]
+you&gt; Now in one sentence.
+*War and Peace* follows aristocratic
+Russian families through the Napoleonic
+wars, …
+[context 5539 | total 11152]</pre></div></div></div></div></div></div>
 <div class="foot"><span class="try"><b>Try it:</b> set <code class="i">LIMIT = 200</code> and watch the warning appear after a few turns.</span><span class="brand">Pydantic AI · The 250-Prompt Method</span></div>
 </div></body></html>

@@ -16,8 +16,17 @@ addEventListener('load', () => {
   fit.style.width = (W / s) + 'px';
   while (fit.offsetHeight * s > avail && s > 0.55) { s -= 0.01; fit.style.width = (W / s) + 'px'; }
   fit.style.transform = `scale(${s})`;
+  // a code or output block still wider than its box: shrink its font a little (to 78% at most) so no line is cut off
+  for (const pre of document.querySelectorAll('pre')) {
+    const base = parseFloat(getComputedStyle(pre).fontSize);
+    for (let f = base; pre.scrollWidth > pre.clientWidth + 1 && f > base * 0.78; f -= 0.25) pre.style.fontSize = f + 'px';
+  }
   document.body.dataset.s = s.toFixed(3);
   document.body.dataset.over = fit.offsetHeight * s > avail + 2 ? '1' : '0';
+  // content wider than its box (a long code line, a crowded row of cards) is cut off or overlaps
+  const wide = [...document.querySelectorAll('.col, pre, .blk > div')].filter(e => e.scrollWidth > e.clientWidth + 2)
+    .map(e => (e.className || e.tagName).split(' ')[0] + '+' + (e.scrollWidth - e.clientWidth) + 'px');
+  document.body.dataset.wide = wide.length ? wide.join(',') : '0';
 });
 </script>
 </head><body><div class="page">
@@ -28,16 +37,16 @@ addEventListener('load', () => {
     <div class="hook">Three ways to run the same agent. They differ in <b>how you wait</b> for the answer, not in what the agent does.</div>
     <div class="badges"><span class="badge kind">Concept</span><span class="badge">Module 2 · Setup and your first agent</span></div>
   </div>
-  <div class="side"><div class="logos"><img class="pai" src="../logos/pydantic-ai.svg" alt="Pydantic AI"></div>
+  <div class="side"><div class="logos"><img class="pai" src="../logos/pydantic-ai.svg" alt="Pydantic AI"><span class="sep"></span><span class="model"><img src="../logos/claude.svg" alt="">Claude Haiku 5.5</span></div>
   <div class="ask"><div class="k"><span class="who">💬</span>Prompt #41 · send this to Claude</div>
     <p>Explain the difference between run_sync(), run() and run_stream() at a high level, without the details yet.</p></div></div>
 </header>
-<div class="main"><div class="fit"><div class="cols two"><div class="col"><div class="blk"><div class="label"><div class="num">1</div><h2>Pick by situation</h2></div><table class="t"><tr><th>Method</th><th>How you call it</th><th>You get</th><th>Use it in</th></tr><tr><td><code class="i">run_sync()</code></td><td>plain call</td><td>the full result</td><td>scripts, notebooks, learning</td></tr><tr><td><code class="i">run()</code></td><td><code class="i">await</code> (async code)</td><td>the full result</td><td>web apps, many runs at once</td></tr><tr><td><code class="i">run_stream()</code></td><td><code class="i">async with … as stream</code></td><td>text as it&#x27;s written</td><td>chat UIs, long answers</td></tr></table></div><div class="takeaways"><h3>Key takeaways</h3><div class="tk"><code class="i">run_sync()</code> is <code class="i">run()</code> wrapped for you.</div><div class="tk"><code class="i">run()</code> lets you <code class="i">gather</code> many runs.</div><div class="tk">Streaming improves perceived speed.</div><div class="tk">Details come in the streaming module.</div></div></div><div class="col"><div class="blk"><div class="label"><div class="num">2</div><h2>Same agent, three styles</h2></div><div class="col" style="gap:12px"><pre class="code">result = agent.run_sync(<span class="st">&quot;Hi&quot;</span>)        <span class="cm"># waits, then returns</span>
+<div class="main"><div class="fit"><div class="cols two"><div class="col"><div class="blk"><div class="label"><div class="num">1</div><h2>Pick by situation</h2></div><table class="t"><tr><th>Method</th><th>How you call it</th><th>You get</th><th>Use it in</th></tr><tr><td><code class="i">run_sync()</code></td><td>plain call</td><td>the full result</td><td>scripts, notebooks, learning</td></tr><tr><td><code class="i">run()</code></td><td><code class="i">await</code> (async code)</td><td>the full result</td><td>web apps, many runs at once</td></tr><tr><td><code class="i">run_<wbr>stream(<wbr>)</code></td><td><code class="i">async with … as stream</code></td><td>text as it&#x27;s written</td><td>chat UIs, long answers</td></tr></table></div><div class="takeaways"><h3>Key takeaways</h3><div class="tk"><code class="i">run_sync()</code> is <code class="i">run()</code> wrapped for you.</div><div class="tk"><code class="i">run()</code> lets you <code class="i">gather</code> many runs.</div><div class="tk">Streaming improves perceived speed.</div><div class="tk">Details come in the streaming module.</div></div></div><div class="col"><div class="blk"><div class="label"><div class="num">2</div><h2>Same agent, three styles</h2></div><div class="col" style="gap:12px"><pre class="code">result = agent.run_sync(<span class="st">&quot;Hi&quot;</span>)        <span class="cm"># waits, then returns</span>
 
 result = <span class="kw">await</span> agent.run(<span class="st">&quot;Hi&quot;</span>)       <span class="cm"># inside async def</span>
 
 <span class="kw">async</span> <span class="kw">with</span> agent.run_stream(<span class="st">&quot;Hi&quot;</span>) <span class="kw">as</span> stream:
     <span class="kw">async</span> <span class="kw">for</span> text <span class="kw">in</span> stream.stream_text(delta=<span class="kw">True</span>):
         print(text, end=<span class="st">&quot;&quot;</span>)          <span class="cm"># pieces as they arrive</span></pre></div></div></div></div></div></div>
-<div class="foot"><span class="try"><b>Try it:</b> rewrite prompt #28 with <code class="i">asyncio.run()</code> and <code class="i">await agent.run(...)</code>.</span><span class="brand">Pydantic AI · The 250-Prompt Method</span></div>
+<div class="foot"><span class="try"><b>Try it:</b> rewrite prompt #28 with <code class="i">asyncio.<wbr>run(<wbr>)</code> and <code class="i">await agent.<wbr>run(<wbr>.<wbr>.<wbr>.<wbr>)</code>.</span><span class="brand">Pydantic AI · The 250-Prompt Method</span></div>
 </div></body></html>

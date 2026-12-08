@@ -16,8 +16,17 @@ addEventListener('load', () => {
   fit.style.width = (W / s) + 'px';
   while (fit.offsetHeight * s > avail && s > 0.55) { s -= 0.01; fit.style.width = (W / s) + 'px'; }
   fit.style.transform = `scale(${s})`;
+  // a code or output block still wider than its box: shrink its font a little (to 78% at most) so no line is cut off
+  for (const pre of document.querySelectorAll('pre')) {
+    const base = parseFloat(getComputedStyle(pre).fontSize);
+    for (let f = base; pre.scrollWidth > pre.clientWidth + 1 && f > base * 0.78; f -= 0.25) pre.style.fontSize = f + 'px';
+  }
   document.body.dataset.s = s.toFixed(3);
   document.body.dataset.over = fit.offsetHeight * s > avail + 2 ? '1' : '0';
+  // content wider than its box (a long code line, a crowded row of cards) is cut off or overlaps
+  const wide = [...document.querySelectorAll('.col, pre, .blk > div')].filter(e => e.scrollWidth > e.clientWidth + 2)
+    .map(e => (e.className || e.tagName).split(' ')[0] + '+' + (e.scrollWidth - e.clientWidth) + 'px');
+  document.body.dataset.wide = wide.length ? wide.join(',') : '0';
 });
 </script>
 </head><body><div class="page">
@@ -28,11 +37,11 @@ addEventListener('load', () => {
     <div class="hook">Take an agent whose tools read <b>global variables</b> and refactor it so everything they need arrives through deps. Then test it with fake values.</div>
     <div class="badges"><span class="badge kind">Exercise</span><span class="badge">Module 6 · Dependencies and RunContext</span></div>
   </div>
-  <div class="side"><div class="logos"><img class="pai" src="../logos/pydantic-ai.svg" alt="Pydantic AI"></div>
+  <div class="side"><div class="logos"><img class="pai" src="../logos/pydantic-ai.svg" alt="Pydantic AI"><span class="sep"></span><span class="model"><img src="../logos/claude.svg" alt="">Claude Haiku 5.5</span></div>
   <div class="ask"><div class="k"><span class="who">💬</span>Prompt #145 · send this to Claude</div>
     <p>Exercise: refactor an agent that uses global variables into one that uses deps.</p></div></div>
 </header>
-<div class="main"><div class="fit"><div class="cols two"><div class="col"><div class="blk"><div class="label"><div class="num">1</div><h2>Before → after</h2></div><div class="compare"><div class="col left"><h3>Before: globals</h3><ul><li><code class="i">DB = sqlite3.connect(...)</code> at import</li><li><code class="i">CURRENT_USER = &quot;ana&quot;</code> at module level</li><li>Tools read them directly</li><li>Tests must patch module globals</li></ul></div><div class="col right"><h3>After: deps</h3><ul><li><code class="i">@dataclass class Deps: db, user</code></li><li><code class="i">deps_type=Deps</code> on the agent</li><li>Tools read <code class="i">ctx.deps.db</code>, <code class="i">ctx.deps.user</code></li><li>Tests pass <code class="i">Deps(fake_db, &quot;test&quot;)</code></li></ul></div></div></div><div class="takeaways"><h3>Key takeaways</h3><div class="tk"><code class="i">tool_plain</code> + globals → <code class="i">tool</code> + <code class="i">ctx.deps</code>.</div><div class="tk">Find globals: grep for UPPERCASE names in tools.</div><div class="tk">Two users at once now works correctly.</div><div class="tk">Tests no longer need to patch anything.</div></div></div><div class="col"><div class="blk"><div class="label"><div class="num">2</div><h2>One tool, refactored</h2></div><div class="col" style="gap:12px"><pre class="code"><span class="cm"># BEFORE</span>
+<div class="main"><div class="fit"><div class="cols two"><div class="col"><div class="blk"><div class="label"><div class="num">1</div><h2>Before → after</h2></div><div class="compare"><div class="col left"><h3>Before: globals</h3><ul><li><code class="i">DB = sqlite3.<wbr>connect(<wbr>.<wbr>.<wbr>.<wbr>)</code> at import</li><li><code class="i">CURRENT_<wbr>USER = &quot;ana&quot;</code> at module level</li><li>Tools read them directly</li><li>Tests must patch module globals</li></ul></div><div class="col right"><h3>After: deps</h3><ul><li><code class="i">@dataclass class Deps: db, user</code></li><li><code class="i">deps_<wbr>type=<wbr>Deps</code> on the agent</li><li>Tools read <code class="i">ctx.deps.db</code>, <code class="i">ctx.<wbr>deps.<wbr>user</code></li><li>Tests pass <code class="i">Deps(<wbr>fake_<wbr>db, &quot;test&quot;)</code></li></ul></div></div></div><div class="takeaways"><h3>Key takeaways</h3><div class="tk"><code class="i">tool_plain</code> + globals → <code class="i">tool</code> + <code class="i">ctx.deps</code>.</div><div class="tk">Find globals: grep for UPPERCASE names in tools.</div><div class="tk">Two users at once now works correctly.</div><div class="tk">Tests no longer need to patch anything.</div></div></div><div class="col"><div class="blk"><div class="label"><div class="num">2</div><h2>One tool, refactored</h2></div><div class="col" style="gap:12px"><pre class="code"><span class="cm"># BEFORE</span>
 CURRENT_USER = <span class="st">&quot;ana&quot;</span>
 
 <span class="fn">@agent.tool_plain</span>

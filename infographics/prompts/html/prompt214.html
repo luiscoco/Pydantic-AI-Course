@@ -16,8 +16,17 @@ addEventListener('load', () => {
   fit.style.width = (W / s) + 'px';
   while (fit.offsetHeight * s > avail && s > 0.55) { s -= 0.01; fit.style.width = (W / s) + 'px'; }
   fit.style.transform = `scale(${s})`;
+  // a code or output block still wider than its box: shrink its font a little (to 78% at most) so no line is cut off
+  for (const pre of document.querySelectorAll('pre')) {
+    const base = parseFloat(getComputedStyle(pre).fontSize);
+    for (let f = base; pre.scrollWidth > pre.clientWidth + 1 && f > base * 0.78; f -= 0.25) pre.style.fontSize = f + 'px';
+  }
   document.body.dataset.s = s.toFixed(3);
   document.body.dataset.over = fit.offsetHeight * s > avail + 2 ? '1' : '0';
+  // content wider than its box (a long code line, a crowded row of cards) is cut off or overlaps
+  const wide = [...document.querySelectorAll('.col, pre, .blk > div')].filter(e => e.scrollWidth > e.clientWidth + 2)
+    .map(e => (e.className || e.tagName).split(' ')[0] + '+' + (e.scrollWidth - e.clientWidth) + 'px');
+  document.body.dataset.wide = wide.length ? wide.join(',') : '0';
 });
 </script>
 </head><body><div class="page">
@@ -32,7 +41,7 @@ addEventListener('load', () => {
   <div class="ask"><div class="k"><span class="who">💬</span>Prompt #214 · send this to Claude</div>
     <p>Show me LLMJudge to score free-text answers with a rubric.</p></div></div>
 </header>
-<div class="main"><div class="fit"><div class="cols two"><div class="col"><div class="blk"><div class="label"><div class="num">1</div><h2>How a judge scores one case</h2></div><div class="flow"><div class="fbox c-slate"><div class="k">Output</div><div class="v">agent answer</div><p>the text to grade</p></div><div class="sep">→</div><div class="fbox c-blue"><div class="k">Rubric</div><div class="v">plain English</div><p>what “good” means</p></div><div class="sep">→</div><div class="fbox c-purple"><div class="k">Judge</div><div class="v">another model</div><p>reads both</p></div><div class="sep">→</div><div class="fbox c-teal"><div class="k">Result</div><div class="v">✔ / ✗ + reason</div><p>shown in the report</p></div></div></div><div class="takeaways"><h3>Key takeaways</h3><div class="tk">A judge is a model, so it costs tokens too.</div><div class="tk">Use a cheap, fast model as the judge.</div><div class="tk"><code class="i">include_input=True</code> gives the judge the question.</div><div class="tk">Spot-check the judge&#x27;s reasons by hand.</div></div></div><div class="col"><div class="blk"><div class="label"><div class="num">2</div><h2>In code</h2></div><div class="col" style="gap:12px"><pre class="code"><span class="kw">from</span> pydantic_evals.evaluators <span class="kw">import</span> <span class="ty">LLMJudge</span>
+<div class="main"><div class="fit"><div class="cols two"><div class="col"><div class="blk"><div class="label"><div class="num">1</div><h2>How a judge scores one case</h2></div><div class="flow"><div class="fbox c-slate"><div class="k">Output</div><div class="v">agent answer</div><p>the text to grade</p></div><div class="sep">→</div><div class="fbox c-blue"><div class="k">Rubric</div><div class="v">plain English</div><p>what “good” means</p></div><div class="sep">→</div><div class="fbox c-purple"><div class="k">Judge</div><div class="v">another model</div><p>reads both</p></div><div class="sep">→</div><div class="fbox c-teal"><div class="k">Result</div><div class="v">✔ / ✗ + reason</div><p>shown in the report</p></div></div></div><div class="takeaways"><h3>Key takeaways</h3><div class="tk">A judge is a model, so it costs tokens too.</div><div class="tk">Use a cheap, fast model as the judge.</div><div class="tk"><code class="i">include_<wbr>input=<wbr>True</code> gives the judge the question.</div><div class="tk">Spot-check the judge&#x27;s reasons by hand.</div></div></div><div class="col"><div class="blk"><div class="label"><div class="num">2</div><h2>In code</h2></div><div class="col" style="gap:12px"><pre class="code"><span class="kw">from</span> pydantic_evals.evaluators <span class="kw">import</span> <span class="ty">LLMJudge</span>
 
 judge = <span class="ty">LLMJudge</span>(
     rubric=<span class="st">&quot;Polite, answers the question, and mentions &quot;</span>

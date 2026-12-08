@@ -16,8 +16,17 @@ addEventListener('load', () => {
   fit.style.width = (W / s) + 'px';
   while (fit.offsetHeight * s > avail && s > 0.55) { s -= 0.01; fit.style.width = (W / s) + 'px'; }
   fit.style.transform = `scale(${s})`;
+  // a code or output block still wider than its box: shrink its font a little (to 78% at most) so no line is cut off
+  for (const pre of document.querySelectorAll('pre')) {
+    const base = parseFloat(getComputedStyle(pre).fontSize);
+    for (let f = base; pre.scrollWidth > pre.clientWidth + 1 && f > base * 0.78; f -= 0.25) pre.style.fontSize = f + 'px';
+  }
   document.body.dataset.s = s.toFixed(3);
   document.body.dataset.over = fit.offsetHeight * s > avail + 2 ? '1' : '0';
+  // content wider than its box (a long code line, a crowded row of cards) is cut off or overlaps
+  const wide = [...document.querySelectorAll('.col, pre, .blk > div')].filter(e => e.scrollWidth > e.clientWidth + 2)
+    .map(e => (e.className || e.tagName).split(' ')[0] + '+' + (e.scrollWidth - e.clientWidth) + 'px');
+  document.body.dataset.wide = wide.length ? wide.join(',') : '0';
 });
 </script>
 </head><body><div class="page">
@@ -25,14 +34,14 @@ addEventListener('load', () => {
   <div>
     <div class="kicker">Learn Pydantic AI in 250 Prompts · Module 4 · <b>Prompt 83</b></div>
     <h1>Data or a question: Box | str</h1>
-    <div class="hook">With <code class="i">output_type=Box | str</code> the model can <b>return a Box</b> when it has enough facts, or <b>reply with text</b> to ask for what&#x27;s missing.</div>
+    <div class="hook">With <code class="i">output_<wbr>type=<wbr>Box | str</code> the model can <b>return a Box</b> when it has enough facts, or <b>reply with text</b> to ask for what&#x27;s missing.</div>
     <div class="badges"><span class="badge kind">Concept</span><span class="badge">Module 4 · Structured output</span></div>
   </div>
   <div class="side"><div class="logos"><img class="pai" src="../logos/pydantic-ai.svg" alt="Pydantic AI"><span class="sep"></span><span class="model"><img src="../logos/claude.svg" alt="">Claude Haiku 5.5</span></div>
   <div class="ask"><div class="k"><span class="who">💬</span>Prompt #83 · send this to Claude</div>
     <p>Show me union output types, e.g. Box | str, so the agent can return data or ask a clarifying question.</p></div></div>
 </header>
-<div class="main"><div class="fit"><div class="cols two"><div class="col"><div class="blk"><div class="label"><div class="num">1</div><h2>Two possible results</h2></div><div class="compare neutral"><div class="col left"><h3>Enough information</h3><ul><li>Model calls the <code class="i">final_result</code> tool</li><li><code class="i">result.output</code> is a <code class="i">Box</code></li><li>Use <code class="i">out.width</code>, <code class="i">out.depth</code>…</li></ul></div><div class="col right"><h3>Something missing</h3><ul><li>Model answers with plain text</li><li><code class="i">result.output</code> is a <code class="i">str</code></li><li>Show it to the user as a question</li></ul></div></div></div><div class="takeaways"><h3>Key takeaways</h3><div class="tk">Adding <code class="i">str</code> to the union allows a text reply.</div><div class="tk">Check the result with <code class="i">isinstance()</code>.</div><div class="tk">Tell the model when to ask instead of guess.</div><div class="tk">Great for chatbots that collect details.</div></div></div><div class="col"><div class="blk"><div class="label"><div class="num">2</div><h2>box_or_ask.py</h2></div><div class="col" style="gap:12px"><pre class="code"><span class="kw">from</span> pydantic <span class="kw">import</span> <span class="ty">BaseModel</span>
+<div class="main"><div class="fit"><div class="cols two"><div class="col"><div class="blk"><div class="label"><div class="num">1</div><h2>Two possible results</h2></div><div class="compare neutral"><div class="col left"><h3>Enough information</h3><ul><li>Model calls the <code class="i">final_<wbr>result</code> tool</li><li><code class="i">result.<wbr>output</code> is a <code class="i">Box</code></li><li>Use <code class="i">out.width</code>, <code class="i">out.depth</code>…</li></ul></div><div class="col right"><h3>Something missing</h3><ul><li>Model answers with plain text</li><li><code class="i">result.<wbr>output</code> is a <code class="i">str</code></li><li>Show it to the user as a question</li></ul></div></div></div><div class="takeaways"><h3>Key takeaways</h3><div class="tk">Adding <code class="i">str</code> to the union allows a text reply.</div><div class="tk">Check the result with <code class="i">isinstance(<wbr>)</code>.</div><div class="tk">Tell the model when to ask instead of guess.</div><div class="tk">Great for chatbots that collect details.</div></div></div><div class="col"><div class="blk"><div class="label"><div class="num">2</div><h2>box_<wbr>or_<wbr>ask.<wbr>py</h2></div><div class="col" style="gap:12px"><pre class="code"><span class="kw">from</span> pydantic <span class="kw">import</span> <span class="ty">BaseModel</span>
 <span class="kw">from</span> pydantic_ai <span class="kw">import</span> <span class="ty">Agent</span>
 
 <span class="kw">class</span> <span class="ty">Box</span>(<span class="ty">BaseModel</span>):
@@ -56,5 +65,5 @@ more details to complete the box size:
 2. **Depth:** How deep is the box?
 3. **Units:** What units are these
 measurements in (e.g., inches, cm, feet)?</pre></div></div></div></div></div></div>
-<div class="foot"><span class="try"><b>Try it:</b> answer the clarifying question by passing <code class="i">message_history</code> and get the Box on run 2.</span><span class="brand">Pydantic AI · The 250-Prompt Method</span></div>
+<div class="foot"><span class="try"><b>Try it:</b> answer the clarifying question by passing <code class="i">message_<wbr>history</code> and get the Box on run 2.</span><span class="brand">Pydantic AI · The 250-Prompt Method</span></div>
 </div></body></html>

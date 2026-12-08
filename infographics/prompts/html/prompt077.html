@@ -16,8 +16,17 @@ addEventListener('load', () => {
   fit.style.width = (W / s) + 'px';
   while (fit.offsetHeight * s > avail && s > 0.55) { s -= 0.01; fit.style.width = (W / s) + 'px'; }
   fit.style.transform = `scale(${s})`;
+  // a code or output block still wider than its box: shrink its font a little (to 78% at most) so no line is cut off
+  for (const pre of document.querySelectorAll('pre')) {
+    const base = parseFloat(getComputedStyle(pre).fontSize);
+    for (let f = base; pre.scrollWidth > pre.clientWidth + 1 && f > base * 0.78; f -= 0.25) pre.style.fontSize = f + 'px';
+  }
   document.body.dataset.s = s.toFixed(3);
   document.body.dataset.over = fit.offsetHeight * s > avail + 2 ? '1' : '0';
+  // content wider than its box (a long code line, a crowded row of cards) is cut off or overlaps
+  const wide = [...document.querySelectorAll('.col, pre, .blk > div')].filter(e => e.scrollWidth > e.clientWidth + 2)
+    .map(e => (e.className || e.tagName).split(' ')[0] + '+' + (e.scrollWidth - e.clientWidth) + 'px');
+  document.body.dataset.wide = wide.length ? wide.join(',') : '0';
 });
 </script>
 </head><body><div class="page">
@@ -32,7 +41,7 @@ addEventListener('load', () => {
   <div class="ask"><div class="k"><span class="who">💬</span>Prompt #77 · send this to Claude</div>
     <p>Show me simple output types first: int, bool, list[str], and how the agent returns them.</p></div></div>
 </header>
-<div class="main"><div class="fit"><div class="cols two"><div class="col"><div class="blk"><div class="label"><div class="num">1</div><h2>Pick the type you need</h2></div><table class="t"><tr><th><code class="i">output_type</code></th><th>Good for</th><th><code class="i">result.output</code></th></tr><tr><td><code class="i">str</code> (default)</td><td>free text answers</td><td><code class="i">&#x27;Paris is...&#x27;</code></td></tr><tr><td><code class="i">int</code> / <code class="i">float</code></td><td>counts, scores, amounts</td><td><code class="i">8</code></td></tr><tr><td><code class="i">bool</code></td><td>yes/no questions</td><td><code class="i">True</code></td></tr><tr><td><code class="i">list[str]</code></td><td>names, tags, keywords</td><td><code class="i">[&#x27;red&#x27;, &#x27;yellow&#x27;, &#x27;blue&#x27;]</code></td></tr></table></div><div class="takeaways"><h3>Key takeaways</h3><div class="tk">Any type Pydantic can validate works.</div><div class="tk">Non-object types are wrapped in a <code class="i">response</code> field.</div><div class="tk">You get an <code class="i">int</code>, not the text <code class="i">&quot;8&quot;</code>.</div><div class="tk">Great for classifiers and quick checks.</div></div></div><div class="col"><div class="blk"><div class="label"><div class="num">2</div><h2>simple_types.py</h2></div><div class="col" style="gap:12px"><pre class="code"><span class="kw">from</span> pydantic_ai <span class="kw">import</span> <span class="ty">Agent</span>
+<div class="main"><div class="fit"><div class="cols two"><div class="col"><div class="blk"><div class="label"><div class="num">1</div><h2>Pick the type you need</h2></div><table class="t"><tr><th><code class="i">output_type</code></th><th>Good for</th><th><code class="i">result.<wbr>output</code></th></tr><tr><td><code class="i">str</code> (default)</td><td>free text answers</td><td><code class="i">&#x27;Paris is...&#x27;</code></td></tr><tr><td><code class="i">int</code> / <code class="i">float</code></td><td>counts, scores, amounts</td><td><code class="i">8</code></td></tr><tr><td><code class="i">bool</code></td><td>yes/no questions</td><td><code class="i">True</code></td></tr><tr><td><code class="i">list[str]</code></td><td>names, tags, keywords</td><td><code class="i">[&#x27;red&#x27;, &#x27;yellow&#x27;, &#x27;blue&#x27;]</code></td></tr></table></div><div class="takeaways"><h3>Key takeaways</h3><div class="tk">Any type Pydantic can validate works.</div><div class="tk">Non-object types are wrapped in a <code class="i">response</code> field.</div><div class="tk">You get an <code class="i">int</code>, not the text <code class="i">&quot;8&quot;</code>.</div><div class="tk">Great for classifiers and quick checks.</div></div></div><div class="col"><div class="blk"><div class="label"><div class="num">2</div><h2>simple_<wbr>types.<wbr>py</h2></div><div class="col" style="gap:12px"><pre class="code"><span class="kw">from</span> pydantic_ai <span class="kw">import</span> <span class="ty">Agent</span>
 
 M = <span class="st">&quot;anthropic:claude-haiku-5-5&quot;</span>
 asks = [(<span class="ty">int</span>, <span class="st">&quot;How many legs does a spider have?&quot;</span>),
@@ -44,5 +53,5 @@ asks = [(<span class="ty">int</span>, <span class="st">&quot;How many legs does 
 &lt;class &#x27;int&#x27;&gt; -&gt; 8
 &lt;class &#x27;bool&#x27;&gt; -&gt; True
 list[str] -&gt; [&#x27;Red&#x27;, &#x27;Yellow&#x27;, &#x27;Blue&#x27;]</pre></div></div></div></div></div></div>
-<div class="foot"><span class="try"><b>Try it:</b> ask a yes/no question with <code class="i">output_type=bool</code> and use the answer in an <code class="i">if</code>.</span><span class="brand">Pydantic AI · The 250-Prompt Method</span></div>
+<div class="foot"><span class="try"><b>Try it:</b> ask a yes/no question with <code class="i">output_<wbr>type=<wbr>bool</code> and use the answer in an <code class="i">if</code>.</span><span class="brand">Pydantic AI · The 250-Prompt Method</span></div>
 </div></body></html>

@@ -16,8 +16,17 @@ addEventListener('load', () => {
   fit.style.width = (W / s) + 'px';
   while (fit.offsetHeight * s > avail && s > 0.55) { s -= 0.01; fit.style.width = (W / s) + 'px'; }
   fit.style.transform = `scale(${s})`;
+  // a code or output block still wider than its box: shrink its font a little (to 78% at most) so no line is cut off
+  for (const pre of document.querySelectorAll('pre')) {
+    const base = parseFloat(getComputedStyle(pre).fontSize);
+    for (let f = base; pre.scrollWidth > pre.clientWidth + 1 && f > base * 0.78; f -= 0.25) pre.style.fontSize = f + 'px';
+  }
   document.body.dataset.s = s.toFixed(3);
   document.body.dataset.over = fit.offsetHeight * s > avail + 2 ? '1' : '0';
+  // content wider than its box (a long code line, a crowded row of cards) is cut off or overlaps
+  const wide = [...document.querySelectorAll('.col, pre, .blk > div')].filter(e => e.scrollWidth > e.clientWidth + 2)
+    .map(e => (e.className || e.tagName).split(' ')[0] + '+' + (e.scrollWidth - e.clientWidth) + 'px');
+  document.body.dataset.wide = wide.length ? wide.join(',') : '0';
 });
 </script>
 </head><body><div class="page">
@@ -32,10 +41,10 @@ addEventListener('load', () => {
   <div class="ask"><div class="k"><span class="who">💬</span>Prompt #64 · send this to Claude</div>
     <p>How do I control tone and length (formal, casual, one sentence, 200 words) reliably?</p></div></div>
 </header>
-<div class="main"><div class="fit"><div class="cols two"><div class="col"><div class="blk"><div class="label"><div class="num">1</div><h2>What to write</h2></div><table class="t"><tr><th>You want</th><th>Write in the instructions</th></tr><tr><td>Formal</td><td>&quot;Formal tone, like a bank letter. No slang, no emojis.&quot;</td></tr><tr><td>Casual</td><td>&quot;Casual and warm, like texting a friend.&quot;</td></tr><tr><td>One sentence</td><td>&quot;Answer in exactly one sentence.&quot;</td></tr><tr><td>About 200 words</td><td>&quot;Write 180–220 words.&quot;</td></tr><tr><td>Hard upper limit</td><td><code class="i">model_settings={&quot;max_tokens&quot;: 300}</code> (cuts text off!)</td></tr></table></div><div class="takeaways"><h3>Key takeaways</h3><div class="tk">Describe tone with a familiar example.</div><div class="tk">Give numbers: sentences or a word range.</div><div class="tk"><code class="i">max_tokens</code> stops the text; it doesn&#x27;t shorten it.</div><div class="tk">Check length in code if it really matters.</div></div></div><div class="col"><div class="blk"><div class="label"><div class="num">2</div><h2>Instructions + a safety cap</h2></div><div class="col" style="gap:12px"><pre class="code">agent = <span class="ty">Agent</span>(
+<div class="main"><div class="fit"><div class="cols two"><div class="col"><div class="blk"><div class="label"><div class="num">1</div><h2>What to write</h2></div><table class="t"><tr><th>You want</th><th>Write in the instructions</th></tr><tr><td>Formal</td><td>&quot;Formal tone, like a bank letter. No slang, no emojis.&quot;</td></tr><tr><td>Casual</td><td>&quot;Casual and warm, like texting a friend.&quot;</td></tr><tr><td>One sentence</td><td>&quot;Answer in exactly one sentence.&quot;</td></tr><tr><td>About 200 words</td><td>&quot;Write 180–220 words.&quot;</td></tr><tr><td>Hard upper limit</td><td><code class="i">model_<wbr>settings=<wbr>{&quot;max_<wbr>tokens&quot;: 300}</code> (cuts text off!)</td></tr></table></div><div class="takeaways"><h3>Key takeaways</h3><div class="tk">Describe tone with a familiar example.</div><div class="tk">Give numbers: sentences or a word range.</div><div class="tk"><code class="i">max_tokens</code> stops the text; it doesn&#x27;t shorten it.</div><div class="tk">Check length in code if it really matters.</div></div></div><div class="col"><div class="blk"><div class="label"><div class="num">2</div><h2>Instructions + a safety cap</h2></div><div class="col" style="gap:12px"><pre class="code">agent = <span class="ty">Agent</span>(
     <span class="st">&quot;anthropic:claude-haiku-5-5&quot;</span>,
     instructions=<span class="st">&quot;Tone: casual and warm. Length: one sentence.&quot;</span>,
     model_settings={<span class="st">&quot;max_tokens&quot;</span>: 200},  <span class="cm"># safety cap only</span>
 )</pre></div></div></div></div></div></div>
-<div class="foot"><span class="try"><b>Try it:</b> ask for 50 words, then count with <code class="i">len(r.output.split())</code> over 5 runs.</span><span class="brand">Pydantic AI · The 250-Prompt Method</span></div>
+<div class="foot"><span class="try"><b>Try it:</b> ask for 50 words, then count with <code class="i">len(<wbr>r.<wbr>output.<wbr>split(<wbr>))</code> over 5 runs.</span><span class="brand">Pydantic AI · The 250-Prompt Method</span></div>
 </div></body></html>

@@ -16,8 +16,17 @@ addEventListener('load', () => {
   fit.style.width = (W / s) + 'px';
   while (fit.offsetHeight * s > avail && s > 0.55) { s -= 0.01; fit.style.width = (W / s) + 'px'; }
   fit.style.transform = `scale(${s})`;
+  // a code or output block still wider than its box: shrink its font a little (to 78% at most) so no line is cut off
+  for (const pre of document.querySelectorAll('pre')) {
+    const base = parseFloat(getComputedStyle(pre).fontSize);
+    for (let f = base; pre.scrollWidth > pre.clientWidth + 1 && f > base * 0.78; f -= 0.25) pre.style.fontSize = f + 'px';
+  }
   document.body.dataset.s = s.toFixed(3);
   document.body.dataset.over = fit.offsetHeight * s > avail + 2 ? '1' : '0';
+  // content wider than its box (a long code line, a crowded row of cards) is cut off or overlaps
+  const wide = [...document.querySelectorAll('.col, pre, .blk > div')].filter(e => e.scrollWidth > e.clientWidth + 2)
+    .map(e => (e.className || e.tagName).split(' ')[0] + '+' + (e.scrollWidth - e.clientWidth) + 'px');
+  document.body.dataset.wide = wide.length ? wide.join(',') : '0';
 });
 </script>
 </head><body><div class="page">
@@ -32,11 +41,11 @@ addEventListener('load', () => {
   <div class="ask"><div class="k"><span class="who">💬</span>Prompt #29 · send this to Claude</div>
     <p>Explain the &quot;provider:model&quot; string format and list the main providers it supports.</p></div></div>
 </header>
-<div class="main"><div class="fit"><div class="cols two"><div class="col"><div class="blk"><div class="label"><div class="num">1</div><h2>Main providers</h2></div><table class="t"><tr><th>Provider</th><th>Example string</th><th>Note</th></tr><tr><td>Anthropic</td><td><code class="i">anthropic:claude-haiku-5-5</code></td><td>Claude models</td></tr><tr><td>OpenAI</td><td><code class="i">openai:gpt-5</code></td><td><code class="i">openai-chat:</code> for the Chat Completions API</td></tr><tr><td>Google</td><td><code class="i">google:gemini-2.5-flash</code></td><td>was <code class="i">google-gla:</code> in older versions</td></tr><tr><td>Groq / Mistral</td><td><code class="i">groq:…</code>, <code class="i">mistral:mistral-large-latest</code></td><td>more hosted providers</td></tr><tr><td>Ollama (local)</td><td><code class="i">ollama:llama3.2</code></td><td>needs <code class="i">OLLAMA_BASE_URL</code></td></tr><tr><td>Test</td><td><code class="i">test</code></td><td>fake model, no key, no cost</td></tr></table></div><div class="takeaways"><h3>Key takeaways</h3><div class="tk">Format: <code class="i">provider:model-name</code>.</div><div class="tk">Unknown provider → <code class="i">UserError</code> with a hint.</div><div class="tk">Model names are passed on to the provider.</div><div class="tk">Changing models = changing one string.</div></div></div><div class="col"><div class="blk"><div class="label"><div class="num">2</div><h2>A typo in the provider</h2></div><div class="col" style="gap:12px"><pre class="code"><span class="kw">from</span> pydantic_ai <span class="kw">import</span> <span class="ty">Agent</span>
+<div class="main"><div class="fit"><div class="cols two"><div class="col"><div class="blk"><div class="label"><div class="num">1</div><h2>Main providers</h2></div><table class="t"><tr><th>Provider</th><th>Example string</th><th>Note</th></tr><tr><td>Anthropic</td><td><code class="i">anthropic:claude-haiku-5-5</code></td><td>Claude models</td></tr><tr><td>OpenAI</td><td><code class="i">openai:gpt-5</code></td><td><code class="i">openai-chat:</code> for the Chat Completions API</td></tr><tr><td>Google</td><td><code class="i">google:gemini-2.<wbr>5-flash</code></td><td>was <code class="i">google-gla:</code> in older versions</td></tr><tr><td>Groq / Mistral</td><td><code class="i">groq:…</code>, <code class="i">mistral:mistral-large-latest</code></td><td>more hosted providers</td></tr><tr><td>Ollama (local)</td><td><code class="i">ollama:llama3.<wbr>2</code></td><td>needs <code class="i">OLLAMA_<wbr>BASE_<wbr>URL</code></td></tr><tr><td>Test</td><td><code class="i">test</code></td><td>fake model, no key, no cost</td></tr></table></div><div class="takeaways"><h3>Key takeaways</h3><div class="tk">Format: <code class="i">provider:model-name</code>.</div><div class="tk">Unknown provider → <code class="i">UserError</code> with a hint.</div><div class="tk">Model names are passed on to the provider.</div><div class="tk">Changing models = changing one string.</div></div></div><div class="col"><div class="blk"><div class="label"><div class="num">2</div><h2>A typo in the provider</h2></div><div class="col" style="gap:12px"><pre class="code"><span class="kw">from</span> pydantic_ai <span class="kw">import</span> <span class="ty">Agent</span>
 
 agent = <span class="ty">Agent</span>(<span class="st">&quot;antropic:claude-haiku-5-5&quot;</span>)  <span class="cm"># typo!</span></pre><pre class="out"><span class="p">&gt;</span> python typo.py
 <span class="err">UserError: Unknown model:</span>
 antropic:claude-haiku-5-5. Did you mean
 &#x27;anthropic:claude-haiku-5-5&#x27;?</pre></div></div></div></div></div></div>
-<div class="foot"><span class="try"><b>Try it:</b> list a few names with <code class="i">from pydantic_ai.models import known_model_names</code>.</span><span class="brand">Pydantic AI · The 250-Prompt Method</span></div>
+<div class="foot"><span class="try"><b>Try it:</b> list a few names with <code class="i">from pydantic_<wbr>ai.<wbr>models import known_<wbr>model_<wbr>names</code>.</span><span class="brand">Pydantic AI · The 250-Prompt Method</span></div>
 </div></body></html>

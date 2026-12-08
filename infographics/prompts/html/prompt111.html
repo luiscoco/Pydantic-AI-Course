@@ -16,8 +16,17 @@ addEventListener('load', () => {
   fit.style.width = (W / s) + 'px';
   while (fit.offsetHeight * s > avail && s > 0.55) { s -= 0.01; fit.style.width = (W / s) + 'px'; }
   fit.style.transform = `scale(${s})`;
+  // a code or output block still wider than its box: shrink its font a little (to 78% at most) so no line is cut off
+  for (const pre of document.querySelectorAll('pre')) {
+    const base = parseFloat(getComputedStyle(pre).fontSize);
+    for (let f = base; pre.scrollWidth > pre.clientWidth + 1 && f > base * 0.78; f -= 0.25) pre.style.fontSize = f + 'px';
+  }
   document.body.dataset.s = s.toFixed(3);
   document.body.dataset.over = fit.offsetHeight * s > avail + 2 ? '1' : '0';
+  // content wider than its box (a long code line, a crowded row of cards) is cut off or overlaps
+  const wide = [...document.querySelectorAll('.col, pre, .blk > div')].filter(e => e.scrollWidth > e.clientWidth + 2)
+    .map(e => (e.className || e.tagName).split(' ')[0] + '+' + (e.scrollWidth - e.clientWidth) + 'px');
+  document.body.dataset.wide = wide.length ? wide.join(',') : '0';
 });
 </script>
 </head><body><div class="page">
@@ -25,14 +34,14 @@ addEventListener('load', () => {
   <div>
     <div class="kicker">Learn Pydantic AI in 250 Prompts · Module 5 · <b>Prompt 111</b></div>
     <h1>ModelRetry: &quot;try again, differently&quot;</h1>
-    <div class="hook">When the model sends arguments you can&#x27;t use, raise <b>ModelRetry</b> with a helpful message. The model reads it and calls the tool again with better arguments.</div>
+    <div class="hook">When the model sends arguments you can&#x27;t use, raise <b>Model<wbr>Retry</b> with a helpful message. The model reads it and calls the tool again with better arguments.</div>
     <div class="badges"><span class="badge kind">Concept</span><span class="badge">Module 5 · Tools</span></div>
   </div>
   <div class="side"><div class="logos"><img class="pai" src="../logos/pydantic-ai.svg" alt="Pydantic AI"><span class="sep"></span><span class="model"><img src="../logos/claude.svg" alt="">Claude Haiku 5.5</span></div>
   <div class="ask"><div class="k"><span class="who">💬</span>Prompt #111 · send this to Claude</div>
     <p>Teach me ModelRetry inside a tool: tell the model its arguments were wrong so it tries again.</p></div></div>
 </header>
-<div class="main"><div class="fit"><div class="cols two"><div class="col"><div class="blk"><div class="label"><div class="num">1</div><h2>A retry round trip</h2></div><div class="flow"><div class="fbox c-slate"><div class="k">Model</div><div class="v">temp(&quot;Pariss&quot;)</div><p>typo in the city</p></div><div class="sep">→</div><div class="fbox c-blue"><div class="k">Tool</div><div class="v">raise ModelRetry</div><p>&quot;Unknown city. Use one of …&quot;</p></div><div class="sep">→</div><div class="fbox c-purple"><div class="k">Model</div><div class="v">temp(&quot;Paris&quot;)</div><p>reads the hint, fixes the call</p></div><div class="sep">→</div><div class="fbox c-teal"><div class="k">Tool</div><div class="v">returns 18</div><p>run continues normally</p></div></div></div><div class="takeaways"><h3>Key takeaways</h3><div class="tk"><code class="i">ModelRetry(msg)</code> sends <code class="i">msg</code> back to the model.</div><div class="tk">Write the message as advice: what to change.</div><div class="tk">Set the limit with <code class="i">retries=</code> on the decorator.</div><div class="tk">Type errors in arguments trigger retries too.</div></div></div><div class="col"><div class="blk"><div class="label"><div class="num">2</div><h2>retry_tool.py</h2></div><div class="col" style="gap:12px"><pre class="code"><span class="kw">from</span> pydantic_ai <span class="kw">import</span> <span class="ty">Agent</span>, <span class="ty">ModelRetry</span>
+<div class="main"><div class="fit"><div class="cols two"><div class="col"><div class="blk"><div class="label"><div class="num">1</div><h2>A retry round trip</h2></div><div class="flow"><div class="fbox c-slate"><div class="k">Model</div><div class="v">temp(&quot;Pariss&quot;)</div><p>typo in the city</p></div><div class="sep">→</div><div class="fbox c-blue"><div class="k">Tool</div><div class="v">raise ModelRetry</div><p>&quot;Unknown city. Use one of …&quot;</p></div><div class="sep">→</div><div class="fbox c-purple"><div class="k">Model</div><div class="v">temp(&quot;Paris&quot;)</div><p>reads the hint, fixes the call</p></div><div class="sep">→</div><div class="fbox c-teal"><div class="k">Tool</div><div class="v">returns 18</div><p>run continues normally</p></div></div></div><div class="takeaways"><h3>Key takeaways</h3><div class="tk"><code class="i">Model<wbr>Retry(<wbr>msg)</code> sends <code class="i">msg</code> back to the model.</div><div class="tk">Write the message as advice: what to change.</div><div class="tk">Set the limit with <code class="i">retries=</code> on the decorator.</div><div class="tk">Type errors in arguments trigger retries too.</div></div></div><div class="col"><div class="blk"><div class="label"><div class="num">2</div><h2>retry_<wbr>tool.<wbr>py</h2></div><div class="col" style="gap:12px"><pre class="code"><span class="kw">from</span> pydantic_ai <span class="kw">import</span> <span class="ty">Agent</span>, <span class="ty">ModelRetry</span>
 
 agent = <span class="ty">Agent</span>(<span class="st">&quot;anthropic:claude-haiku-5-5&quot;</span>)
 CITIES = {<span class="st">&quot;paris&quot;</span>: 18, <span class="st">&quot;madrid&quot;</span>: 24, <span class="st">&quot;lima&quot;</span>: 16}
@@ -44,6 +53,6 @@ CITIES = {<span class="st">&quot;paris&quot;</span>: 18, <span class="st">&quot;
     <span class="kw">if</span> key <span class="kw">not</span> <span class="kw">in</span> CITIES:
         <span class="kw">raise</span> <span class="ty">ModelRetry</span>(
             <span class="st">f&quot;Unknown city {city!r}. Use one of {list(CITIES)}.&quot;</span>)
-    <span class="kw">return</span> CITIES[key]</pre></div></div><div class="callout warn"><div class="ct">Retries are limited</div>Default is <b>1</b> retry per tool. When they run out the run stops with <code class="i">UnexpectedModelBehavior: Tool &#x27;temperature&#x27; exceeded max retries count of 2.</code></div></div></div></div></div>
-<div class="foot"><span class="try"><b>Try it:</b> ask for &quot;Pariss&quot; and look for the retried <code class="i">ToolReturnPart</code> in the messages.</span><span class="brand">Pydantic AI · The 250-Prompt Method</span></div>
+    <span class="kw">return</span> CITIES[key]</pre></div></div><div class="callout warn"><div class="ct">Retries are limited</div>Default is <b>1</b> retry per tool. When they run out the run stops with <code class="i">Unexpected<wbr>Model<wbr>Behavior: Tool &#x27;temperature&#x27; exceeded max retries count of 2.</code></div></div></div></div></div>
+<div class="foot"><span class="try"><b>Try it:</b> ask for &quot;Pariss&quot; and look for the retried <code class="i">Tool<wbr>Return<wbr>Part</code> in the messages.</span><span class="brand">Pydantic AI · The 250-Prompt Method</span></div>
 </div></body></html>

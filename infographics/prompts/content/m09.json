@@ -524,7 +524,7 @@
    ]
   },
   "code": "from pydantic_evals.evaluators import (\n    EqualsExpected, IsInstance, MaxDuration)\n\ndataset = Dataset(\n    name=\"sentiment\",\n    cases=cases,\n    evaluators=[EqualsExpected(),\n                IsInstance(type_name=\"str\"),\n                MaxDuration(seconds=2)],\n)",
-  "output": "> python run_eval.py\nCase ID  │ Assertions │ Duration\nhappy    │ ✔✔✔        │    0.8s\nsarcasm  │ ✗✔✔        │    1.1s\nAverages │ 83.3% ✔    │    0.9s",
+  "output": "> python run_eval.py\nCase ID  │ Assertions │ Duration\nhappy    │ ✔✔✔        │    1.3s\nsarcasm  │ ✔✔✔        │    1.2s\nAverages │ 100.0% ✔   │    1.2s",
   "takeaways": [
    "Each ✔ / ✗ is one evaluator on one case.",
    "Dataset evaluators run on every case.",
@@ -606,7 +606,7 @@
    ]
   },
   "code": "from dataclasses import dataclass\nfrom pydantic_evals.evaluators import (\n    Evaluator, EvaluatorContext)\n\n@dataclass\nclass UnderWords(Evaluator):\n    limit: int = 50\n\n    def evaluate(self, ctx: EvaluatorContext) -> bool:\n        return len(ctx.output.split()) <= self.limit\n\ndataset = Dataset(name=\"length\", cases=cases,\n                  evaluators=[UnderWords(limit=50)])\ndataset.evaluate_sync(answer).print()",
-  "output": "> python eval_length.py\nCase ID   │ Assertions │ Duration\nshort_q   │ ✔          │    0.9s\nexplain   │ ✗          │    2.3s\nAverages  │ 50.0% ✔    │    1.6s",
+  "output": "> python eval_length.py\nCase ID   │ Assertions │ Duration\nshort_q   │ ✔          │  667.7ms\nexplain   │ ✗          │    3.9s\nAverages  │ 50.0% ✔    │    2.3s",
   "takeaways": [
    "An evaluator is a dataclass with `evaluate(ctx)`.",
    "Return `bool` for pass/fail, a number for a score.",
@@ -650,7 +650,7 @@
    ]
   },
   "code": "r1 = dataset.evaluate_sync(answer_v1, name=\"v1\")\nr2 = dataset.evaluate_sync(answer_v2, name=\"v2\")\n\n# show v2, with the changes against v1\nr2.print(baseline=r1)\n\nfor case in r2.cases:            # dig into one case\n    print(case.name, case.assertions)",
-  "output": "> python compare.py\n      Evaluation Diff: v1 → v2\nCase ID  │ Assertions\nhappy    │ ✔\nnot_bad  │ ✗ → ✔\nsarcasm  │ ✔ → ✗\nAverages │ 66.7% ✔ → 66.7% ✔",
+  "output": "> python compare.py\n      Evaluation Diff: v1 → v2\nCase ID  │ Assertions\nhappy    │ ✗ → ✔\nnot_bad  │ ✗ → ✔\nsarcasm  │ ✗ → ✔\nAverages │ 0.0% ✔ → 100.0% ✔",
   "takeaways": [
    "Same cases + same evaluators = fair comparison.",
    "`print(baseline=...)` shows the difference per case.",

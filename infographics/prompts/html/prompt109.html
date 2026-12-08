@@ -16,8 +16,17 @@ addEventListener('load', () => {
   fit.style.width = (W / s) + 'px';
   while (fit.offsetHeight * s > avail && s > 0.55) { s -= 0.01; fit.style.width = (W / s) + 'px'; }
   fit.style.transform = `scale(${s})`;
+  // a code or output block still wider than its box: shrink its font a little (to 78% at most) so no line is cut off
+  for (const pre of document.querySelectorAll('pre')) {
+    const base = parseFloat(getComputedStyle(pre).fontSize);
+    for (let f = base; pre.scrollWidth > pre.clientWidth + 1 && f > base * 0.78; f -= 0.25) pre.style.fontSize = f + 'px';
+  }
   document.body.dataset.s = s.toFixed(3);
   document.body.dataset.over = fit.offsetHeight * s > avail + 2 ? '1' : '0';
+  // content wider than its box (a long code line, a crowded row of cards) is cut off or overlaps
+  const wide = [...document.querySelectorAll('.col, pre, .blk > div')].filter(e => e.scrollWidth > e.clientWidth + 2)
+    .map(e => (e.className || e.tagName).split(' ')[0] + '+' + (e.scrollWidth - e.clientWidth) + 'px');
+  document.body.dataset.wide = wide.length ? wide.join(',') : '0';
 });
 </script>
 </head><body><div class="page">
@@ -32,7 +41,7 @@ addEventListener('load', () => {
   <div class="ask"><div class="k"><span class="who">💬</span>Prompt #109 · send this to Claude</div>
     <p>Show me a tool that calls a real web API with httpx, such as a free weather or currency API.</p></div></div>
 </header>
-<div class="main"><div class="fit"><div class="cols two"><div class="col"><div class="blk"><div class="label"><div class="num">1</div><h2>Live data in four hops</h2></div><div class="flow"><div class="fbox c-slate"><div class="k">Model</div><div class="v">weather(40.4, -3.7)</div><p>fills in lat/lon for Madrid</p></div><div class="sep">→</div><div class="fbox c-blue"><div class="k">Your tool</div><div class="v">httpx GET</div><p>calls api.open-meteo.com (free, no key)</p></div><div class="sep">→</div><div class="fbox c-purple"><div class="k">API</div><div class="v">JSON</div><p>you return only <code class="i">current</code></p></div><div class="sep">→</div><div class="fbox c-teal"><div class="k">Model</div><div class="v">answer</div><p>turns numbers into a sentence</p></div></div></div><div class="takeaways"><h3>Key takeaways</h3><div class="tk">Network tools should be <code class="i">async</code> and use a timeout.</div><div class="tk">Return a small dict, not the whole response.</div><div class="tk"><code class="i">raise_for_status()</code> turns HTTP errors into exceptions.</div><div class="tk">The model can work out coordinates for you.</div></div></div><div class="col"><div class="blk"><div class="label"><div class="num">2</div><h2>weather_tool.py</h2></div><div class="col" style="gap:12px"><pre class="code"><span class="kw">import</span> httpx
+<div class="main"><div class="fit"><div class="cols two"><div class="col"><div class="blk"><div class="label"><div class="num">1</div><h2>Live data in four hops</h2></div><div class="flow"><div class="fbox c-slate"><div class="k">Model</div><div class="v">weather(40.4, -3.7)</div><p>fills in lat/lon for Madrid</p></div><div class="sep">→</div><div class="fbox c-blue"><div class="k">Your tool</div><div class="v">httpx GET</div><p>calls api.<wbr>open-meteo.<wbr>com (free, no key)</p></div><div class="sep">→</div><div class="fbox c-purple"><div class="k">API</div><div class="v">JSON</div><p>you return only <code class="i">current</code></p></div><div class="sep">→</div><div class="fbox c-teal"><div class="k">Model</div><div class="v">answer</div><p>turns numbers into a sentence</p></div></div></div><div class="takeaways"><h3>Key takeaways</h3><div class="tk">Network tools should be <code class="i">async</code> and use a timeout.</div><div class="tk">Return a small dict, not the whole response.</div><div class="tk"><code class="i">raise_<wbr>for_<wbr>status(<wbr>)</code> turns HTTP errors into exceptions.</div><div class="tk">The model can work out coordinates for you.</div></div></div><div class="col"><div class="blk"><div class="label"><div class="num">2</div><h2>weather_<wbr>tool.<wbr>py</h2></div><div class="col" style="gap:12px"><pre class="code"><span class="kw">import</span> httpx
 <span class="kw">from</span> pydantic_ai <span class="kw">import</span> <span class="ty">Agent</span>
 agent = <span class="ty">Agent</span>(<span class="st">&quot;anthropic:claude-haiku-5-5&quot;</span>)
 URL = <span class="st">&quot;https://api.open-meteo.com/v1/forecast&quot;</span>
@@ -51,5 +60,5 @@ print(agent.run_sync(<span class="st">&quot;Weather in Madrid now?&quot;</span>)
 Madrid is currently 4.0 °C, with a light wind
 of 3.2 km/h. The reading is from 23:00 on 7
 December 2026.</pre></div></div></div></div></div></div>
-<div class="foot"><span class="try"><b>Try it:</b> add a <code class="i">currency(base, target)</code> tool using api.frankfurter.app.</span><span class="brand">Pydantic AI · The 250-Prompt Method</span></div>
+<div class="foot"><span class="try"><b>Try it:</b> add a <code class="i">currency(<wbr>base, target)</code> tool using api.<wbr>frankfurter.<wbr>app.</span><span class="brand">Pydantic AI · The 250-Prompt Method</span></div>
 </div></body></html>

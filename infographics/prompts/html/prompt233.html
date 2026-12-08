@@ -16,8 +16,17 @@ addEventListener('load', () => {
   fit.style.width = (W / s) + 'px';
   while (fit.offsetHeight * s > avail && s > 0.55) { s -= 0.01; fit.style.width = (W / s) + 'px'; }
   fit.style.transform = `scale(${s})`;
+  // a code or output block still wider than its box: shrink its font a little (to 78% at most) so no line is cut off
+  for (const pre of document.querySelectorAll('pre')) {
+    const base = parseFloat(getComputedStyle(pre).fontSize);
+    for (let f = base; pre.scrollWidth > pre.clientWidth + 1 && f > base * 0.78; f -= 0.25) pre.style.fontSize = f + 'px';
+  }
   document.body.dataset.s = s.toFixed(3);
   document.body.dataset.over = fit.offsetHeight * s > avail + 2 ? '1' : '0';
+  // content wider than its box (a long code line, a crowded row of cards) is cut off or overlaps
+  const wide = [...document.querySelectorAll('.col, pre, .blk > div')].filter(e => e.scrollWidth > e.clientWidth + 2)
+    .map(e => (e.className || e.tagName).split(' ')[0] + '+' + (e.scrollWidth - e.clientWidth) + 'px');
+  document.body.dataset.wide = wide.length ? wide.join(',') : '0';
 });
 </script>
 </head><body><div class="page">
@@ -28,7 +37,7 @@ addEventListener('load', () => {
     <div class="hook">A long workflow may stop (a crash, a deploy, waiting for a human). If the <b>state is saved</b> after each step, the next run can <b>pick up where it left off</b>.</div>
     <div class="badges"><span class="badge kind">Concept</span><span class="badge">Module 10 · Multi-agent apps, MCP and capstone projects</span></div>
   </div>
-  <div class="side"><div class="logos"><img class="pai" src="../logos/pydantic-ai.svg" alt="Pydantic AI"></div>
+  <div class="side"><div class="logos"><img class="pai" src="../logos/pydantic-ai.svg" alt="Pydantic AI"><span class="sep"></span><span class="model"><img src="../logos/claude.svg" alt="">Claude Haiku 5.5</span></div>
   <div class="ask"><div class="k"><span class="who">💬</span>Prompt #233 · send this to Claude</div>
     <p>Teach me graph state persistence so a long workflow can pause and resume.</p></div></div>
 </header>
@@ -47,6 +56,6 @@ adapter = <span class="ty">TypeAdapter</span>(<span class="ty">State</span>)    
     <span class="kw">return</span> <span class="ty">State</span>()
 
 state = load()                        <span class="cm"># resume or start fresh</span>
-graph.run_sync(state=state, inputs=<span class="ty">Draft</span>())</pre></div></div><div class="callout warn"><div class="ct">Version note (pydantic-graph 2.78)</div>Older tutorials use <code class="i">FileStatePersistence</code> from <code class="i">pydantic_graph.persistence</code>. That module is <b>not</b> in 2.78: save the state yourself as above, or use durable execution (prompt 241).</div></div></div></div></div>
+graph.run_sync(state=state, inputs=<span class="ty">Draft</span>())</pre></div></div><div class="callout warn"><div class="ct">Version note (<wbr>pydantic-graph 2.78)</div>Older tutorials use <code class="i">File<wbr>State<wbr>Persistence</code> from <code class="i">pydantic_<wbr>graph.<wbr>persistence</code>. That module is <b>not</b> in 2.78: save the state yourself as above, or use durable execution (prompt 241).</div></div></div></div></div>
 <div class="foot"><span class="try"><b>Try it:</b> stop the program after Draft, run it again, and check Draft is skipped.</span><span class="brand">Pydantic AI · The 250-Prompt Method</span></div>
 </div></body></html>

@@ -16,8 +16,17 @@ addEventListener('load', () => {
   fit.style.width = (W / s) + 'px';
   while (fit.offsetHeight * s > avail && s > 0.55) { s -= 0.01; fit.style.width = (W / s) + 'px'; }
   fit.style.transform = `scale(${s})`;
+  // a code or output block still wider than its box: shrink its font a little (to 78% at most) so no line is cut off
+  for (const pre of document.querySelectorAll('pre')) {
+    const base = parseFloat(getComputedStyle(pre).fontSize);
+    for (let f = base; pre.scrollWidth > pre.clientWidth + 1 && f > base * 0.78; f -= 0.25) pre.style.fontSize = f + 'px';
+  }
   document.body.dataset.s = s.toFixed(3);
   document.body.dataset.over = fit.offsetHeight * s > avail + 2 ? '1' : '0';
+  // content wider than its box (a long code line, a crowded row of cards) is cut off or overlaps
+  const wide = [...document.querySelectorAll('.col, pre, .blk > div')].filter(e => e.scrollWidth > e.clientWidth + 2)
+    .map(e => (e.className || e.tagName).split(' ')[0] + '+' + (e.scrollWidth - e.clientWidth) + 'px');
+  document.body.dataset.wide = wide.length ? wide.join(',') : '0';
 });
 </script>
 </head><body><div class="page">
@@ -32,7 +41,7 @@ addEventListener('load', () => {
   <div class="ask"><div class="k"><span class="who">💬</span>Prompt #79 · send this to Claude</div>
     <p>What happens when the LLM returns data that fails validation? Show the automatic retry in action.</p></div></div>
 </header>
-<div class="main"><div class="fit"><div class="cols two"><div class="col"><div class="blk"><div class="label"><div class="num">1</div><h2>The automatic retry</h2></div><div class="flow"><div class="fbox c-slate"><div class="k">Model</div><div class="v">{&quot;city&quot;: &quot;Rome&quot;}</div><p>forgets country</p></div><div class="sep">→</div><div class="fbox c-blue"><div class="k">Pydantic</div><div class="v">ValidationError</div><p>country: Field required</p></div><div class="sep">→</div><div class="fbox c-purple"><div class="k">Agent</div><div class="v">sends errors back</div><p>as the tool result</p></div><div class="sep">→</div><div class="fbox c-teal"><div class="k">Model</div><div class="v">fixed JSON</div><p>validation passes</p></div></div></div><div class="takeaways"><h3>Key takeaways</h3><div class="tk">Validation errors go back to the model as feedback.</div><div class="tk">The default is <b>1</b> output retry.</div><div class="tk">Raise it with <code class="i">retries={&quot;output&quot;: 3}</code>.</div><div class="tk">Each retry is another (paid) model request.</div></div></div><div class="col"><div class="blk"><div class="label"><div class="num">2</div><h2>retry_demo.py (offline, free)</h2></div><div class="col" style="gap:12px"><pre class="code"><span class="kw">from</span> pydantic <span class="kw">import</span> <span class="ty">BaseModel</span>
+<div class="main"><div class="fit"><div class="cols two"><div class="col"><div class="blk"><div class="label"><div class="num">1</div><h2>The automatic retry</h2></div><div class="flow"><div class="fbox c-slate"><div class="k">Model</div><div class="v">{&quot;city&quot;: &quot;Rome&quot;}</div><p>forgets country</p></div><div class="sep">→</div><div class="fbox c-blue"><div class="k">Pydantic</div><div class="v">ValidationError</div><p>country: Field required</p></div><div class="sep">→</div><div class="fbox c-purple"><div class="k">Agent</div><div class="v">sends errors back</div><p>as the tool result</p></div><div class="sep">→</div><div class="fbox c-teal"><div class="k">Model</div><div class="v">fixed JSON</div><p>validation passes</p></div></div></div><div class="takeaways"><h3>Key takeaways</h3><div class="tk">Validation errors go back to the model as feedback.</div><div class="tk">The default is <b>1</b> output retry.</div><div class="tk">Raise it with <code class="i">retries=<wbr>{&quot;output&quot;: 3}</code>.</div><div class="tk">Each retry is another (paid) model request.</div></div></div><div class="col"><div class="blk"><div class="label"><div class="num">2</div><h2>retry_<wbr>demo.<wbr>py (offline, free)</h2></div><div class="col" style="gap:12px"><pre class="code"><span class="kw">from</span> pydantic <span class="kw">import</span> <span class="ty">BaseModel</span>
 <span class="kw">from</span> pydantic_ai <span class="kw">import</span> <span class="ty">Agent</span>
 <span class="kw">from</span> pydantic_ai.models.function <span class="kw">import</span> <span class="ty">FunctionModel</span>
 <span class="kw">from</span> pydantic_ai.messages <span class="kw">import</span> <span class="ty">ModelResponse</span>, <span class="ty">ToolCallPart</span>

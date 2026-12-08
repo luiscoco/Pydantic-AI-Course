@@ -1,0 +1,3 @@
+city string | City to visit
+days integer | Length in days
+required: ['city', 'days']

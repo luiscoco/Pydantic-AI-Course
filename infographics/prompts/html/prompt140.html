@@ -16,8 +16,17 @@ addEventListener('load', () => {
   fit.style.width = (W / s) + 'px';
   while (fit.offsetHeight * s > avail && s > 0.55) { s -= 0.01; fit.style.width = (W / s) + 'px'; }
   fit.style.transform = `scale(${s})`;
+  // a code or output block still wider than its box: shrink its font a little (to 78% at most) so no line is cut off
+  for (const pre of document.querySelectorAll('pre')) {
+    const base = parseFloat(getComputedStyle(pre).fontSize);
+    for (let f = base; pre.scrollWidth > pre.clientWidth + 1 && f > base * 0.78; f -= 0.25) pre.style.fontSize = f + 'px';
+  }
   document.body.dataset.s = s.toFixed(3);
   document.body.dataset.over = fit.offsetHeight * s > avail + 2 ? '1' : '0';
+  // content wider than its box (a long code line, a crowded row of cards) is cut off or overlaps
+  const wide = [...document.querySelectorAll('.col, pre, .blk > div')].filter(e => e.scrollWidth > e.clientWidth + 2)
+    .map(e => (e.className || e.tagName).split(' ')[0] + '+' + (e.scrollWidth - e.clientWidth) + 'px');
+  document.body.dataset.wide = wide.length ? wide.join(',') : '0';
 });
 </script>
 </head><body><div class="page">
@@ -32,7 +41,7 @@ addEventListener('load', () => {
   <div class="ask"><div class="k"><span class="who">💬</span>Prompt #140 · send this to Claude</div>
     <p>Exercise: build a notes agent where each user can only read and write their own notes through deps.</p></div></div>
 </header>
-<div class="main"><div class="fit"><div class="cols two"><div class="col"><div class="blk"><div class="label"><div class="num">1</div><h2>Your plan</h2></div><div class="steps n4"><div class="step"><div class="sn">1</div><h3>Store</h3><p><code class="i">NOTES: dict[str, list[str]]</code> keyed by user.</p></div><div class="step"><div class="sn">2</div><h3>Deps</h3><p><code class="i">user</code> + a reference to the store.</p></div><div class="step"><div class="sn">3</div><h3>Two tools</h3><p><code class="i">add_note(text)</code> and <code class="i">list_notes()</code>, no user argument.</p></div><div class="step"><div class="sn">4</div><h3>Attack it</h3><p>As &quot;bo&quot;, ask for Ana&#x27;s notes. It must fail.</p></div></div></div><div class="takeaways"><h3>Key takeaways</h3><div class="tk">Shared store, but every access uses <code class="i">ctx.deps.user</code>.</div><div class="tk">Tools never accept a user name from the model.</div><div class="tk">Test the attack, not just the happy path.</div><div class="tk"><code class="i">setdefault</code> creates a user&#x27;s list on first use.</div></div></div><div class="col"><div class="blk"><div class="label"><div class="num">2</div><h2>In code</h2></div><div class="col" style="gap:12px"><pre class="code"><span class="kw">from</span> dataclasses <span class="kw">import</span> dataclass
+<div class="main"><div class="fit"><div class="cols two"><div class="col"><div class="blk"><div class="label"><div class="num">1</div><h2>Your plan</h2></div><div class="steps n4"><div class="step"><div class="sn">1</div><h3>Store</h3><p><code class="i">NOTES: dict[str, list[str]]</code> keyed by user.</p></div><div class="step"><div class="sn">2</div><h3>Deps</h3><p><code class="i">user</code> + a reference to the store.</p></div><div class="step"><div class="sn">3</div><h3>Two tools</h3><p><code class="i">add_<wbr>note(<wbr>text)</code> and <code class="i">list_<wbr>notes(<wbr>)</code>, no user argument.</p></div><div class="step"><div class="sn">4</div><h3>Attack it</h3><p>As &quot;bo&quot;, ask for Ana&#x27;s notes. It must fail.</p></div></div></div><div class="takeaways"><h3>Key takeaways</h3><div class="tk">Shared store, but every access uses <code class="i">ctx.<wbr>deps.<wbr>user</code>.</div><div class="tk">Tools never accept a user name from the model.</div><div class="tk">Test the attack, not just the happy path.</div><div class="tk"><code class="i">setdefault</code> creates a user&#x27;s list on first use.</div></div></div><div class="col"><div class="blk"><div class="label"><div class="num">2</div><h2>In code</h2></div><div class="col" style="gap:12px"><pre class="code"><span class="kw">from</span> dataclasses <span class="kw">import</span> dataclass
 <span class="kw">from</span> pydantic_ai <span class="kw">import</span> <span class="ty">Agent</span>, <span class="ty">RunContext</span>
 
 <span class="fn">@dataclass</span>
@@ -54,5 +63,5 @@ note: &quot;dentist on Friday.&quot;
 notes for Ana: the notes lookup returned
 nothing, and it only lists the current
 user&#x27;s notes, so I can&#x27;t filter by name.</pre></div></div></div></div></div></div>
-<div class="foot"><span class="try"><b>Try it:</b> add <code class="i">delete_note(index)</code> and check that Bo can&#x27;t delete Ana&#x27;s note #1.</span><span class="brand">Pydantic AI · The 250-Prompt Method</span></div>
+<div class="foot"><span class="try"><b>Try it:</b> add <code class="i">delete_<wbr>note(<wbr>index)</code> and check that Bo can&#x27;t delete Ana&#x27;s note #1.</span><span class="brand">Pydantic AI · The 250-Prompt Method</span></div>
 </div></body></html>

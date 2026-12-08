@@ -16,8 +16,17 @@ addEventListener('load', () => {
   fit.style.width = (W / s) + 'px';
   while (fit.offsetHeight * s > avail && s > 0.55) { s -= 0.01; fit.style.width = (W / s) + 'px'; }
   fit.style.transform = `scale(${s})`;
+  // a code or output block still wider than its box: shrink its font a little (to 78% at most) so no line is cut off
+  for (const pre of document.querySelectorAll('pre')) {
+    const base = parseFloat(getComputedStyle(pre).fontSize);
+    for (let f = base; pre.scrollWidth > pre.clientWidth + 1 && f > base * 0.78; f -= 0.25) pre.style.fontSize = f + 'px';
+  }
   document.body.dataset.s = s.toFixed(3);
   document.body.dataset.over = fit.offsetHeight * s > avail + 2 ? '1' : '0';
+  // content wider than its box (a long code line, a crowded row of cards) is cut off or overlaps
+  const wide = [...document.querySelectorAll('.col, pre, .blk > div')].filter(e => e.scrollWidth > e.clientWidth + 2)
+    .map(e => (e.className || e.tagName).split(' ')[0] + '+' + (e.scrollWidth - e.clientWidth) + 'px');
+  document.body.dataset.wide = wide.length ? wide.join(',') : '0';
 });
 </script>
 </head><body><div class="page">
@@ -32,7 +41,7 @@ addEventListener('load', () => {
   <div class="ask"><div class="k"><span class="who">💬</span>Prompt #247 · send this to Claude</div>
     <p>Capstone 3: a personal finance helper that reads a CSV of transactions, categorises them and answers questions, with tests.</p></div></div>
 </header>
-<div class="main"><div class="fit"><div class="cols two"><div class="col"><div class="blk"><div class="label"><div class="num">1</div><h2>Build it in four steps</h2></div><div class="steps n4"><div class="step"><div class="sn">1</div><h3>Load</h3><p><code class="i">csv.DictReader</code> → a list of <code class="i">Transaction</code> models.</p></div><div class="step"><div class="sn">2</div><h3>Categorise</h3><p><code class="i">output_type=list[Kind]</code>, where <code class="i">Kind</code> is a <code class="i">Literal</code> of 6 labels.</p></div><div class="step"><div class="sn">3</div><h3>Answer</h3><p>Tools like <code class="i">total_by_category(month)</code> do the maths, not the model.</p></div><div class="step"><div class="sn">4</div><h3>Test</h3><p>Tools tested directly; agent runs with <code class="i">TestModel</code>.</p></div></div></div><div class="takeaways"><h3>Key takeaways</h3><div class="tk">Pydantic validates every CSV row.</div><div class="tk">A <code class="i">Literal</code> keeps categories consistent.</div><div class="tk">Numbers come from tools, words from the model.</div></div></div><div class="col"><div class="blk"><div class="label"><div class="num">2</div><h2>In code</h2></div><div class="col" style="gap:12px"><pre class="code"><span class="kw">class</span> <span class="ty">Transaction</span>(<span class="ty">BaseModel</span>):
+<div class="main"><div class="fit"><div class="cols two"><div class="col"><div class="blk"><div class="label"><div class="num">1</div><h2>Build it in four steps</h2></div><div class="steps n4"><div class="step"><div class="sn">1</div><h3>Load</h3><p><code class="i">csv.<wbr>Dict<wbr>Reader</code> → a list of <code class="i">Transaction</code> models.</p></div><div class="step"><div class="sn">2</div><h3>Categorise</h3><p><code class="i">output_<wbr>type=<wbr>list[Kind]</code>, where <code class="i">Kind</code> is a <code class="i">Literal</code> of 6 labels.</p></div><div class="step"><div class="sn">3</div><h3>Answer</h3><p>Tools like <code class="i">total_<wbr>by_<wbr>category(<wbr>month)</code> do the maths, not the model.</p></div><div class="step"><div class="sn">4</div><h3>Test</h3><p>Tools tested directly; agent runs with <code class="i">TestModel</code>.</p></div></div></div><div class="takeaways"><h3>Key takeaways</h3><div class="tk">Pydantic validates every CSV row.</div><div class="tk">A <code class="i">Literal</code> keeps categories consistent.</div><div class="tk">Numbers come from tools, words from the model.</div></div></div><div class="col"><div class="blk"><div class="label"><div class="num">2</div><h2>In code</h2></div><div class="col" style="gap:12px"><pre class="code"><span class="kw">class</span> <span class="ty">Transaction</span>(<span class="ty">BaseModel</span>):
     day: date
     description: <span class="ty">str</span>
     amount: <span class="ty">float</span>

@@ -1,0 +1,3 @@
+model sends: {'city': 'Rome'}
+model sends: {'city': 'Rome', 'country': 'IT'}
+city='Rome' country='IT'

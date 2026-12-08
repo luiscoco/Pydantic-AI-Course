@@ -16,8 +16,17 @@ addEventListener('load', () => {
   fit.style.width = (W / s) + 'px';
   while (fit.offsetHeight * s > avail && s > 0.55) { s -= 0.01; fit.style.width = (W / s) + 'px'; }
   fit.style.transform = `scale(${s})`;
+  // a code or output block still wider than its box: shrink its font a little (to 78% at most) so no line is cut off
+  for (const pre of document.querySelectorAll('pre')) {
+    const base = parseFloat(getComputedStyle(pre).fontSize);
+    for (let f = base; pre.scrollWidth > pre.clientWidth + 1 && f > base * 0.78; f -= 0.25) pre.style.fontSize = f + 'px';
+  }
   document.body.dataset.s = s.toFixed(3);
   document.body.dataset.over = fit.offsetHeight * s > avail + 2 ? '1' : '0';
+  // content wider than its box (a long code line, a crowded row of cards) is cut off or overlaps
+  const wide = [...document.querySelectorAll('.col, pre, .blk > div')].filter(e => e.scrollWidth > e.clientWidth + 2)
+    .map(e => (e.className || e.tagName).split(' ')[0] + '+' + (e.scrollWidth - e.clientWidth) + 'px');
+  document.body.dataset.wide = wide.length ? wide.join(',') : '0';
 });
 </script>
 </head><body><div class="page">
@@ -32,7 +41,7 @@ addEventListener('load', () => {
   <div class="ask"><div class="k"><span class="who">💬</span>Prompt #115 · send this to Claude</div>
     <p>Exercise: build a to-do agent with add, list and complete tools that store items in a Python list.</p></div></div>
 </header>
-<div class="main"><div class="fit"><div class="cols two"><div class="col"><div class="blk"><div class="label"><div class="num">1</div><h2>Your plan</h2></div><div class="steps n4"><div class="step"><div class="sn">1</div><h3>A Python list</h3><p><code class="i">todos = []</code> holds <code class="i">{&quot;text&quot;, &quot;done&quot;}</code> dicts.</p></div><div class="step"><div class="sn">2</div><h3>Three tools</h3><p><code class="i">add_todo</code>, <code class="i">list_todos</code>, <code class="i">complete_todo(n)</code>.</p></div><div class="step"><div class="sn">3</div><h3>Chat in a loop</h3><p>Pass <code class="i">message_history</code> so it remembers.</p></div><div class="step"><div class="sn">4</div><h3>Try edge cases</h3><p>Complete #9 when there are 2 items. Use <code class="i">ModelRetry</code>.</p></div></div></div><div class="takeaways"><h3>Key takeaways</h3><div class="tk">Tools are how the model changes <b>your</b> data.</div><div class="tk">The model maps &quot;the milk&quot; to item #1.</div><div class="tk">Validate numbers; send <code class="i">ModelRetry</code> hints.</div><div class="tk">A global list is OK here; deps come in Module 6.</div></div></div><div class="col"><div class="blk"><div class="label"><div class="num">2</div><h2>todo_agent.py (finish it: list_todos + the loop)</h2></div><div class="col" style="gap:12px"><pre class="code"><span class="kw">from</span> pydantic_ai <span class="kw">import</span> <span class="ty">Agent</span>, <span class="ty">ModelRetry</span>
+<div class="main"><div class="fit"><div class="cols two"><div class="col"><div class="blk"><div class="label"><div class="num">1</div><h2>Your plan</h2></div><div class="steps n4"><div class="step"><div class="sn">1</div><h3>A Python list</h3><p><code class="i">todos = []</code> holds <code class="i">{&quot;text&quot;, &quot;done&quot;}</code> dicts.</p></div><div class="step"><div class="sn">2</div><h3>Three tools</h3><p><code class="i">add_todo</code>, <code class="i">list_todos</code>, <code class="i">complete_<wbr>todo(<wbr>n)</code>.</p></div><div class="step"><div class="sn">3</div><h3>Chat in a loop</h3><p>Pass <code class="i">message_<wbr>history</code> so it remembers.</p></div><div class="step"><div class="sn">4</div><h3>Try edge cases</h3><p>Complete #9 when there are 2 items. Use <code class="i">ModelRetry</code>.</p></div></div></div><div class="takeaways"><h3>Key takeaways</h3><div class="tk">Tools are how the model changes <b>your</b> data.</div><div class="tk">The model maps &quot;the milk&quot; to item #1.</div><div class="tk">Validate numbers; send <code class="i">ModelRetry</code> hints.</div><div class="tk">A global list is OK here; deps come in Module 6.</div></div></div><div class="col"><div class="blk"><div class="label"><div class="num">2</div><h2>todo_<wbr>agent.<wbr>py (finish it: list_todos + the loop)</h2></div><div class="col" style="gap:12px"><pre class="code"><span class="kw">from</span> pydantic_ai <span class="kw">import</span> <span class="ty">Agent</span>, <span class="ty">ModelRetry</span>
 
 todos: <span class="ty">list</span>[<span class="ty">dict</span>] = []
 agent = <span class="ty">Agent</span>(<span class="st">&quot;anthropic:claude-haiku-5-5&quot;</span>)
@@ -53,5 +62,5 @@ Added both to your to-do list: &quot;Buy milk&quot;
 (#1) and &quot;Call mum&quot; (#2).
 you&gt; done with the milk
 Marked &quot;Buy milk&quot; as done.</pre></div></div></div></div></div></div>
-<div class="foot"><span class="try"><b>Try it:</b> add a <code class="i">delete_todo(n)</code> tool and ask &quot;remove everything that&#x27;s done&quot;.</span><span class="brand">Pydantic AI · The 250-Prompt Method</span></div>
+<div class="foot"><span class="try"><b>Try it:</b> add a <code class="i">delete_<wbr>todo(<wbr>n)</code> tool and ask &quot;remove everything that&#x27;s done&quot;.</span><span class="brand">Pydantic AI · The 250-Prompt Method</span></div>
 </div></body></html>

@@ -16,8 +16,17 @@ addEventListener('load', () => {
   fit.style.width = (W / s) + 'px';
   while (fit.offsetHeight * s > avail && s > 0.55) { s -= 0.01; fit.style.width = (W / s) + 'px'; }
   fit.style.transform = `scale(${s})`;
+  // a code or output block still wider than its box: shrink its font a little (to 78% at most) so no line is cut off
+  for (const pre of document.querySelectorAll('pre')) {
+    const base = parseFloat(getComputedStyle(pre).fontSize);
+    for (let f = base; pre.scrollWidth > pre.clientWidth + 1 && f > base * 0.78; f -= 0.25) pre.style.fontSize = f + 'px';
+  }
   document.body.dataset.s = s.toFixed(3);
   document.body.dataset.over = fit.offsetHeight * s > avail + 2 ? '1' : '0';
+  // content wider than its box (a long code line, a crowded row of cards) is cut off or overlaps
+  const wide = [...document.querySelectorAll('.col, pre, .blk > div')].filter(e => e.scrollWidth > e.clientWidth + 2)
+    .map(e => (e.className || e.tagName).split(' ')[0] + '+' + (e.scrollWidth - e.clientWidth) + 'px');
+  document.body.dataset.wide = wide.length ? wide.join(',') : '0';
 });
 </script>
 </head><body><div class="page">
@@ -25,14 +34,14 @@ addEventListener('load', () => {
   <div>
     <div class="kicker">Learn Pydantic AI in 250 Prompts · Module 4 · <b>Prompt 96</b></div>
     <h1>Save structured output to JSON or CSV</h1>
-    <div class="hook">Structured output is plain Pydantic data, so saving it is easy: <code class="i">model_dump()</code> gives you <b>dicts</b>, ready for <code class="i">json</code> or <code class="i">csv</code>.</div>
+    <div class="hook">Structured output is plain Pydantic data, so saving it is easy: <code class="i">model_<wbr>dump(<wbr>)</code> gives you <b>dicts</b>, ready for <code class="i">json</code> or <code class="i">csv</code>.</div>
     <div class="badges"><span class="badge kind">Concept</span><span class="badge">Module 4 · Structured output</span></div>
   </div>
   <div class="side"><div class="logos"><img class="pai" src="../logos/pydantic-ai.svg" alt="Pydantic AI"></div>
   <div class="ask"><div class="k"><span class="who">💬</span>Prompt #96 · send this to Claude</div>
     <p>Show me how to save structured outputs to JSON or CSV files after the run.</p></div></div>
 </header>
-<div class="main"><div class="fit"><div class="cols two"><div class="col"><div class="blk"><div class="label"><div class="num">1</div><h2>Which file format?</h2></div><div class="compare neutral"><div class="col left"><h3>JSON</h3><ul><li>Keeps nesting and lists</li><li>Easy to load back with Pydantic</li><li>Best for programs and APIs</li></ul></div><div class="col right"><h3>CSV</h3><ul><li>Flat rows and columns</li><li>Opens in Excel</li><li>Best for people and reports</li></ul></div></div></div><div class="takeaways"><h3>Key takeaways</h3><div class="tk"><code class="i">model_dump()</code> turns a model into a dict.</div><div class="tk">JSON keeps nested data; CSV needs flat rows.</div><div class="tk">Always write files with <code class="i">encoding=&quot;utf-8&quot;</code>.</div><div class="tk">Use <code class="i">newline=&quot;&quot;</code> with <code class="i">csv</code> on Windows.</div></div></div><div class="col"><div class="blk"><div class="label"><div class="num">2</div><h2>save_output.py</h2></div><div class="col" style="gap:12px"><pre class="code"><span class="kw">import</span> csv, json
+<div class="main"><div class="fit"><div class="cols two"><div class="col"><div class="blk"><div class="label"><div class="num">1</div><h2>Which file format?</h2></div><div class="compare neutral"><div class="col left"><h3>JSON</h3><ul><li>Keeps nesting and lists</li><li>Easy to load back with Pydantic</li><li>Best for programs and APIs</li></ul></div><div class="col right"><h3>CSV</h3><ul><li>Flat rows and columns</li><li>Opens in Excel</li><li>Best for people and reports</li></ul></div></div></div><div class="takeaways"><h3>Key takeaways</h3><div class="tk"><code class="i">model_<wbr>dump(<wbr>)</code> turns a model into a dict.</div><div class="tk">JSON keeps nested data; CSV needs flat rows.</div><div class="tk">Always write files with <code class="i">encoding=<wbr>&quot;utf-8&quot;</code>.</div><div class="tk">Use <code class="i">newline=&quot;&quot;</code> with <code class="i">csv</code> on Windows.</div></div></div><div class="col"><div class="blk"><div class="label"><div class="num">2</div><h2>save_<wbr>output.<wbr>py</h2></div><div class="col" style="gap:12px"><pre class="code"><span class="kw">import</span> csv, json
 <span class="kw">from</span> pathlib <span class="kw">import</span> <span class="ty">Path</span>
 
 people = result.output                 <span class="cm"># list[Person]</span>
@@ -47,5 +56,5 @@ data = [p.model_dump() <span class="kw">for</span> p <span class="kw">in</span> 
     w = csv.<span class="ty">DictWriter</span>(f, fieldnames=<span class="ty">list</span>(<span class="ty">Person</span>.model_fields))
     w.writeheader()
     w.writerows(data)</pre></div></div></div></div></div></div>
-<div class="foot"><span class="try"><b>Try it:</b> load <code class="i">people.json</code> back with <code class="i">[Person(**d) for d in data]</code>.</span><span class="brand">Pydantic AI · The 250-Prompt Method</span></div>
+<div class="foot"><span class="try"><b>Try it:</b> load <code class="i">people.json</code> back with <code class="i">[Person(<wbr>**d) for d in data]</code>.</span><span class="brand">Pydantic AI · The 250-Prompt Method</span></div>
 </div></body></html>

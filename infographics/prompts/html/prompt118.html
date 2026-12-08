@@ -16,8 +16,17 @@ addEventListener('load', () => {
   fit.style.width = (W / s) + 'px';
   while (fit.offsetHeight * s > avail && s > 0.55) { s -= 0.01; fit.style.width = (W / s) + 'px'; }
   fit.style.transform = `scale(${s})`;
+  // a code or output block still wider than its box: shrink its font a little (to 78% at most) so no line is cut off
+  for (const pre of document.querySelectorAll('pre')) {
+    const base = parseFloat(getComputedStyle(pre).fontSize);
+    for (let f = base; pre.scrollWidth > pre.clientWidth + 1 && f > base * 0.78; f -= 0.25) pre.style.fontSize = f + 'px';
+  }
   document.body.dataset.s = s.toFixed(3);
   document.body.dataset.over = fit.offsetHeight * s > avail + 2 ? '1' : '0';
+  // content wider than its box (a long code line, a crowded row of cards) is cut off or overlaps
+  const wide = [...document.querySelectorAll('.col, pre, .blk > div')].filter(e => e.scrollWidth > e.clientWidth + 2)
+    .map(e => (e.className || e.tagName).split(' ')[0] + '+' + (e.scrollWidth - e.clientWidth) + 'px');
+  document.body.dataset.wide = wide.length ? wide.join(',') : '0';
 });
 </script>
 </head><body><div class="page">
@@ -32,7 +41,7 @@ addEventListener('load', () => {
   <div class="ask"><div class="k"><span class="who">💬</span>Prompt #118 · send this to Claude</div>
     <p>Show me the built-in tools and common tools, such as web search, and how to enable them.</p></div></div>
 </header>
-<div class="main"><div class="fit"><div class="cols two"><div class="col"><div class="blk"><div class="label"><div class="num">1</div><h2>Ready-made tools in pydantic-ai 2.78</h2></div><table class="t"><tr><th>Add this</th><th>What it does</th><th>Runs where</th></tr><tr><td><code class="i">WebSearch()</code></td><td>Search the web, cite sources</td><td>Provider (native)</td></tr><tr><td><code class="i">WebFetch()</code></td><td>Read a web page by URL</td><td>Provider (native)</td></tr><tr><td><code class="i">NativeTool(CodeExecutionTool())</code></td><td>Run code in a sandbox</td><td>Provider (native)</td></tr><tr><td><code class="i">duckduckgo_search_tool()</code></td><td>Web search, no API key</td><td>Your machine</td></tr><tr><td><code class="i">tavily_search_tool(key)</code></td><td>Search via Tavily API</td><td>Your machine</td></tr></table></div><div class="takeaways"><h3>Key takeaways</h3><div class="tk">Native tools go in <code class="i">capabilities=[...]</code>.</div><div class="tk">Native = the provider runs it; not every model has it.</div><div class="tk">Common tools are normal tools: <code class="i">tools=[...]</code>.</div><div class="tk"><code class="i">WebSearch(local=True)</code> falls back to DuckDuckGo.</div></div></div><div class="col"><div class="blk"><div class="label"><div class="num">2</div><h2>Turn on web search</h2></div><div class="col" style="gap:12px"><pre class="code"><span class="kw">from</span> pydantic_ai <span class="kw">import</span> <span class="ty">Agent</span>
+<div class="main"><div class="fit"><div class="cols two"><div class="col"><div class="blk"><div class="label"><div class="num">1</div><h2>Ready-made tools in pydantic-ai 2.78</h2></div><table class="t"><tr><th>Add this</th><th>What it does</th><th>Runs where</th></tr><tr><td><code class="i">WebSearch()</code></td><td>Search the web, cite sources</td><td>Provider (native)</td></tr><tr><td><code class="i">WebFetch()</code></td><td>Read a web page by URL</td><td>Provider (native)</td></tr><tr><td><code class="i">Native<wbr>Tool(<wbr>Code<wbr>Execution<wbr>Tool(<wbr>))</code></td><td>Run code in a sandbox</td><td>Provider (native)</td></tr><tr><td><code class="i">duckduckgo_<wbr>search_<wbr>tool(<wbr>)</code></td><td>Web search, no API key</td><td>Your machine</td></tr><tr><td><code class="i">tavily_<wbr>search_<wbr>tool(<wbr>key)</code></td><td>Search via Tavily API</td><td>Your machine</td></tr></table></div><div class="takeaways"><h3>Key takeaways</h3><div class="tk">Native tools go in <code class="i">capabilities=<wbr>[.<wbr>.<wbr>.<wbr>]</code>.</div><div class="tk">Native = the provider runs it; not every model has it.</div><div class="tk">Common tools are normal tools: <code class="i">tools=[...]</code>.</div><div class="tk"><code class="i">Web<wbr>Search(<wbr>local=<wbr>True)</code> falls back to DuckDuckGo.</div></div></div><div class="col"><div class="blk"><div class="label"><div class="num">2</div><h2>Turn on web search</h2></div><div class="col" style="gap:12px"><pre class="code"><span class="kw">from</span> pydantic_ai <span class="kw">import</span> <span class="ty">Agent</span>
 <span class="kw">from</span> pydantic_ai.capabilities <span class="kw">import</span> <span class="ty">WebSearch</span>
 
 agent = <span class="ty">Agent</span>(

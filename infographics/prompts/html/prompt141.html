@@ -16,8 +16,17 @@ addEventListener('load', () => {
   fit.style.width = (W / s) + 'px';
   while (fit.offsetHeight * s > avail && s > 0.55) { s -= 0.01; fit.style.width = (W / s) + 'px'; }
   fit.style.transform = `scale(${s})`;
+  // a code or output block still wider than its box: shrink its font a little (to 78% at most) so no line is cut off
+  for (const pre of document.querySelectorAll('pre')) {
+    const base = parseFloat(getComputedStyle(pre).fontSize);
+    for (let f = base; pre.scrollWidth > pre.clientWidth + 1 && f > base * 0.78; f -= 0.25) pre.style.fontSize = f + 'px';
+  }
   document.body.dataset.s = s.toFixed(3);
   document.body.dataset.over = fit.offsetHeight * s > avail + 2 ? '1' : '0';
+  // content wider than its box (a long code line, a crowded row of cards) is cut off or overlaps
+  const wide = [...document.querySelectorAll('.col, pre, .blk > div')].filter(e => e.scrollWidth > e.clientWidth + 2)
+    .map(e => (e.className || e.tagName).split(' ')[0] + '+' + (e.scrollWidth - e.clientWidth) + 'px');
+  document.body.dataset.wide = wide.length ? wide.join(',') : '0';
 });
 </script>
 </head><body><div class="page">
@@ -28,11 +37,11 @@ addEventListener('load', () => {
     <div class="hook"><code class="i">ctx.deps</code> isn&#x27;t only for tools. <b>Dynamic instructions</b> and <b>output validators</b> get the same <code class="i">RunContext</code>, so they can use your deps too.</div>
     <div class="badges"><span class="badge kind">Concept</span><span class="badge">Module 6 · Dependencies and RunContext</span></div>
   </div>
-  <div class="side"><div class="logos"><img class="pai" src="../logos/pydantic-ai.svg" alt="Pydantic AI"></div>
+  <div class="side"><div class="logos"><img class="pai" src="../logos/pydantic-ai.svg" alt="Pydantic AI"><span class="sep"></span><span class="model"><img src="../logos/claude.svg" alt="">Claude Haiku 5.5</span></div>
   <div class="ask"><div class="k"><span class="who">💬</span>Prompt #141 · send this to Claude</div>
     <p>Show me how deps flow into output validators and dynamic instructions, not just tools.</p></div></div>
 </header>
-<div class="main"><div class="fit"><div class="cols two"><div class="col"><div class="blk"><div class="label"><div class="num">1</div><h2>Three places that receive ctx</h2></div><div class="grid3"><div class="card"><div class="icon">📝</div><div class="tag">before</div><h3>@agent.instructions</h3><p>Build the prompt from deps: name, plan, language.</p></div><div class="card"><div class="icon">🔧</div><div class="tag">during</div><h3>@agent.tool</h3><p>Fetch data with deps: DB, HTTP client.</p></div><div class="card"><div class="icon">✅</div><div class="tag">after</div><h3>@agent.output_validator</h3><p>Check the answer against deps; <code class="i">ModelRetry</code> if wrong.</p></div></div></div><div class="takeaways"><h3>Key takeaways</h3><div class="tk">Instructions can be personalised from deps.</div><div class="tk">Validators can enforce per-user rules.</div><div class="tk"><code class="i">ModelRetry</code> in a validator asks for a new answer.</div><div class="tk">One deps object serves the whole run.</div></div></div><div class="col"><div class="blk"><div class="label"><div class="num">2</div><h2>Same deps, before and after the model</h2></div><div class="col" style="gap:12px"><pre class="code"><span class="fn">@agent.instructions</span>
+<div class="main"><div class="fit"><div class="cols two"><div class="col"><div class="blk"><div class="label"><div class="num">1</div><h2>Three places that receive ctx</h2></div><div class="grid3"><div class="card"><div class="icon">📝</div><div class="tag">before</div><h3>@agent.<wbr>instructions</h3><p>Build the prompt from deps: name, plan, language.</p></div><div class="card"><div class="icon">🔧</div><div class="tag">during</div><h3>@agent.tool</h3><p>Fetch data with deps: DB, HTTP client.</p></div><div class="card"><div class="icon">✅</div><div class="tag">after</div><h3>@agent.<wbr>output_<wbr>validator</h3><p>Check the answer against deps; <code class="i">ModelRetry</code> if wrong.</p></div></div></div><div class="takeaways"><h3>Key takeaways</h3><div class="tk">Instructions can be personalised from deps.</div><div class="tk">Validators can enforce per-user rules.</div><div class="tk"><code class="i">ModelRetry</code> in a validator asks for a new answer.</div><div class="tk">One deps object serves the whole run.</div></div></div><div class="col"><div class="blk"><div class="label"><div class="num">2</div><h2>Same deps, before and after the model</h2></div><div class="col" style="gap:12px"><pre class="code"><span class="fn">@agent.instructions</span>
 <span class="kw">def</span> plan_info(ctx: <span class="ty">RunContext</span>[<span class="ty">Deps</span>]) -&gt; <span class="ty">str</span>:
     <span class="kw">return</span> <span class="st">f&quot;The user is on the {ctx.deps.plan} plan.&quot;</span>
 
@@ -41,5 +50,5 @@ addEventListener('load', () => {
     <span class="kw">if</span> ctx.deps.plan == <span class="st">&quot;pro&quot;</span> <span class="kw">and</span> <span class="st">&quot;upgrade&quot;</span> <span class="kw">in</span> out.lower():
         <span class="kw">raise</span> <span class="ty">ModelRetry</span>(<span class="st">&quot;User is already on Pro. Don&#x27;t suggest upgrading.&quot;</span>)
     <span class="kw">return</span> out</pre></div></div></div></div></div></div>
-<div class="foot"><span class="try"><b>Try it:</b> add a <code class="i">banned_words</code> list to deps and reject answers containing any of them.</span><span class="brand">Pydantic AI · The 250-Prompt Method</span></div>
+<div class="foot"><span class="try"><b>Try it:</b> add a <code class="i">banned_<wbr>words</code> list to deps and reject answers containing any of them.</span><span class="brand">Pydantic AI · The 250-Prompt Method</span></div>
 </div></body></html>

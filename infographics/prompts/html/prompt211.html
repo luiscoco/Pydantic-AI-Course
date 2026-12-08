@@ -16,23 +16,32 @@ addEventListener('load', () => {
   fit.style.width = (W / s) + 'px';
   while (fit.offsetHeight * s > avail && s > 0.55) { s -= 0.01; fit.style.width = (W / s) + 'px'; }
   fit.style.transform = `scale(${s})`;
+  // a code or output block still wider than its box: shrink its font a little (to 78% at most) so no line is cut off
+  for (const pre of document.querySelectorAll('pre')) {
+    const base = parseFloat(getComputedStyle(pre).fontSize);
+    for (let f = base; pre.scrollWidth > pre.clientWidth + 1 && f > base * 0.78; f -= 0.25) pre.style.fontSize = f + 'px';
+  }
   document.body.dataset.s = s.toFixed(3);
   document.body.dataset.over = fit.offsetHeight * s > avail + 2 ? '1' : '0';
+  // content wider than its box (a long code line, a crowded row of cards) is cut off or overlaps
+  const wide = [...document.querySelectorAll('.col, pre, .blk > div')].filter(e => e.scrollWidth > e.clientWidth + 2)
+    .map(e => (e.className || e.tagName).split(' ')[0] + '+' + (e.scrollWidth - e.clientWidth) + 'px');
+  document.body.dataset.wide = wide.length ? wide.join(',') : '0';
 });
 </script>
 </head><body><div class="page">
 <header class="hero">
   <div>
     <div class="kicker">Learn Pydantic AI in 250 Prompts · Module 9 · <b>Prompt 211</b></div>
-    <h1>Evals with pydantic_evals</h1>
-    <div class="hook">Unit tests ask *does my code work?* <b>Evals</b> ask *how good are the answers?* <code class="i">pydantic_evals</code> gives you three building blocks.</div>
+    <h1>Evals with pydantic_<wbr>evals</h1>
+    <div class="hook">Unit tests ask *does my code work?* <b>Evals</b> ask *how good are the answers?* <code class="i">pydantic_<wbr>evals</code> gives you three building blocks.</div>
     <div class="badges"><span class="badge kind">Concept</span><span class="badge">Module 9 · Testing, evals and observability</span></div>
   </div>
-  <div class="side"><div class="logos"><img class="pai" src="../logos/pydantic-ai.svg" alt="Pydantic AI"></div>
+  <div class="side"><div class="logos"><img class="pai" src="../logos/pydantic-ai.svg" alt="Pydantic AI"><span class="sep"></span><span class="model"><img src="../logos/claude.svg" alt="">Claude Haiku 5.5</span></div>
   <div class="ask"><div class="k"><span class="who">💬</span>Prompt #211 · send this to Claude</div>
     <p>Explain evals and introduce pydantic_evals: Case, Dataset and evaluators.</p></div></div>
 </header>
-<div class="main"><div class="fit"><div class="cols two"><div class="col"><div class="blk"><div class="label"><div class="num">1</div><h2>The three building blocks</h2></div><div class="grid3"><div class="card"><div class="icon">📝</div><div class="tag">Case</div><h3>One example</h3><p><code class="i">inputs</code> + optional <code class="i">expected_output</code>, with a name.</p></div><div class="card"><div class="icon">📚</div><div class="tag">Dataset</div><h3>Many cases</h3><p>A list of cases plus the evaluators to run on all of them.</p></div><div class="card"><div class="icon">✅</div><div class="tag">Evaluator</div><h3>One check</h3><p>Scores each output: equals expected? fast enough? polite?</p></div></div></div><div class="takeaways"><h3>Key takeaways</h3><div class="tk">The task is any function: inputs in, output out.</div><div class="tk">Evals run the <b>real</b> model, so they cost tokens.</div><div class="tk">The report shows a score per case and an average.</div><div class="tk">Run evals before shipping a prompt change.</div></div></div><div class="col"><div class="blk"><div class="label"><div class="num">2</div><h2>In code</h2></div><div class="col" style="gap:12px"><pre class="code"><span class="kw">from</span> pydantic_evals <span class="kw">import</span> <span class="ty">Case</span>, <span class="ty">Dataset</span>
+<div class="main"><div class="fit"><div class="cols two"><div class="col"><div class="blk"><div class="label"><div class="num">1</div><h2>The three building blocks</h2></div><div class="grid3"><div class="card"><div class="icon">📝</div><div class="tag">Case</div><h3>One example</h3><p><code class="i">inputs</code> + optional <code class="i">expected_<wbr>output</code>, with a name.</p></div><div class="card"><div class="icon">📚</div><div class="tag">Dataset</div><h3>Many cases</h3><p>A list of cases plus the evaluators to run on all of them.</p></div><div class="card"><div class="icon">✅</div><div class="tag">Evaluator</div><h3>One check</h3><p>Scores each output: equals expected? fast enough? polite?</p></div></div></div><div class="takeaways"><h3>Key takeaways</h3><div class="tk">The task is any function: inputs in, output out.</div><div class="tk">Evals run the <b>real</b> model, so they cost tokens.</div><div class="tk">The report shows a score per case and an average.</div><div class="tk">Run evals before shipping a prompt change.</div></div></div><div class="col"><div class="blk"><div class="label"><div class="num">2</div><h2>In code</h2></div><div class="col" style="gap:12px"><pre class="code"><span class="kw">from</span> pydantic_evals <span class="kw">import</span> <span class="ty">Case</span>, <span class="ty">Dataset</span>
 <span class="kw">from</span> pydantic_evals.evaluators <span class="kw">import</span> <span class="ty">EqualsExpected</span>
 
 <span class="kw">async</span> <span class="kw">def</span> classify(text: <span class="ty">str</span>) -&gt; <span class="ty">str</span>:

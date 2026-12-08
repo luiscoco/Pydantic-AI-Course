@@ -16,8 +16,17 @@ addEventListener('load', () => {
   fit.style.width = (W / s) + 'px';
   while (fit.offsetHeight * s > avail && s > 0.55) { s -= 0.01; fit.style.width = (W / s) + 'px'; }
   fit.style.transform = `scale(${s})`;
+  // a code or output block still wider than its box: shrink its font a little (to 78% at most) so no line is cut off
+  for (const pre of document.querySelectorAll('pre')) {
+    const base = parseFloat(getComputedStyle(pre).fontSize);
+    for (let f = base; pre.scrollWidth > pre.clientWidth + 1 && f > base * 0.78; f -= 0.25) pre.style.fontSize = f + 'px';
+  }
   document.body.dataset.s = s.toFixed(3);
   document.body.dataset.over = fit.offsetHeight * s > avail + 2 ? '1' : '0';
+  // content wider than its box (a long code line, a crowded row of cards) is cut off or overlaps
+  const wide = [...document.querySelectorAll('.col, pre, .blk > div')].filter(e => e.scrollWidth > e.clientWidth + 2)
+    .map(e => (e.className || e.tagName).split(' ')[0] + '+' + (e.scrollWidth - e.clientWidth) + 'px');
+  document.body.dataset.wide = wide.length ? wide.join(',') : '0';
 });
 </script>
 </head><body><div class="page">
@@ -32,7 +41,7 @@ addEventListener('load', () => {
   <div class="ask"><div class="k"><span class="who">💬</span>Prompt #197 · send this to Claude</div>
     <p>Show me how to log every run&#x27;s tokens and duration to a CSV file for later review.</p></div></div>
 </header>
-<div class="main"><div class="fit"><div class="cols two"><div class="col"><div class="blk"><div class="label"><div class="num">1</div><h2>One row per run</h2></div><table class="t"><tr><th>when</th><th>prompt</th><th>in</th><th>out</th><th>seconds</th></tr><tr><td>2026-12-03T10:15:02</td><td>Hi there</td><td>21</td><td>12</td><td>0.84</td></tr><tr><td>2026-12-03T10:15:09</td><td>Summarise this…</td><td>412</td><td>88</td><td>1.90</td></tr><tr><td>2026-12-03T10:16:30</td><td>Write a report…</td><td>530</td><td>1204</td><td>9.41</td></tr></table></div><div class="takeaways"><h3>Key takeaways</h3><div class="tk"><code class="i">time.perf_counter()</code> measures duration.</div><div class="tk"><code class="i">result.usage</code> gives the token counts.</div><div class="tk">Append mode keeps every run.</div><div class="tk">For dashboards, try Logfire instead.</div></div></div><div class="col"><div class="blk"><div class="label"><div class="num">2</div><h2>log_runs.py</h2></div><div class="col" style="gap:12px"><pre class="code"><span class="kw">import</span> csv, time
+<div class="main"><div class="fit"><div class="cols two"><div class="col"><div class="blk"><div class="label"><div class="num">1</div><h2>One row per run</h2></div><table class="t"><tr><th>when</th><th>prompt</th><th>in</th><th>out</th><th>seconds</th></tr><tr><td>2026-12-03T10:15:02</td><td>Hi there</td><td>21</td><td>12</td><td>0.84</td></tr><tr><td>2026-12-03T10:15:09</td><td>Summarise this…</td><td>412</td><td>88</td><td>1.90</td></tr><tr><td>2026-12-03T10:16:30</td><td>Write a report…</td><td>530</td><td>1204</td><td>9.41</td></tr></table></div><div class="takeaways"><h3>Key takeaways</h3><div class="tk"><code class="i">time.<wbr>perf_<wbr>counter(<wbr>)</code> measures duration.</div><div class="tk"><code class="i">result.<wbr>usage</code> gives the token counts.</div><div class="tk">Append mode keeps every run.</div><div class="tk">For dashboards, try Logfire instead.</div></div></div><div class="col"><div class="blk"><div class="label"><div class="num">2</div><h2>log_runs.py</h2></div><div class="col" style="gap:12px"><pre class="code"><span class="kw">import</span> csv, time
 <span class="kw">from</span> datetime <span class="kw">import</span> datetime
 <span class="kw">from</span> pydantic_ai <span class="kw">import</span> <span class="ty">Agent</span>
 

@@ -16,8 +16,17 @@ addEventListener('load', () => {
   fit.style.width = (W / s) + 'px';
   while (fit.offsetHeight * s > avail && s > 0.55) { s -= 0.01; fit.style.width = (W / s) + 'px'; }
   fit.style.transform = `scale(${s})`;
+  // a code or output block still wider than its box: shrink its font a little (to 78% at most) so no line is cut off
+  for (const pre of document.querySelectorAll('pre')) {
+    const base = parseFloat(getComputedStyle(pre).fontSize);
+    for (let f = base; pre.scrollWidth > pre.clientWidth + 1 && f > base * 0.78; f -= 0.25) pre.style.fontSize = f + 'px';
+  }
   document.body.dataset.s = s.toFixed(3);
   document.body.dataset.over = fit.offsetHeight * s > avail + 2 ? '1' : '0';
+  // content wider than its box (a long code line, a crowded row of cards) is cut off or overlaps
+  const wide = [...document.querySelectorAll('.col, pre, .blk > div')].filter(e => e.scrollWidth > e.clientWidth + 2)
+    .map(e => (e.className || e.tagName).split(' ')[0] + '+' + (e.scrollWidth - e.clientWidth) + 'px');
+  document.body.dataset.wide = wide.length ? wide.join(',') : '0';
 });
 </script>
 </head><body><div class="page">
@@ -25,20 +34,20 @@ addEventListener('load', () => {
   <div>
     <div class="kicker">Learn Pydantic AI in 250 Prompts · Module 7 · <b>Prompt 171</b></div>
     <h1>A chat web UI in minutes</h1>
-    <div class="hook"><code class="i">agent.to_web()</code> returns a ready-made <b>chat web app</b> (a Starlette app). Run it with uvicorn, or build your own page with FastAPI when you need full control.</div>
+    <div class="hook"><code class="i">agent.<wbr>to_<wbr>web(<wbr>)</code> returns a ready-made <b>chat web app</b> (a Starlette app). Run it with uvicorn, or build your own page with FastAPI when you need full control.</div>
     <div class="badges"><span class="badge kind">Concept</span><span class="badge">Module 7 · Conversations and message history</span></div>
   </div>
   <div class="side"><div class="logos"><img class="pai" src="../logos/pydantic-ai.svg" alt="Pydantic AI"><span class="sep"></span><span class="model"><img src="../logos/claude.svg" alt="">Claude Haiku 5.5</span></div>
   <div class="ask"><div class="k"><span class="who">💬</span>Prompt #171 · send this to Claude</div>
     <p>Show me how to build a chat web UI quickly for my agent (e.g. the built-in web chat or a simple FastAPI page).</p></div></div>
 </header>
-<div class="main"><div class="fit"><div class="cols two"><div class="col"><div class="blk"><div class="label"><div class="num">1</div><h2>Two ways to get a browser chat</h2></div><div class="compare neutral"><div class="col left"><h3>Built-in: <code class="i">agent.to_web()</code></h3><ul><li>one line, full chat UI</li><li>streaming + tool calls shown</li><li><code class="i">models=[…]</code> adds a model picker</li><li>great for demos and testing</li></ul></div><div class="col right"><h3>Your own FastAPI page</h3><ul><li>your HTML, your design</li><li>your login and your database</li><li>stream with SSE (prompt 184)</li><li>more code to write</li></ul></div></div></div><div class="takeaways"><h3>Key takeaways</h3><div class="tk"><code class="i">to_web()</code> = instant chat UI for an agent.</div><div class="tk">Serve it with any ASGI server (uvicorn).</div><div class="tk">Use FastAPI when you need your own UI.</div><div class="tk"><code class="i">to_cli_sync()</code> gives a terminal chat too.</div></div></div><div class="col"><div class="blk"><div class="label"><div class="num">2</div><h2>chat_app.py</h2></div><div class="col" style="gap:12px"><pre class="code"><span class="kw">from</span> pydantic_ai <span class="kw">import</span> <span class="ty">Agent</span>
+<div class="main"><div class="fit"><div class="cols two"><div class="col"><div class="blk"><div class="label"><div class="num">1</div><h2>Two ways to get a browser chat</h2></div><div class="compare neutral"><div class="col left"><h3>Built-in: <code class="i">agent.<wbr>to_<wbr>web(<wbr>)</code></h3><ul><li>one line, full chat UI</li><li>streaming + tool calls shown</li><li><code class="i">models=[…]</code> adds a model picker</li><li>great for demos and testing</li></ul></div><div class="col right"><h3>Your own FastAPI page</h3><ul><li>your HTML, your design</li><li>your login and your database</li><li>stream with SSE (prompt 184)</li><li>more code to write</li></ul></div></div></div><div class="takeaways"><h3>Key takeaways</h3><div class="tk"><code class="i">to_web()</code> = instant chat UI for an agent.</div><div class="tk">Serve it with any ASGI server (uvicorn).</div><div class="tk">Use FastAPI when you need your own UI.</div><div class="tk"><code class="i">to_<wbr>cli_<wbr>sync(<wbr>)</code> gives a terminal chat too.</div></div></div><div class="col"><div class="blk"><div class="label"><div class="num">2</div><h2>chat_app.py</h2></div><div class="col" style="gap:12px"><pre class="code"><span class="kw">from</span> pydantic_ai <span class="kw">import</span> <span class="ty">Agent</span>
 
 agent = <span class="ty">Agent</span>(<span class="st">&quot;anthropic:claude-haiku-5-5&quot;</span>,
               instructions=<span class="st">&quot;You are a helpful assistant.&quot;</span>)
 app = agent.to_web()        <span class="cm"># Starlette app with a chat UI</span>
 
 <span class="cm"># run:   uvicorn chat_app:app --reload</span>
-<span class="cm"># open:  http://127.0.0.1:8000</span></pre></div></div><div class="callout tip"><div class="ct">Mount it in FastAPI</div><code class="i">fastapi_app.mount(&quot;/chat&quot;, agent.to_web())</code> puts the UI inside an existing app. The UI&#x27;s HTML is fetched from a CDN on first use and cached.</div></div></div></div></div>
-<div class="foot"><span class="try"><b>Try it:</b> run <code class="i">to_web()</code> with <code class="i">models=[...]</code> listing two models and compare them in the browser.</span><span class="brand">Pydantic AI · The 250-Prompt Method</span></div>
+<span class="cm"># open:  http://127.0.0.1:8000</span></pre></div></div><div class="callout tip"><div class="ct">Mount it in FastAPI</div><code class="i">fastapi_<wbr>app.<wbr>mount(<wbr>&quot;/<wbr>chat&quot;, agent.<wbr>to_<wbr>web(<wbr>))</code> puts the UI inside an existing app. The UI&#x27;s HTML is fetched from a CDN on first use and cached.</div></div></div></div></div>
+<div class="foot"><span class="try"><b>Try it:</b> run <code class="i">to_web()</code> with <code class="i">models=<wbr>[.<wbr>.<wbr>.<wbr>]</code> listing two models and compare them in the browser.</span><span class="brand">Pydantic AI · The 250-Prompt Method</span></div>
 </div></body></html>

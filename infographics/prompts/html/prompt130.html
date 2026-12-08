@@ -16,8 +16,17 @@ addEventListener('load', () => {
   fit.style.width = (W / s) + 'px';
   while (fit.offsetHeight * s > avail && s > 0.55) { s -= 0.01; fit.style.width = (W / s) + 'px'; }
   fit.style.transform = `scale(${s})`;
+  // a code or output block still wider than its box: shrink its font a little (to 78% at most) so no line is cut off
+  for (const pre of document.querySelectorAll('pre')) {
+    const base = parseFloat(getComputedStyle(pre).fontSize);
+    for (let f = base; pre.scrollWidth > pre.clientWidth + 1 && f > base * 0.78; f -= 0.25) pre.style.fontSize = f + 'px';
+  }
   document.body.dataset.s = s.toFixed(3);
   document.body.dataset.over = fit.offsetHeight * s > avail + 2 ? '1' : '0';
+  // content wider than its box (a long code line, a crowded row of cards) is cut off or overlaps
+  const wide = [...document.querySelectorAll('.col, pre, .blk > div')].filter(e => e.scrollWidth > e.clientWidth + 2)
+    .map(e => (e.className || e.tagName).split(' ')[0] + '+' + (e.scrollWidth - e.clientWidth) + 'px');
+  document.body.dataset.wide = wide.length ? wide.join(',') : '0';
 });
 </script>
 </head><body><div class="page">
@@ -32,7 +41,7 @@ addEventListener('load', () => {
   <div class="ask"><div class="k"><span class="who">💬</span>Prompt #130 · send this to Claude</div>
     <p>Exercise: build a greeting agent that uses the user&#x27;s name and language from deps in a dynamic instruction.</p></div></div>
 </header>
-<div class="main"><div class="fit"><div class="cols two"><div class="col"><div class="blk"><div class="label"><div class="num">1</div><h2>Your plan</h2></div><div class="steps n4"><div class="step"><div class="sn">1</div><h3>Deps class</h3><p><code class="i">@dataclass</code> with <code class="i">name</code> and <code class="i">language</code>.</p></div><div class="step"><div class="sn">2</div><h3>Dynamic instruction</h3><p><code class="i">@agent.instructions</code> returns text built from <code class="i">ctx.deps</code>.</p></div><div class="step"><div class="sn">3</div><h3>Run 3 users</h3><p>Same agent, three different <code class="i">Deps</code>.</p></div><div class="step"><div class="sn">4</div><h3>Inspect</h3><p>Print <code class="i">result.all_messages()[0].instructions</code>.</p></div></div></div><div class="takeaways"><h3>Key takeaways</h3><div class="tk"><code class="i">@agent.instructions</code> can read <code class="i">ctx.deps</code>.</div><div class="tk">Instructions are rebuilt on every run.</div><div class="tk">One agent serves many users.</div><div class="tk">Use <code class="i">&#x27;test&#x27;</code> model to check the instruction text free.</div></div></div><div class="col"><div class="blk"><div class="label"><div class="num">2</div><h2>In code</h2></div><div class="col" style="gap:12px"><pre class="code"><span class="kw">from</span> dataclasses <span class="kw">import</span> dataclass
+<div class="main"><div class="fit"><div class="cols two"><div class="col"><div class="blk"><div class="label"><div class="num">1</div><h2>Your plan</h2></div><div class="steps n4"><div class="step"><div class="sn">1</div><h3>Deps class</h3><p><code class="i">@dataclass</code> with <code class="i">name</code> and <code class="i">language</code>.</p></div><div class="step"><div class="sn">2</div><h3>Dynamic instruction</h3><p><code class="i">@agent.<wbr>instructions</code> returns text built from <code class="i">ctx.deps</code>.</p></div><div class="step"><div class="sn">3</div><h3>Run 3 users</h3><p>Same agent, three different <code class="i">Deps</code>.</p></div><div class="step"><div class="sn">4</div><h3>Inspect</h3><p>Print <code class="i">result.<wbr>all_<wbr>messages(<wbr>)[0].<wbr>instructions</code>.</p></div></div></div><div class="takeaways"><h3>Key takeaways</h3><div class="tk"><code class="i">@agent.<wbr>instructions</code> can read <code class="i">ctx.deps</code>.</div><div class="tk">Instructions are rebuilt on every run.</div><div class="tk">One agent serves many users.</div><div class="tk">Use <code class="i">&#x27;test&#x27;</code> model to check the instruction text free.</div></div></div><div class="col"><div class="blk"><div class="label"><div class="num">2</div><h2>In code</h2></div><div class="col" style="gap:12px"><pre class="code"><span class="kw">from</span> dataclasses <span class="kw">import</span> dataclass
 <span class="kw">from</span> pydantic_ai <span class="kw">import</span> <span class="ty">Agent</span>, <span class="ty">RunContext</span>
 <span class="fn">@dataclass</span>
 <span class="kw">class</span> <span class="ty">User</span>:

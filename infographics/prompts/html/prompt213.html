@@ -16,8 +16,17 @@ addEventListener('load', () => {
   fit.style.width = (W / s) + 'px';
   while (fit.offsetHeight * s > avail && s > 0.55) { s -= 0.01; fit.style.width = (W / s) + 'px'; }
   fit.style.transform = `scale(${s})`;
+  // a code or output block still wider than its box: shrink its font a little (to 78% at most) so no line is cut off
+  for (const pre of document.querySelectorAll('pre')) {
+    const base = parseFloat(getComputedStyle(pre).fontSize);
+    for (let f = base; pre.scrollWidth > pre.clientWidth + 1 && f > base * 0.78; f -= 0.25) pre.style.fontSize = f + 'px';
+  }
   document.body.dataset.s = s.toFixed(3);
   document.body.dataset.over = fit.offsetHeight * s > avail + 2 ? '1' : '0';
+  // content wider than its box (a long code line, a crowded row of cards) is cut off or overlaps
+  const wide = [...document.querySelectorAll('.col, pre, .blk > div')].filter(e => e.scrollWidth > e.clientWidth + 2)
+    .map(e => (e.className || e.tagName).split(' ')[0] + '+' + (e.scrollWidth - e.clientWidth) + 'px');
+  document.body.dataset.wide = wide.length ? wide.join(',') : '0';
 });
 </script>
 </head><body><div class="page">
@@ -25,14 +34,14 @@ addEventListener('load', () => {
   <div>
     <div class="kicker">Learn Pydantic AI in 250 Prompts · Module 9 · <b>Prompt 213</b></div>
     <h1>Built-in evaluators</h1>
-    <div class="hook"><code class="i">pydantic_evals.evaluators</code> ships ready-made checks. Put them on the <b>Dataset</b> (all cases) or on a single <b>Case</b>.</div>
+    <div class="hook"><code class="i">pydantic_<wbr>evals.<wbr>evaluators</code> ships ready-made checks. Put them on the <b>Dataset</b> (all cases) or on a single <b>Case</b>.</div>
     <div class="badges"><span class="badge kind">Concept</span><span class="badge">Module 9 · Testing, evals and observability</span></div>
   </div>
-  <div class="side"><div class="logos"><img class="pai" src="../logos/pydantic-ai.svg" alt="Pydantic AI"></div>
+  <div class="side"><div class="logos"><img class="pai" src="../logos/pydantic-ai.svg" alt="Pydantic AI"><span class="sep"></span><span class="model"><img src="../logos/claude.svg" alt="">Claude Haiku 5.5</span></div>
   <div class="ask"><div class="k"><span class="who">💬</span>Prompt #213 · send this to Claude</div>
     <p>Teach me built-in evaluators like EqualsExpected, IsInstance and MaxDuration.</p></div></div>
 </header>
-<div class="main"><div class="fit"><div class="cols two"><div class="col"><div class="blk"><div class="label"><div class="num">1</div><h2>Common built-in evaluators</h2></div><table class="t"><tr><th>Evaluator</th><th>Passes when…</th></tr><tr><td><code class="i">EqualsExpected()</code></td><td>output == the case&#x27;s <code class="i">expected_output</code></td></tr><tr><td><code class="i">Equals(value=...)</code></td><td>output == a fixed value</td></tr><tr><td><code class="i">Contains(value=&#x27;Paris&#x27;)</code></td><td>output contains the value</td></tr><tr><td><code class="i">IsInstance(type_name=&#x27;str&#x27;)</code></td><td>output has the right type</td></tr><tr><td><code class="i">MaxDuration(seconds=2)</code></td><td>the task ran fast enough</td></tr><tr><td><code class="i">LLMJudge(rubric=...)</code></td><td>a judge model says it meets the rubric</td></tr></table></div><div class="takeaways"><h3>Key takeaways</h3><div class="tk">Each ✔ / ✗ is one evaluator on one case.</div><div class="tk">Dataset evaluators run on every case.</div><div class="tk"><code class="i">MaxDuration</code> turns speed into a test.</div><div class="tk">Mix exact checks with an LLM judge.</div></div></div><div class="col"><div class="blk"><div class="label"><div class="num">2</div><h2>In code</h2></div><div class="col" style="gap:12px"><pre class="code"><span class="kw">from</span> pydantic_evals.evaluators <span class="kw">import</span> (
+<div class="main"><div class="fit"><div class="cols two"><div class="col"><div class="blk"><div class="label"><div class="num">1</div><h2>Common built-in evaluators</h2></div><table class="t"><tr><th>Evaluator</th><th>Passes when…</th></tr><tr><td><code class="i">Equals<wbr>Expected(<wbr>)</code></td><td>output == the case&#x27;s <code class="i">expected_<wbr>output</code></td></tr><tr><td><code class="i">Equals(<wbr>value=<wbr>.<wbr>.<wbr>.<wbr>)</code></td><td>output == a fixed value</td></tr><tr><td><code class="i">Contains(<wbr>value=<wbr>&#x27;Paris&#x27;)</code></td><td>output contains the value</td></tr><tr><td><code class="i">Is<wbr>Instance(<wbr>type_<wbr>name=<wbr>&#x27;str&#x27;)</code></td><td>output has the right type</td></tr><tr><td><code class="i">Max<wbr>Duration(<wbr>seconds=<wbr>2)</code></td><td>the task ran fast enough</td></tr><tr><td><code class="i">LLMJudge(<wbr>rubric=<wbr>.<wbr>.<wbr>.<wbr>)</code></td><td>a judge model says it meets the rubric</td></tr></table></div><div class="takeaways"><h3>Key takeaways</h3><div class="tk">Each ✔ / ✗ is one evaluator on one case.</div><div class="tk">Dataset evaluators run on every case.</div><div class="tk"><code class="i">MaxDuration</code> turns speed into a test.</div><div class="tk">Mix exact checks with an LLM judge.</div></div></div><div class="col"><div class="blk"><div class="label"><div class="num">2</div><h2>In code</h2></div><div class="col" style="gap:12px"><pre class="code"><span class="kw">from</span> pydantic_evals.evaluators <span class="kw">import</span> (
     <span class="ty">EqualsExpected</span>, <span class="ty">IsInstance</span>, <span class="ty">MaxDuration</span>)
 
 dataset = <span class="ty">Dataset</span>(
@@ -43,8 +52,8 @@ dataset = <span class="ty">Dataset</span>(
                 <span class="ty">MaxDuration</span>(seconds=2)],
 )</pre><pre class="out"><span class="p">&gt;</span> python run_eval.py
 Case ID  │ Assertions │ Duration
-happy    │ ✔✔✔        │    0.8s
-<span class="err">sarcasm  │ ✗✔✔        │    1.1s</span>
-Averages │ 83.3% ✔    │    0.9s</pre></div></div></div></div></div></div>
-<div class="foot"><span class="try"><b>Try it:</b> add <code class="i">MaxDuration(seconds=1)</code> and see which cases are too slow.</span><span class="brand">Pydantic AI · The 250-Prompt Method</span></div>
+happy    │ ✔✔✔        │    1.3s
+sarcasm  │ ✔✔✔        │    1.2s
+Averages │ 100.0% ✔   │    1.2s</pre></div></div></div></div></div></div>
+<div class="foot"><span class="try"><b>Try it:</b> add <code class="i">Max<wbr>Duration(<wbr>seconds=<wbr>1)</code> and see which cases are too slow.</span><span class="brand">Pydantic AI · The 250-Prompt Method</span></div>
 </div></body></html>

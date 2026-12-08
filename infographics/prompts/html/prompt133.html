@@ -16,8 +16,17 @@ addEventListener('load', () => {
   fit.style.width = (W / s) + 'px';
   while (fit.offsetHeight * s > avail && s > 0.55) { s -= 0.01; fit.style.width = (W / s) + 'px'; }
   fit.style.transform = `scale(${s})`;
+  // a code or output block still wider than its box: shrink its font a little (to 78% at most) so no line is cut off
+  for (const pre of document.querySelectorAll('pre')) {
+    const base = parseFloat(getComputedStyle(pre).fontSize);
+    for (let f = base; pre.scrollWidth > pre.clientWidth + 1 && f > base * 0.78; f -= 0.25) pre.style.fontSize = f + 'px';
+  }
   document.body.dataset.s = s.toFixed(3);
   document.body.dataset.over = fit.offsetHeight * s > avail + 2 ? '1' : '0';
+  // content wider than its box (a long code line, a crowded row of cards) is cut off or overlaps
+  const wide = [...document.querySelectorAll('.col, pre, .blk > div')].filter(e => e.scrollWidth > e.clientWidth + 2)
+    .map(e => (e.className || e.tagName).split(' ')[0] + '+' + (e.scrollWidth - e.clientWidth) + 'px');
+  document.body.dataset.wide = wide.length ? wide.join(',') : '0';
 });
 </script>
 </head><body><div class="page">
@@ -32,7 +41,7 @@ addEventListener('load', () => {
   <div class="ask"><div class="k"><span class="who">💬</span>Prompt #133 · send this to Claude</div>
     <p>Teach me how to pass a database connection (SQLite) as a dependency and query it from a tool.</p></div></div>
 </header>
-<div class="main"><div class="fit"><div class="cols two"><div class="col"><div class="blk"><div class="label"><div class="num">1</div><h2>Who controls what</h2></div><div class="compare neutral"><div class="col left"><h3>Model controls</h3><ul><li>Which tool to call</li><li>The argument: <code class="i">author=&quot;Orwell&quot;</code></li></ul></div><div class="col right"><h3>Your code controls</h3><ul><li>The connection (from deps)</li><li>The SQL text, with <code class="i">?</code> placeholders</li></ul></div></div></div><div class="takeaways"><h3>Key takeaways</h3><div class="tk">Connection in deps, queries in tools.</div><div class="tk">Always use <code class="i">?</code> placeholders, never f-string SQL.</div><div class="tk">Give tools narrow queries, not &quot;run any SQL&quot;.</div><div class="tk">Close the connection when the app stops.</div></div></div><div class="col"><div class="blk"><div class="label"><div class="num">2</div><h2>library_tool.py</h2></div><div class="col" style="gap:12px"><pre class="code"><span class="kw">import</span> sqlite3
+<div class="main"><div class="fit"><div class="cols two"><div class="col"><div class="blk"><div class="label"><div class="num">1</div><h2>Who controls what</h2></div><div class="compare neutral"><div class="col left"><h3>Model controls</h3><ul><li>Which tool to call</li><li>The argument: <code class="i">author=<wbr>&quot;Orwell&quot;</code></li></ul></div><div class="col right"><h3>Your code controls</h3><ul><li>The connection (from deps)</li><li>The SQL text, with <code class="i">?</code> placeholders</li></ul></div></div></div><div class="takeaways"><h3>Key takeaways</h3><div class="tk">Connection in deps, queries in tools.</div><div class="tk">Always use <code class="i">?</code> placeholders, never f-string SQL.</div><div class="tk">Give tools narrow queries, not &quot;run any SQL&quot;.</div><div class="tk">Close the connection when the app stops.</div></div></div><div class="col"><div class="blk"><div class="label"><div class="num">2</div><h2>library_<wbr>tool.<wbr>py</h2></div><div class="col" style="gap:12px"><pre class="code"><span class="kw">import</span> sqlite3
 <span class="kw">from</span> dataclasses <span class="kw">import</span> dataclass
 <span class="kw">from</span> pydantic_ai <span class="kw">import</span> <span class="ty">Agent</span>, <span class="ty">RunContext</span>
 <span class="fn">@dataclass</span>
@@ -47,6 +56,6 @@ agent = <span class="ty">Agent</span>(<span class="st">&quot;anthropic:claude-ha
     sql = <span class="st">&quot;SELECT title FROM books WHERE author LIKE ?&quot;</span>
     <span class="kw">return</span> [r[0] <span class="kw">for</span> r <span class="kw">in</span> ctx.deps.db.execute(sql, (<span class="st">f&quot;%{author}%&quot;</span>,))]
 
-db = sqlite3.connect(<span class="st">&quot;library.db&quot;</span>, check_same_thread=<span class="kw">False</span>)</pre></div></div><div class="callout warn"><div class="ct">Why check_same_thread=False?</div>Sync tools run in a worker thread. Without it you get <code class="i">ProgrammingError: SQLite objects created in a thread can only be used in that same thread.</code></div></div></div></div></div>
-<div class="foot"><span class="try"><b>Try it:</b> add a read-only <code class="i">count_books()</code> tool and ask &quot;How many books do we have?&quot;</span><span class="brand">Pydantic AI · The 250-Prompt Method</span></div>
+db = sqlite3.connect(<span class="st">&quot;library.db&quot;</span>, check_same_thread=<span class="kw">False</span>)</pre></div></div><div class="callout warn"><div class="ct">Why check_<wbr>same_<wbr>thread=<wbr>False?</div>Sync tools run in a worker thread. Without it you get <code class="i">Programming<wbr>Error: SQLite objects created in a thread can only be used in that same thread.</code></div></div></div></div></div>
+<div class="foot"><span class="try"><b>Try it:</b> add a read-only <code class="i">count_<wbr>books(<wbr>)</code> tool and ask &quot;How many books do we have?&quot;</span><span class="brand">Pydantic AI · The 250-Prompt Method</span></div>
 </div></body></html>

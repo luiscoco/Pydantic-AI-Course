@@ -16,8 +16,17 @@ addEventListener('load', () => {
   fit.style.width = (W / s) + 'px';
   while (fit.offsetHeight * s > avail && s > 0.55) { s -= 0.01; fit.style.width = (W / s) + 'px'; }
   fit.style.transform = `scale(${s})`;
+  // a code or output block still wider than its box: shrink its font a little (to 78% at most) so no line is cut off
+  for (const pre of document.querySelectorAll('pre')) {
+    const base = parseFloat(getComputedStyle(pre).fontSize);
+    for (let f = base; pre.scrollWidth > pre.clientWidth + 1 && f > base * 0.78; f -= 0.25) pre.style.fontSize = f + 'px';
+  }
   document.body.dataset.s = s.toFixed(3);
   document.body.dataset.over = fit.offsetHeight * s > avail + 2 ? '1' : '0';
+  // content wider than its box (a long code line, a crowded row of cards) is cut off or overlaps
+  const wide = [...document.querySelectorAll('.col, pre, .blk > div')].filter(e => e.scrollWidth > e.clientWidth + 2)
+    .map(e => (e.className || e.tagName).split(' ')[0] + '+' + (e.scrollWidth - e.clientWidth) + 'px');
+  document.body.dataset.wide = wide.length ? wide.join(',') : '0';
 });
 </script>
 </head><body><div class="page">
@@ -32,7 +41,7 @@ addEventListener('load', () => {
   <div class="ask"><div class="k"><span class="who">💬</span>Prompt #54 · send this to Claude</div>
     <p>Show me how to make an agent always answer in a fixed format, such as three bullet points.</p></div></div>
 </header>
-<div class="main"><div class="fit"><div class="cols two"><div class="col"><div class="blk"><div class="label"><div class="num">1</div><h2>Two ways to fix the format</h2></div><div class="compare neutral"><div class="col left"><h3>Ask in the instructions</h3><ul><li>Say the exact count: &quot;exactly 3 bullets&quot;</li><li>Show the marker: &quot;start with &#x27;- &#x27;&quot;</li><li>Ban extras: &quot;no intro, no outro&quot;</li><li>Works almost always</li></ul></div><div class="col right"><h3>Enforce with <code class="i">output_type</code></h3><ul><li><code class="i">output_type=list[str]</code> returns a real list</li><li>Pydantic checks the shape</li><li>You format the bullets in Python</li><li>Guaranteed (Module 4)</li></ul></div></div></div><div class="takeaways"><h3>Key takeaways</h3><div class="tk">Name the exact count and the exact marker.</div><div class="tk">Say what to leave out: intros, conclusions.</div><div class="tk">Instructions guide; <code class="i">output_type</code> guarantees.</div><div class="tk">Test with several questions, not just one.</div></div></div><div class="col"><div class="blk"><div class="label"><div class="num">2</div><h2>bullets.py</h2></div><div class="col" style="gap:12px"><pre class="code"><span class="kw">from</span> pydantic_ai <span class="kw">import</span> <span class="ty">Agent</span>
+<div class="main"><div class="fit"><div class="cols two"><div class="col"><div class="blk"><div class="label"><div class="num">1</div><h2>Two ways to fix the format</h2></div><div class="compare neutral"><div class="col left"><h3>Ask in the instructions</h3><ul><li>Say the exact count: &quot;exactly 3 bullets&quot;</li><li>Show the marker: &quot;start with &#x27;- &#x27;&quot;</li><li>Ban extras: &quot;no intro, no outro&quot;</li><li>Works almost always</li></ul></div><div class="col right"><h3>Enforce with <code class="i">output_type</code></h3><ul><li><code class="i">output_<wbr>type=<wbr>list[str]</code> returns a real list</li><li>Pydantic checks the shape</li><li>You format the bullets in Python</li><li>Guaranteed (Module 4)</li></ul></div></div></div><div class="takeaways"><h3>Key takeaways</h3><div class="tk">Name the exact count and the exact marker.</div><div class="tk">Say what to leave out: intros, conclusions.</div><div class="tk">Instructions guide; <code class="i">output_type</code> guarantees.</div><div class="tk">Test with several questions, not just one.</div></div></div><div class="col"><div class="blk"><div class="label"><div class="num">2</div><h2>bullets.py</h2></div><div class="col" style="gap:12px"><pre class="code"><span class="kw">from</span> pydantic_ai <span class="kw">import</span> <span class="ty">Agent</span>
 
 agent = <span class="ty">Agent</span>(
     <span class="st">&quot;anthropic:claude-haiku-5-5&quot;</span>,

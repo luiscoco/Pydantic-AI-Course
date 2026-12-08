@@ -16,8 +16,17 @@ addEventListener('load', () => {
   fit.style.width = (W / s) + 'px';
   while (fit.offsetHeight * s > avail && s > 0.55) { s -= 0.01; fit.style.width = (W / s) + 'px'; }
   fit.style.transform = `scale(${s})`;
+  // a code or output block still wider than its box: shrink its font a little (to 78% at most) so no line is cut off
+  for (const pre of document.querySelectorAll('pre')) {
+    const base = parseFloat(getComputedStyle(pre).fontSize);
+    for (let f = base; pre.scrollWidth > pre.clientWidth + 1 && f > base * 0.78; f -= 0.25) pre.style.fontSize = f + 'px';
+  }
   document.body.dataset.s = s.toFixed(3);
   document.body.dataset.over = fit.offsetHeight * s > avail + 2 ? '1' : '0';
+  // content wider than its box (a long code line, a crowded row of cards) is cut off or overlaps
+  const wide = [...document.querySelectorAll('.col, pre, .blk > div')].filter(e => e.scrollWidth > e.clientWidth + 2)
+    .map(e => (e.className || e.tagName).split(' ')[0] + '+' + (e.scrollWidth - e.clientWidth) + 'px');
+  document.body.dataset.wide = wide.length ? wide.join(',') : '0';
 });
 </script>
 </head><body><div class="page">
@@ -32,7 +41,7 @@ addEventListener('load', () => {
   <div class="ask"><div class="k"><span class="who">💬</span>Prompt #200 · send this to Claude</div>
     <p>Module 8 review: quiz me with 10 questions on async, streaming and retries.</p></div></div>
 </header>
-<div class="main"><div class="fit"><div class="cols two"><div class="col"><div class="blk"><div class="label"><div class="num">1</div><h2>What the quiz covers</h2></div><table class="t"><tr><th>Topic</th><th>Sample question</th></tr><tr><td>Async</td><td>Why does FastAPI need <code class="i">await agent.run()</code>?</td></tr><tr><td>Concurrency</td><td>What does <code class="i">asyncio.gather()</code> save?</td></tr><tr><td>Streaming</td><td>Full text vs <code class="i">delta=True</code>: when to use each?</td></tr><tr><td>Events</td><td>Which event shows a tool being called?</td></tr><tr><td>Retries</td><td>What raises <code class="i">UnexpectedModelBehavior</code>?</td></tr><tr><td>Limits</td><td>429 retry vs <code class="i">ModelRetry</code>: what differs?</td></tr></table></div><div class="takeaways"><h3>Key takeaways</h3><div class="tk">Async for servers, sync for scripts.</div><div class="tk">Stream text, outputs or events.</div><div class="tk"><code class="i">ModelRetry</code> for mistakes, backoff for outages.</div><div class="tk">Timeouts, cancels and limits keep costs bounded.</div></div></div><div class="col"><div class="blk"><div class="label"><div class="num">2</div><h2>Sample question</h2></div><div class="col" style="gap:12px"><pre class="out">Q4. A tool raises ModelRetry every time
+<div class="main"><div class="fit"><div class="cols two"><div class="col"><div class="blk"><div class="label"><div class="num">1</div><h2>What the quiz covers</h2></div><table class="t"><tr><th>Topic</th><th>Sample question</th></tr><tr><td>Async</td><td>Why does FastAPI need <code class="i">await agent.run()</code>?</td></tr><tr><td>Concurrency</td><td>What does <code class="i">asyncio.<wbr>gather(<wbr>)</code> save?</td></tr><tr><td>Streaming</td><td>Full text vs <code class="i">delta=True</code>: when to use each?</td></tr><tr><td>Events</td><td>Which event shows a tool being called?</td></tr><tr><td>Retries</td><td>What raises <code class="i">Unexpected<wbr>Model<wbr>Behavior</code>?</td></tr><tr><td>Limits</td><td>429 retry vs <code class="i">ModelRetry</code>: what differs?</td></tr></table></div><div class="takeaways"><h3>Key takeaways</h3><div class="tk">Async for servers, sync for scripts.</div><div class="tk">Stream text, outputs or events.</div><div class="tk"><code class="i">ModelRetry</code> for mistakes, backoff for outages.</div><div class="tk">Timeouts, cancels and limits keep costs bounded.</div></div></div><div class="col"><div class="blk"><div class="label"><div class="num">2</div><h2>Sample question</h2></div><div class="col" style="gap:12px"><pre class="out">Q4. A tool raises ModelRetry every time
     and the agent has retries=2. What
     happens after the 3rd tool call?
   A) it loops forever

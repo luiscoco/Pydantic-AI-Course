@@ -13,3 +13,8 @@ Learn Pydantic AI in 250 Prompts - Infographics.pptx
 
 # Downloaded by infographics/prompts/live/run_pages.py
 infographics/prompts/live/fixtures/dog.jpg
+# run_pages.py copies its fixtures next to the page scripts while they run
+infographics/prompts/live/auto/article.txt
+infographics/prompts/live/auto/invoice.pdf
+infographics/prompts/live/auto/dog.jpg
+infographics/prompts/live/auto/todo_app.py

@@ -16,8 +16,17 @@ addEventListener('load', () => {
   fit.style.width = (W / s) + 'px';
   while (fit.offsetHeight * s > avail && s > 0.55) { s -= 0.01; fit.style.width = (W / s) + 'px'; }
   fit.style.transform = `scale(${s})`;
+  // a code or output block still wider than its box: shrink its font a little (to 78% at most) so no line is cut off
+  for (const pre of document.querySelectorAll('pre')) {
+    const base = parseFloat(getComputedStyle(pre).fontSize);
+    for (let f = base; pre.scrollWidth > pre.clientWidth + 1 && f > base * 0.78; f -= 0.25) pre.style.fontSize = f + 'px';
+  }
   document.body.dataset.s = s.toFixed(3);
   document.body.dataset.over = fit.offsetHeight * s > avail + 2 ? '1' : '0';
+  // content wider than its box (a long code line, a crowded row of cards) is cut off or overlaps
+  const wide = [...document.querySelectorAll('.col, pre, .blk > div')].filter(e => e.scrollWidth > e.clientWidth + 2)
+    .map(e => (e.className || e.tagName).split(' ')[0] + '+' + (e.scrollWidth - e.clientWidth) + 'px');
+  document.body.dataset.wide = wide.length ? wide.join(',') : '0';
 });
 </script>
 </head><body><div class="page">
@@ -28,11 +37,11 @@ addEventListener('load', () => {
     <div class="hook">A normal exception inside a tool <b>stops the whole run</b>. Decide on purpose: retry, return a friendly error, or let it crash.</div>
     <div class="badges"><span class="badge kind">Concept</span><span class="badge">Module 5 · Tools</span></div>
   </div>
-  <div class="side"><div class="logos"><img class="pai" src="../logos/pydantic-ai.svg" alt="Pydantic AI"></div>
+  <div class="side"><div class="logos"><img class="pai" src="../logos/pydantic-ai.svg" alt="Pydantic AI"><span class="sep"></span><span class="model"><img src="../logos/claude.svg" alt="">Claude Haiku 5.5</span></div>
   <div class="ask"><div class="k"><span class="who">💬</span>Prompt #112 · send this to Claude</div>
     <p>Show me how a tool should handle and report errors, e.g. &quot;city not found&quot;, without crashing the run.</p></div></div>
 </header>
-<div class="main"><div class="fit"><div class="cols two"><div class="col"><div class="blk"><div class="label"><div class="num">1</div><h2>What to do with each kind of problem</h2></div><table class="t"><tr><th>Situation</th><th>Do this</th><th>Result</th></tr><tr><td>Model sent bad arguments</td><td><code class="i">raise ModelRetry(&quot;…&quot;)</code></td><td>Model tries again</td></tr><tr><td>Expected &quot;not found&quot;</td><td><code class="i">return {&quot;error&quot;: &quot;…&quot;}</code></td><td>Model explains it to the user</td></tr><tr><td>API slow or down</td><td>catch it, return an error</td><td>Run keeps going</td></tr><tr><td>Bug in your code</td><td>let it raise</td><td>Run stops: you fix the bug</td></tr></table></div><div class="takeaways"><h3>Key takeaways</h3><div class="tk">Uncaught exceptions end the run with that error.</div><div class="tk">Expected failures: return a clear error message.</div><div class="tk">Fixable by the model: use <code class="i">ModelRetry</code>.</div><div class="tk">Never hide real bugs; let them raise.</div></div></div><div class="col"><div class="blk"><div class="label"><div class="num">2</div><h2>Expected failures become data</h2></div><div class="col" style="gap:12px"><pre class="code"><span class="fn">@agent.tool_plain</span>
+<div class="main"><div class="fit"><div class="cols two"><div class="col"><div class="blk"><div class="label"><div class="num">1</div><h2>What to do with each kind of problem</h2></div><table class="t"><tr><th>Situation</th><th>Do this</th><th>Result</th></tr><tr><td>Model sent bad arguments</td><td><code class="i">raise Model<wbr>Retry(<wbr>&quot;…&quot;)</code></td><td>Model tries again</td></tr><tr><td>Expected &quot;not found&quot;</td><td><code class="i">return {&quot;error&quot;: &quot;…&quot;}</code></td><td>Model explains it to the user</td></tr><tr><td>API slow or down</td><td>catch it, return an error</td><td>Run keeps going</td></tr><tr><td>Bug in your code</td><td>let it raise</td><td>Run stops: you fix the bug</td></tr></table></div><div class="takeaways"><h3>Key takeaways</h3><div class="tk">Uncaught exceptions end the run with that error.</div><div class="tk">Expected failures: return a clear error message.</div><div class="tk">Fixable by the model: use <code class="i">ModelRetry</code>.</div><div class="tk">Never hide real bugs; let them raise.</div></div></div><div class="col"><div class="blk"><div class="label"><div class="num">2</div><h2>Expected failures become data</h2></div><div class="col" style="gap:12px"><pre class="code"><span class="fn">@agent.tool_plain</span>
 <span class="kw">async</span> <span class="kw">def</span> weather(city: <span class="ty">str</span>) -&gt; <span class="ty">dict</span>:
     <span class="st">&quot;&quot;&quot;Current weather for a city.&quot;&quot;&quot;</span>
     <span class="kw">try</span>:
@@ -41,7 +50,9 @@ addEventListener('load', () => {
         <span class="kw">return</span> {<span class="st">&quot;error&quot;</span>: <span class="st">f&quot;City {city!r} not found.&quot;</span>}
     <span class="kw">except</span> httpx.<span class="ty">TimeoutException</span>:
         <span class="kw">return</span> {<span class="st">&quot;error&quot;</span>: <span class="st">&quot;Service is slow. Try later.&quot;</span>}</pre><pre class="out"><span class="p">&gt;</span> python weather.py
-I couldn&#x27;t find &quot;Atlantis&quot;. Did you mean
-Athens? I can check that for you.</pre></div></div></div></div></div></div>
-<div class="foot"><span class="try"><b>Try it:</b> make <code class="i">fetch_weather</code> raise <code class="i">ValueError</code> and watch the run crash, then handle it.</span><span class="brand">Pydantic AI · The 250-Prompt Method</span></div>
+The weather tool couldn&#x27;t find Hogsmeade.
+It&#x27;s the village from the Harry Potter
+books, so it probably isn&#x27;t in the tool&#x27;s
+database. …</pre></div></div></div></div></div></div>
+<div class="foot"><span class="try"><b>Try it:</b> make <code class="i">fetch_<wbr>weather</code> raise <code class="i">ValueError</code> and watch the run crash, then handle it.</span><span class="brand">Pydantic AI · The 250-Prompt Method</span></div>
 </div></body></html>

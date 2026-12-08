@@ -16,8 +16,17 @@ addEventListener('load', () => {
   fit.style.width = (W / s) + 'px';
   while (fit.offsetHeight * s > avail && s > 0.55) { s -= 0.01; fit.style.width = (W / s) + 'px'; }
   fit.style.transform = `scale(${s})`;
+  // a code or output block still wider than its box: shrink its font a little (to 78% at most) so no line is cut off
+  for (const pre of document.querySelectorAll('pre')) {
+    const base = parseFloat(getComputedStyle(pre).fontSize);
+    for (let f = base; pre.scrollWidth > pre.clientWidth + 1 && f > base * 0.78; f -= 0.25) pre.style.fontSize = f + 'px';
+  }
   document.body.dataset.s = s.toFixed(3);
   document.body.dataset.over = fit.offsetHeight * s > avail + 2 ? '1' : '0';
+  // content wider than its box (a long code line, a crowded row of cards) is cut off or overlaps
+  const wide = [...document.querySelectorAll('.col, pre, .blk > div')].filter(e => e.scrollWidth > e.clientWidth + 2)
+    .map(e => (e.className || e.tagName).split(' ')[0] + '+' + (e.scrollWidth - e.clientWidth) + 'px');
+  document.body.dataset.wide = wide.length ? wide.join(',') : '0';
 });
 </script>
 </head><body><div class="page">
@@ -32,7 +41,7 @@ addEventListener('load', () => {
   <div class="ask"><div class="k"><span class="who">💬</span>Prompt #186 · send this to Claude</div>
     <p>Explain the full retry story: output validation retries, ModelRetry from tools, and retries= on the agent.</p></div></div>
 </header>
-<div class="main"><div class="fit"><div class="cols two"><div class="col"><div class="blk"><div class="label"><div class="num">1</div><h2>Three things trigger a retry</h2></div><div class="grid3"><div class="card"><div class="icon">🧾</div><h3>Bad tool args</h3><p>Args fail Pydantic validation → errors go back to the model.</p></div><div class="card"><div class="icon">🔧</div><h3><code class="i">ModelRetry</code> in a tool</h3><p>Your tool raises it with a hint: &quot;unknown city, try again&quot;.</p></div><div class="card"><div class="icon">✅</div><h3>Bad output</h3><p>Output fails its type or an <code class="i">@agent.output_validator</code> raises <code class="i">ModelRetry</code>.</p></div></div></div><div class="takeaways"><h3>Key takeaways</h3><div class="tk">Retries fix the model&#x27;s mistakes, not outages.</div><div class="tk">Each retry is one more model request (tokens!).</div><div class="tk"><code class="i">retries=N</code> sets tool <b>and</b> output budgets.</div><div class="tk">Good error text = fewer retries.</div></div></div><div class="col"><div class="blk"><div class="label"><div class="num">2</div><h2>retries.py</h2></div><div class="col" style="gap:12px"><pre class="code"><span class="kw">from</span> pydantic_ai <span class="kw">import</span> <span class="ty">Agent</span>, <span class="ty">ModelRetry</span>
+<div class="main"><div class="fit"><div class="cols two"><div class="col"><div class="blk"><div class="label"><div class="num">1</div><h2>Three things trigger a retry</h2></div><div class="grid3"><div class="card"><div class="icon">🧾</div><h3>Bad tool args</h3><p>Args fail Pydantic validation → errors go back to the model.</p></div><div class="card"><div class="icon">🔧</div><h3><code class="i">ModelRetry</code> in a tool</h3><p>Your tool raises it with a hint: &quot;unknown city, try again&quot;.</p></div><div class="card"><div class="icon">✅</div><h3>Bad output</h3><p>Output fails its type or an <code class="i">@agent.<wbr>output_<wbr>validator</code> raises <code class="i">ModelRetry</code>.</p></div></div></div><div class="takeaways"><h3>Key takeaways</h3><div class="tk">Retries fix the model&#x27;s mistakes, not outages.</div><div class="tk">Each retry is one more model request (tokens!).</div><div class="tk"><code class="i">retries=N</code> sets tool <b>and</b> output budgets.</div><div class="tk">Good error text = fewer retries.</div></div></div><div class="col"><div class="blk"><div class="label"><div class="num">2</div><h2>retries.py</h2></div><div class="col" style="gap:12px"><pre class="code"><span class="kw">from</span> pydantic_ai <span class="kw">import</span> <span class="ty">Agent</span>, <span class="ty">ModelRetry</span>
 
 agent = <span class="ty">Agent</span>(<span class="st">&quot;anthropic:claude-haiku-5-5&quot;</span>, retries=2)   <span class="cm"># default is 1</span>
 
@@ -46,6 +55,6 @@ agent = <span class="ty">Agent</span>(<span class="st">&quot;anthropic:claude-ha
 <span class="kw">def</span> check(answer: <span class="ty">str</span>) -&gt; <span class="ty">str</span>:
     <span class="kw">if</span> <span class="st">&quot;€&quot;</span> <span class="kw">not</span> <span class="kw">in</span> answer:
         <span class="kw">raise</span> <span class="ty">ModelRetry</span>(<span class="st">&quot;Give the price in euros (€).&quot;</span>)
-    <span class="kw">return</span> answer</pre></div></div><div class="callout warn"><div class="ct">When the budget is used up</div>The run raises <code class="i">UnexpectedModelBehavior</code> (prompt 188). Network errors like HTTP 429 are a <b>different</b> mechanism (prompt 189).</div></div></div></div></div>
+    <span class="kw">return</span> answer</pre></div></div><div class="callout warn"><div class="ct">When the budget is used up</div>The run raises <code class="i">Unexpected<wbr>Model<wbr>Behavior</code> (prompt 188). Network errors like HTTP 429 are a <b>different</b> mechanism (prompt 189).</div></div></div></div></div>
 <div class="foot"><span class="try"><b>Try it:</b> make <code class="i">check()</code> always fail and watch how many requests the run makes.</span><span class="brand">Pydantic AI · The 250-Prompt Method</span></div>
 </div></body></html>

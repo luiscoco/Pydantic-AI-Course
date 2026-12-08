@@ -16,8 +16,17 @@ addEventListener('load', () => {
   fit.style.width = (W / s) + 'px';
   while (fit.offsetHeight * s > avail && s > 0.55) { s -= 0.01; fit.style.width = (W / s) + 'px'; }
   fit.style.transform = `scale(${s})`;
+  // a code or output block still wider than its box: shrink its font a little (to 78% at most) so no line is cut off
+  for (const pre of document.querySelectorAll('pre')) {
+    const base = parseFloat(getComputedStyle(pre).fontSize);
+    for (let f = base; pre.scrollWidth > pre.clientWidth + 1 && f > base * 0.78; f -= 0.25) pre.style.fontSize = f + 'px';
+  }
   document.body.dataset.s = s.toFixed(3);
   document.body.dataset.over = fit.offsetHeight * s > avail + 2 ? '1' : '0';
+  // content wider than its box (a long code line, a crowded row of cards) is cut off or overlaps
+  const wide = [...document.querySelectorAll('.col, pre, .blk > div')].filter(e => e.scrollWidth > e.clientWidth + 2)
+    .map(e => (e.className || e.tagName).split(' ')[0] + '+' + (e.scrollWidth - e.clientWidth) + 'px');
+  document.body.dataset.wide = wide.length ? wide.join(',') : '0';
 });
 </script>
 </head><body><div class="page">
@@ -28,11 +37,11 @@ addEventListener('load', () => {
     <div class="hook">A run can fail for different reasons. Catch <b>specific</b> exceptions so you can react sensibly: retry, apologise, or fix your code.</div>
     <div class="badges"><span class="badge kind">Concept</span><span class="badge">Module 2 · Setup and your first agent</span></div>
   </div>
-  <div class="side"><div class="logos"><img class="pai" src="../logos/pydantic-ai.svg" alt="Pydantic AI"></div>
+  <div class="side"><div class="logos"><img class="pai" src="../logos/pydantic-ai.svg" alt="Pydantic AI"><span class="sep"></span><span class="model"><img src="../logos/claude.svg" alt="">Claude Haiku 5.5</span></div>
   <div class="ask"><div class="k"><span class="who">💬</span>Prompt #44 · send this to Claude</div>
     <p>Show me how to catch errors from a run: UnexpectedModelBehavior, UsageLimitExceeded, and provider errors.</p></div></div>
 </header>
-<div class="main"><div class="fit"><div class="cols two"><div class="col"><div class="blk"><div class="label"><div class="num">1</div><h2>Common exceptions (pydantic_ai.exceptions)</h2></div><table class="t"><tr><th>Exception</th><th>Means</th><th>Typical reaction</th></tr><tr><td><code class="i">UsageLimitExceeded</code></td><td>a <code class="i">UsageLimits</code> cap was hit</td><td>tell the user, raise the limit</td></tr><tr><td><code class="i">ModelHTTPError</code></td><td>provider replied 4xx/5xx (<code class="i">.status_code</code>)</td><td>retry later, use a fallback</td></tr><tr><td><code class="i">ModelAPIError</code></td><td>parent of provider/connection errors</td><td>catch-all for provider trouble</td></tr><tr><td><code class="i">UnexpectedModelBehavior</code></td><td>model kept giving invalid output</td><td>simplify output, raise retries</td></tr><tr><td><code class="i">UserError</code></td><td>your setup is wrong (e.g. missing key)</td><td>fix the code; don&#x27;t catch it</td></tr></table></div><div class="takeaways"><h3>Key takeaways</h3><div class="tk">Catch the narrowest exception first.</div><div class="tk"><code class="i">ModelHTTPError</code> has <code class="i">.status_code</code> and <code class="i">.body</code>.</div><div class="tk">A 429 means rate-limited: wait and retry.</div><div class="tk">Let <code class="i">UserError</code> crash: it&#x27;s a bug to fix.</div></div></div><div class="col"><div class="blk"><div class="label"><div class="num">2</div><h2>safe_run.py</h2></div><div class="col" style="gap:12px"><pre class="code"><span class="kw">from</span> pydantic_ai.exceptions <span class="kw">import</span> (
+<div class="main"><div class="fit"><div class="cols two"><div class="col"><div class="blk"><div class="label"><div class="num">1</div><h2>Common exceptions (<wbr>pydantic_<wbr>ai.<wbr>exceptions)</h2></div><table class="t"><tr><th>Exception</th><th>Means</th><th>Typical reaction</th></tr><tr><td><code class="i">Usage<wbr>Limit<wbr>Exceeded</code></td><td>a <code class="i">UsageLimits</code> cap was hit</td><td>tell the user, raise the limit</td></tr><tr><td><code class="i">Model<wbr>HTTPError</code></td><td>provider replied 4xx/5xx (<code class="i">.<wbr>status_<wbr>code</code>)</td><td>retry later, use a fallback</td></tr><tr><td><code class="i">Model<wbr>APIError</code></td><td>parent of provider/<wbr>connection errors</td><td>catch-all for provider trouble</td></tr><tr><td><code class="i">Unexpected<wbr>Model<wbr>Behavior</code></td><td>model kept giving invalid output</td><td>simplify output, raise retries</td></tr><tr><td><code class="i">UserError</code></td><td>your setup is wrong (e.g. missing key)</td><td>fix the code; don&#x27;t catch it</td></tr></table></div><div class="takeaways"><h3>Key takeaways</h3><div class="tk">Catch the narrowest exception first.</div><div class="tk"><code class="i">Model<wbr>HTTPError</code> has <code class="i">.<wbr>status_<wbr>code</code> and <code class="i">.body</code>.</div><div class="tk">A 429 means rate-limited: wait and retry.</div><div class="tk">Let <code class="i">UserError</code> crash: it&#x27;s a bug to fix.</div></div></div><div class="col"><div class="blk"><div class="label"><div class="num">2</div><h2>safe_run.py</h2></div><div class="col" style="gap:12px"><pre class="code"><span class="kw">from</span> pydantic_ai.exceptions <span class="kw">import</span> (
     <span class="ty">ModelHTTPError</span>, <span class="ty">UnexpectedModelBehavior</span>, <span class="ty">UsageLimitExceeded</span>,
 )
 

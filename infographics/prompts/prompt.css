@@ -74,3 +74,7 @@ pre.out .p { color: #7EE787; }
 .foot .try { background: #EDF7EE; border-left: 6px solid var(--green); border-radius: 10px; padding: 9px 16px; color: var(--ink); flex: 1; font-size: 16.5px; }
 .foot .try b { color: var(--green); }
 .foot .brand { white-space: nowrap; font-size: 14px; color: var(--muted); }
+
+/* nothing may widen its column: long inline code wraps inside cards and boxes instead of pushing them apart */
+.grid2 > *, .grid3 > *, .grid4 > *, .steps > *, .compare > *, .flow .fbox { min-width: 0; }
+.card, .card code.i, .steps code.i, .compare code.i, .flow code.i, .fbox code.i { overflow-wrap: anywhere; }

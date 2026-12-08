@@ -16,8 +16,17 @@ addEventListener('load', () => {
   fit.style.width = (W / s) + 'px';
   while (fit.offsetHeight * s > avail && s > 0.55) { s -= 0.01; fit.style.width = (W / s) + 'px'; }
   fit.style.transform = `scale(${s})`;
+  // a code or output block still wider than its box: shrink its font a little (to 78% at most) so no line is cut off
+  for (const pre of document.querySelectorAll('pre')) {
+    const base = parseFloat(getComputedStyle(pre).fontSize);
+    for (let f = base; pre.scrollWidth > pre.clientWidth + 1 && f > base * 0.78; f -= 0.25) pre.style.fontSize = f + 'px';
+  }
   document.body.dataset.s = s.toFixed(3);
   document.body.dataset.over = fit.offsetHeight * s > avail + 2 ? '1' : '0';
+  // content wider than its box (a long code line, a crowded row of cards) is cut off or overlaps
+  const wide = [...document.querySelectorAll('.col, pre, .blk > div')].filter(e => e.scrollWidth > e.clientWidth + 2)
+    .map(e => (e.className || e.tagName).split(' ')[0] + '+' + (e.scrollWidth - e.clientWidth) + 'px');
+  document.body.dataset.wide = wide.length ? wide.join(',') : '0';
 });
 </script>
 </head><body><div class="page">
@@ -32,7 +41,7 @@ addEventListener('load', () => {
   <div class="ask"><div class="k"><span class="who">💬</span>Prompt #128 · send this to Claude</div>
     <p>Explain RunContext and everything it holds: deps, usage, messages, retry, model.</p></div></div>
 </header>
-<div class="main"><div class="fit"><div class="cols two"><div class="col"><div class="blk"><div class="label"><div class="num">1</div><h2>The fields you&#x27;ll use most</h2></div><table class="t"><tr><th>Field</th><th>What it holds</th><th>Typical use</th></tr><tr><td><code class="i">ctx.deps</code></td><td>Your dependencies object</td><td>DB, user, HTTP client</td></tr><tr><td><code class="i">ctx.usage</code></td><td>Requests, tokens, tool calls so far</td><td>Budget checks</td></tr><tr><td><code class="i">ctx.messages</code></td><td>The conversation so far</td><td>Look at history</td></tr><tr><td><code class="i">ctx.retry</code> / <code class="i">ctx.max_retries</code></td><td>Retry count for this tool</td><td>Change strategy</td></tr><tr><td><code class="i">ctx.model</code></td><td>The model in use</td><td>Log or adapt</td></tr><tr><td><code class="i">ctx.tool_name</code></td><td>Name of the running tool</td><td>Shared helper code</td></tr></table></div><div class="takeaways"><h3>Key takeaways</h3><div class="tk">Tools get <code class="i">ctx</code> with <code class="i">@agent.tool</code>, not <code class="i">tool_plain</code>.</div><div class="tk"><code class="i">ctx.deps</code> is typed by <code class="i">RunContext[YourType]</code>.</div><div class="tk"><code class="i">ctx.usage</code> is live: it grows during the run.</div><div class="tk">The model never sees <code class="i">ctx</code>; it&#x27;s for your code.</div></div></div><div class="col"><div class="blk"><div class="label"><div class="num">2</div><h2>peek_ctx.py</h2></div><div class="col" style="gap:12px"><pre class="code"><span class="kw">from</span> pydantic_ai <span class="kw">import</span> <span class="ty">Agent</span>, <span class="ty">RunContext</span>
+<div class="main"><div class="fit"><div class="cols two"><div class="col"><div class="blk"><div class="label"><div class="num">1</div><h2>The fields you&#x27;ll use most</h2></div><table class="t"><tr><th>Field</th><th>What it holds</th><th>Typical use</th></tr><tr><td><code class="i">ctx.deps</code></td><td>Your dependencies object</td><td>DB, user, HTTP client</td></tr><tr><td><code class="i">ctx.usage</code></td><td>Requests, tokens, tool calls so far</td><td>Budget checks</td></tr><tr><td><code class="i">ctx.<wbr>messages</code></td><td>The conversation so far</td><td>Look at history</td></tr><tr><td><code class="i">ctx.retry</code> / <code class="i">ctx.<wbr>max_<wbr>retries</code></td><td>Retry count for this tool</td><td>Change strategy</td></tr><tr><td><code class="i">ctx.model</code></td><td>The model in use</td><td>Log or adapt</td></tr><tr><td><code class="i">ctx.<wbr>tool_<wbr>name</code></td><td>Name of the running tool</td><td>Shared helper code</td></tr></table></div><div class="takeaways"><h3>Key takeaways</h3><div class="tk">Tools get <code class="i">ctx</code> with <code class="i">@agent.tool</code>, not <code class="i">tool_plain</code>.</div><div class="tk"><code class="i">ctx.deps</code> is typed by <code class="i">Run<wbr>Context[Your<wbr>Type]</code>.</div><div class="tk"><code class="i">ctx.usage</code> is live: it grows during the run.</div><div class="tk">The model never sees <code class="i">ctx</code>; it&#x27;s for your code.</div></div></div><div class="col"><div class="blk"><div class="label"><div class="num">2</div><h2>peek_ctx.py</h2></div><div class="col" style="gap:12px"><pre class="code"><span class="kw">from</span> pydantic_ai <span class="kw">import</span> <span class="ty">Agent</span>, <span class="ty">RunContext</span>
 agent = <span class="ty">Agent</span>(<span class="st">&quot;anthropic:claude-haiku-5-5&quot;</span>, deps_type=<span class="ty">str</span>)
 
 <span class="fn">@agent.tool</span>

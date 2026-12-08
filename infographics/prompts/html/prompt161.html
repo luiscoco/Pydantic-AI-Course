@@ -16,15 +16,24 @@ addEventListener('load', () => {
   fit.style.width = (W / s) + 'px';
   while (fit.offsetHeight * s > avail && s > 0.55) { s -= 0.01; fit.style.width = (W / s) + 'px'; }
   fit.style.transform = `scale(${s})`;
+  // a code or output block still wider than its box: shrink its font a little (to 78% at most) so no line is cut off
+  for (const pre of document.querySelectorAll('pre')) {
+    const base = parseFloat(getComputedStyle(pre).fontSize);
+    for (let f = base; pre.scrollWidth > pre.clientWidth + 1 && f > base * 0.78; f -= 0.25) pre.style.fontSize = f + 'px';
+  }
   document.body.dataset.s = s.toFixed(3);
   document.body.dataset.over = fit.offsetHeight * s > avail + 2 ? '1' : '0';
+  // content wider than its box (a long code line, a crowded row of cards) is cut off or overlaps
+  const wide = [...document.querySelectorAll('.col, pre, .blk > div')].filter(e => e.scrollWidth > e.clientWidth + 2)
+    .map(e => (e.className || e.tagName).split(' ')[0] + '+' + (e.scrollWidth - e.clientWidth) + 'px');
+  document.body.dataset.wide = wide.length ? wide.join(',') : '0';
 });
 </script>
 </head><body><div class="page">
 <header class="hero">
   <div>
     <div class="kicker">Learn Pydantic AI in 250 Prompts · Module 7 · <b>Prompt 161</b></div>
-    <h1>Trim history with ProcessHistory</h1>
+    <h1>Trim history with Process<wbr>History</h1>
     <div class="hook">A history processor is a function that gets the message list <b>before each model request</b> and returns a shorter one. In 2.x you plug it in as a <b>capability</b>.</div>
     <div class="badges"><span class="badge kind">Concept</span><span class="badge">Module 7 · Conversations and message history</span></div>
   </div>
@@ -41,6 +50,6 @@ addEventListener('load', () => {
 agent = <span class="ty">Agent</span>(
     <span class="st">&quot;anthropic:claude-haiku-5-5&quot;</span>,
     capabilities=[<span class="ty">ProcessHistory</span>(keep_last_10)],
-)</pre></div></div><div class="callout warn"><div class="ct">Changed in Pydantic AI 2.x</div>The old <code class="i">Agent(history_processors=[...])</code> argument was removed: passing it raises <code class="i">TypeError</code>. Use <code class="i">capabilities=[ProcessHistory(fn)]</code>. The function may be sync or <code class="i">async</code>.</div></div></div></div></div>
-<div class="foot"><span class="try"><b>Try it:</b> print <code class="i">len(messages)</code> inside the processor to watch it run before each request.</span><span class="brand">Pydantic AI · The 250-Prompt Method</span></div>
+)</pre></div></div><div class="callout warn"><div class="ct">Changed in Pydantic AI 2.x</div>The old <code class="i">Agent(<wbr>history_<wbr>processors=<wbr>[.<wbr>.<wbr>.<wbr>])</code> argument was removed: passing it raises <code class="i">TypeError</code>. Use <code class="i">capabilities=<wbr>[Process<wbr>History(<wbr>fn)]</code>. The function may be sync or <code class="i">async</code>.</div></div></div></div></div>
+<div class="foot"><span class="try"><b>Try it:</b> print <code class="i">len(<wbr>messages)</code> inside the processor to watch it run before each request.</span><span class="brand">Pydantic AI · The 250-Prompt Method</span></div>
 </div></body></html>
