@@ -1,4 +1,4 @@
-/* Shared style for the lecture infographics (rendered to PNG by render.ps1). Colours match the Word course document. */
+/* Shared base style for the prompt infographics (imported by prompts/prompt.css). Colours match the Word course document. */
 :root {
   --navy: #1F3864; --blue: #2E5597; --purple: #6F42C1; --teal: #00838F;
   --green: #2E7D32; --orange: #C77700; --red: #B4235A; --ink: #262626; --muted: #595959;
