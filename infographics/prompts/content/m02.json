@@ -69,7 +69,7 @@
   },
   "code": "from pydantic_ai import Agent\n\n# 1. create the agent once\nagent = Agent(\"anthropic:claude-haiku-5-5\")\n\n# 2. run it with a question\nresult = agent.run_sync(\"What is Pydantic AI in one line?\")\n\n# 3. read the answer\nprint(result.output)",
   "codeLabel": "hello_agent.py",
-  "output": "> python hello_agent.py\nA Python framework for building\ntype-safe agents on top of LLMs.",
+  "output": "> python hello_agent.py\nPydantic AI is a Python agent framework from\nthe Pydantic team that uses Pydantic's data\nvalidation to build type-safe, structured LLM\napplications and agents.",
   "callout": {"type": "warn", "title": "Needs an API key", "text": "Set `ANTHROPIC_API_KEY` first. Without it, creating the agent raises `UserError`. No key yet? `Agent(\"test\")` runs offline."},
   "takeaways": [
    "`Agent(\"provider:model\")` picks the model.",
@@ -124,7 +124,7 @@
    ]
   },
   "code": "from pydantic_ai import Agent\n\nquestion = \"Explain recursion to a 10-year-old.\"\nfor name in [\"anthropic:claude-haiku-5-5\",\n             \"anthropic:claude-sonnet-5-5\"]:\n    result = Agent(name).run_sync(question)\n    u = result.usage\n    print(name, u.input_tokens, u.output_tokens)\n    print(result.output[:80], \"\\n\")",
-  "output": "> python compare_models.py\nanthropic:claude-haiku-5-5 21 96\nImagine a set of nesting dolls…\n\nanthropic:claude-sonnet-5-5 21 142\nRecursion is when something is…",
+  "output": "> python compare_models.py\nanthropic:claude-haiku-5-5 23 441\nImagine you're standing in a long line of\npeople at the ice cream truck, and you\n\nanthropic:claude-sonnet-5-5 23 552\n# Recursion, Explained Simply\n\n**Recursion is when something is defined usin…",
   "takeaways": [
    "Same prompt, different models: different answers.",
    "`result.usage` is a property, not a method.",
@@ -268,7 +268,7 @@
   },
   "code": "from pydantic_ai import Agent\n\nagent = Agent(\"anthropic:claude-haiku-5-5\",\n              instructions=\"Answer in 1-2 sentences.\")\n\nwhile True:\n    question = input(\"You: \").strip()\n    if question.lower() in {\"\", \"quit\", \"exit\"}:\n        break\n    result = agent.run_sync(question)\n    print(\"AI:\", result.output, \"\\n\")",
   "codeLabel": "ask.py",
-  "output": "> python ask.py\nYou: What is a token?\nAI: A small chunk of text, often part\nof a word, that a model reads or writes.\n\nYou: quit",
+  "output": "> python ask.py\nYou: What is a token?\nAI: A token is a basic unit of text that a\nlanguage model processes, which can be a whole\nword, part of a word, a punctuation mark, or a\nsingle character, depending on the tokenizer\nused.\n\nYou: quit",
   "takeaways": [
    "Create the agent outside the loop.",
    "Each run is independent: no memory yet.",
@@ -280,26 +280,26 @@
  {
   "n": 36,
   "title": "ModelSettings: tuning the model",
-  "hook": "**ModelSettings** are knobs sent with each request. The three classics control **randomness** and **length** of the answer.",
+  "hook": "**ModelSettings** are knobs sent with each request. On current Claude models the useful ones are **thinking** (effort) and **max_tokens**.",
   "kind": "concept",
   "visual": {
-   "title": "The three classic settings",
+   "title": "Settings that work on Claude today",
    "type": "table",
    "head": ["Setting", "Controls", "Typical values"],
    "rows": [
-    ["`temperature`", "randomness: low = focused, high = creative", "`0.0` facts · `0.7` default-ish · `1.0` ideas"],
+    ["`thinking`", "how hard it reasons before answering", "`'low'` quick · `'high'` careful"],
     ["`max_tokens`", "hard cap on output length (may cut the answer)", "`200`, `1000`"],
-    ["`top_p`", "only pick from the most likely words", "`0.9`; change this **or** temperature"]
+    ["`temperature` / `top_p`", "randomness, on older models only", "dropped (with a warning) on Haiku 5.5"]
    ]
   },
-  "code": "from pydantic_ai import Agent, ModelSettings\n\nagent = Agent(\"anthropic:claude-haiku-5-5\")\nq = \"Name a fruit. One word only.\"\nfor t in (0.0, 1.0):\n    s = ModelSettings(temperature=t, max_tokens=20)\n    answers = [agent.run_sync(q, model_settings=s).output\n               for _ in range(3)]\n    print(t, answers)",
-  "codeLabel": "temperature.py",
-  "output": "> python temperature.py\n0.0 ['Apple', 'Apple', 'Apple']\n1.0 ['Mango', 'Kiwi', 'Apple']",
+  "code": "from pydantic_ai import Agent, ModelSettings\n\nagent = Agent(\"anthropic:claude-haiku-5-5\")\nq = \"Smallest n where n! ends in exactly 6 zeros? Number only.\"\nfor level in (\"low\", \"high\"):\n    s = ModelSettings(thinking=level, max_tokens=4000)\n    r = agent.run_sync(q, model_settings=s)\n    last = r.output.strip().splitlines()[-1]   # final line\n    print(f\"{level:<4} {r.usage.output_tokens:>3} tokens -> {last}\")",
+  "codeLabel": "effort.py",
+  "output": "> python effort.py\nlow  105 tokens -> 25\nhigh 100 tokens -> **25**",
   "takeaways": [
    "`ModelSettings` is a typed dict: `{...}` works too.",
-   "Low temperature for extraction and facts.",
+   "Low effort can put its reasoning in the reply.",
    "`max_tokens` limits cost but can truncate.",
-   "Unsupported knobs are ignored by some models."
+   "Unsupported knobs are dropped, with a warning."
   ],
   "tryit": "set `max_tokens=5` and ask for a long story; see where it gets cut."
  },
@@ -318,16 +318,16 @@
     {"k": "Sent", "v": "merged dict", "p": "unchanged keys are kept"}
    ]
   },
-  "code": "agent = Agent(\n    \"anthropic:claude-haiku-5-5\",\n    model_settings={\"temperature\": 0.2, \"max_tokens\": 500},\n)\n\n# override temperature for this run only\nresult = agent.run_sync(\n    \"Write a slogan for a bakery.\",\n    model_settings={\"temperature\": 0.9},\n)",
+  "code": "from pydantic_ai import Agent\n\nagent = Agent(\n    \"anthropic:claude-haiku-5-5\",\n    model_settings={\"thinking\": \"low\", \"max_tokens\": 500},\n)\n\n# raise the effort for this run only\nresult = agent.run_sync(\n    \"Write a slogan for a bakery. Just the slogan.\",\n    model_settings={\"thinking\": \"high\"},\n)\nprint(result.output)",
   "codeLabel": "settings_merge.py",
-  "output": "> python settings_merge.py\n# settings sent with this request:\n{'temperature': 0.9, 'max_tokens': 500}",
+  "output": "> python settings_merge.py\nBaked fresh, made with love.",
   "takeaways": [
    "Agent settings = sensible defaults.",
    "Run settings = per-call exceptions.",
    "Merging is per key, not all-or-nothing.",
    "The agent's own settings never change."
   ],
-  "tryit": "check it offline with a `FunctionModel` that returns `str(info.model_settings)`."
+  "tryit": "check it offline with a `FunctionModel` that returns `str(info.model_settings)`; expect `thinking='high'`, `max_tokens=500`."
  },
  {
   "n": 38,
@@ -403,7 +403,7 @@
    "Nicknames hide long model strings.",
    "The agent code doesn't care which model."
   ],
-  "tryit": "add a `--temperature` flag and pass it as `model_settings`."
+  "tryit": "add an `--effort` flag and pass it as `model_settings={\"thinking\": ...}`."
  },
  {
   "n": 41,

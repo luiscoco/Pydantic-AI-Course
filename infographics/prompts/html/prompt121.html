@@ -47,8 +47,13 @@ agent = <span class="ty">Agent</span>(<span class="st">&quot;anthropic:claude-ha
     <span class="kw">return</span> {<span class="st">&quot;temp_c&quot;</span>: 21.0, <span class="st">&quot;rain&quot;</span>: <span class="kw">True</span>}
 
 print(agent.run_sync(<span class="st">&quot;Pack for Lisbon&quot;</span>).output)</pre><pre class="out"><span class="p">&gt;</span> python packing.py
-city=&#x27;Lisbon&#x27; temp_c=21.0
-items=[&#x27;umbrella&#x27;, &#x27;light jacket&#x27;,
-&#x27;sunglasses&#x27;, &#x27;walking shoes&#x27;]</pre></div></div></div></div></div></div>
+city=&#x27;Lisbon&#x27; temp_c=21.0 items=[&#x27;Light layers
+and a sweater for cool evenings&#x27;, &#x27;Light rain
+jacket or compact umbrella&#x27;, &#x27;Comfortable
+walking shoes with good grip for hilly,
+cobbled streets&#x27;, &#x27;Sunscreen and sunglasses&#x27;,
+&#x27;Refillable water bottle&#x27;, &#x27;Universal power
+adapter (Type C/F)&#x27;, &#x27;Swimsuit if visiting
+beaches&#x27;]</pre></div></div></div></div></div></div>
 <div class="foot"><span class="try"><b>Try it:</b> add <code class="i">bring_umbrella: bool</code> to the model and check it matches <code class="i">rain</code>.</span><span class="brand">Pydantic AI · The 250-Prompt Method</span></div>
 </div></body></html>

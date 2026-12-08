@@ -41,7 +41,9 @@ agent = <span class="ty">Agent</span>(<span class="st">&quot;anthropic:claude-ha
     print(result.output)
 
 asyncio.run(main())</pre><pre class="out"><span class="p">&gt;</span> python async_agent.py
-Python&#x27;s library for running many
-waiting tasks concurrently.</pre></div></div><div class="callout idea"><div class="ct">Think of a waiter</div>A sync waiter stands at one table until the kitchen is done. An async waiter takes other orders while the food cooks. Model calls are mostly *waiting*.</div></div></div></div></div>
+Python&#x27;s built-in library for writing
+concurrent code using async/await, where a
+single thread switches between tasks whenever
+one is waiting on I/O.</pre></div></div><div class="callout idea"><div class="ct">Think of a waiter</div>A sync waiter stands at one table until the kitchen is done. An async waiter takes other orders while the food cooks. Model calls are mostly *waiting*.</div></div></div></div></div>
 <div class="foot"><span class="try"><b>Try it:</b> time <code class="i">run_sync()</code> vs <code class="i">await run()</code> for one call: same speed, the win comes with many.</span><span class="brand">Pydantic AI · The 250-Prompt Method</span></div>
 </div></body></html>

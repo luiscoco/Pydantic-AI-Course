@@ -1,0 +1,1 @@
+pydantic_ai.exceptions.UserError: Unknown model: antropic:claude-haiku-5-5. Did you mean 'anthropic:claude-haiku-5-5'?

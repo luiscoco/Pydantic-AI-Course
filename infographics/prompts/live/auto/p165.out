@@ -1,0 +1,32 @@
+you> [claude-haiku-5-5] Hi Ana, nice to meet you! How can I help you today?
+you> you> [claude-sonnet-5-5] # Quantum Tunnelling, Simply
+
+**The basic idea:** Sometimes a particle can pass through a barrier that it doesn't have enough energy to get over. It's a bit like a ball rolling partway up a hill, not making it to the top, and then somehow appearing on the other side.
+
+## Why it happens
+
+In quantum physics, particles like electrons aren't tiny solid balls. They behave like **waves of probability**. Instead of being at one exact spot, a particle has a *chance* of being found in various places.
+
+When this wave meets a barrier:
+- Most of it is reflected.
+- A small part of it **leaks into** the barrier and fades out quickly.
+- If the barrier is thin enough, some of the wave makes it to the other side.
+
+Since the wave exists on the far side, there's a real chance the particle will be found there. That's tunnelling.
+
+## Key points
+
+- **It's about probability.** Any single particle might tunnel or not, but with enough particles, some will.
+- **Thinner barriers mean more tunnelling.** The chance drops off steeply as the barrier gets thicker.
+- **Lighter particles tunnel more easily.** That's why it's common for electrons but basically never happens to everyday objects like you walking through a wall.
+
+## Where it matters
+
+- **The Sun:** Fusion in the Sun relies on tunnelling. Without it, protons wouldn't get close enough to fuse at the Sun's temperature.
+- **Electronics:** Flash memory (USB drives, SSDs) and tunnel diodes use it.
+- **Microscopes:** Scanning tunnelling microscopes use it to image individual atoms.
+- **Radioactive decay:** Some nuclei emit particles by tunnelling out.
+
+Would you like me to go deeper into the maths, or explain how a scanning tunnelling microscope works?
+you> [claude-sonnet-5-5] Your name is Ana, as you told me at the start of our conversation.
+you> 

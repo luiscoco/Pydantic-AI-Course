@@ -41,6 +41,7 @@ r2 = agent.run_sync(
     message_history=r1.new_messages(),
 )
 print(r2.output)</pre><pre class="out"><span class="p">&gt;</span> python remember.py
-Your name is Ana!</pre></div></div><div class="callout tip"><div class="ct">Going past turn 2</div><code class="i">r2.new_messages()</code> holds only turn 2. For turn 3 pass <code class="i">r2.all_messages()</code>, or use the 2.x shortcut <code class="i">conversation=r2.conversation</code>.</div></div></div></div></div>
+Your name is Ana, as you told me in your first
+message.</pre></div></div><div class="callout tip"><div class="ct">Going past turn 2</div><code class="i">r2.new_messages()</code> holds only turn 2. For turn 3 pass <code class="i">r2.all_messages()</code>, or use the 2.x shortcut <code class="i">conversation=r2.conversation</code>.</div></div></div></div></div>
 <div class="foot"><span class="try"><b>Try it:</b> add a third turn (&quot;And how old am I?&quot;) and pass <code class="i">r2.all_messages()</code>.</span><span class="brand">Pydantic AI · The 250-Prompt Method</span></div>
 </div></body></html>

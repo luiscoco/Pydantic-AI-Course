@@ -74,8 +74,8 @@
     }
    ]
   },
-  "code": "from pydantic_ai import Agent, RunContext\n\njoke_writer = Agent(\"anthropic:claude-haiku-5-5\",\n                    output_type=list[str])\nhost = Agent(\"anthropic:claude-sonnet-5-5\",\n             instructions=\"Use get_jokes, pick the best.\")\n\n@host.tool\nasync def get_jokes(ctx: RunContext, n: int) -> list[str]:\n    r = await joke_writer.run(f\"Write {n} jokes.\",\n                              usage=ctx.usage)\n    return r.output\n\nresult = host.run_sync(\"Tell me a joke about cats.\")\nprint(result.output)\nprint(\"requests:\", result.usage.requests)",
-  "output": "> python delegation.py\nWhy did the cat sit on the laptop?\nTo keep an eye on the mouse!\nrequests: 3",
+  "code": "from pydantic_ai import Agent, RunContext\n\njoke_writer = Agent(\"anthropic:claude-haiku-5-5\",\n                    output_type=list[str])\nhost = Agent(\"anthropic:claude-sonnet-5-5\",\n             instructions=\"Use get_jokes, pick the best.\")\n\n@host.tool\nasync def get_jokes(ctx: RunContext, topic: str,\n                    n: int) -> list[str]:\n    r = await joke_writer.run(f\"Write {n} jokes about {topic}.\",\n                              usage=ctx.usage)\n    return r.output\n\nresult = host.run_sync(\"Tell me a joke about cats.\")\nprint(result.output)\nprint(\"requests:\", result.usage.requests)",
+  "output": "> python delegation.py\nHere's the best of the five I pulled:\n\n**Why did the cat sit on the computer?**\nIt wanted to keep an eye on the mouse. 🐱🖱️\n…\nrequests: 3",
   "takeaways": [
    "The delegate runs inside a tool of the parent.",
    "`usage=ctx.usage` merges the delegate's usage.",
@@ -191,7 +191,7 @@
    ]
   },
   "code": "from typing import Literal\nfrom pydantic_ai import Agent\n\nrouter = Agent(\"anthropic:claude-haiku-5-5\",\n               output_type=Literal[\"math\", \"writing\"],\n               instructions=\"Classify the user's question.\")\nexperts = {\n    \"math\": Agent(\"anthropic:claude-sonnet-5-5\",\n                  instructions=\"Solve step by step.\"),\n    \"writing\": Agent(\"anthropic:claude-sonnet-5-5\",\n                     instructions=\"Help with clear writing.\"),\n}\ndef ask(q: str) -> str:\n    label = router.run_sync(q).output\n    return f\"[{label}] \" + experts[label].run_sync(q).output",
-  "output": "> python router.py\n[math] 12 × 15 = 180\n[writing] Try: 'Thanks for your patience…'",
+  "output": "> python router.py\n[math] **Step 1: Break the problem into\nparts** …\n**Answer: 12 × 15 = 180**\n[writing] Here are a few kinder versions,\ndepending on the tone you want: …\n\"We're sorry, your order is running late. …\"",
   "takeaways": [
    "A `Literal` output type makes routing safe.",
    "Dict lookup instead of long if/elif chains.",

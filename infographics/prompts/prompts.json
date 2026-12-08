@@ -240,7 +240,7 @@
   {
    "n": 36,
    "module": 2,
-   "text": "Explain ModelSettings: temperature, max_tokens, top_p, with a snippet showing their effect."
+   "text": "Explain ModelSettings: thinking, max_tokens, temperature (and why newer Claude models drop it), with a snippet showing their effect."
   },
   {
    "n": 37,

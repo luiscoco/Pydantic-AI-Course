@@ -79,7 +79,7 @@
   },
   "code": "from pydantic_ai import Agent\n\nM = \"anthropic:claude-haiku-5-5\"\nasks = [(int, \"How many legs does a spider have?\"),\n        (bool, \"Is 17 a prime number?\"),\n        (list[str], \"Name the 3 primary colours.\")]\nfor t, q in asks:\n    r = Agent(M, output_type=t).run_sync(q)\n    print(t, \"->\", repr(r.output))",
   "codeLabel": "simple_types.py",
-  "output": "> python simple_types.py\n<class 'int'> -> 8\n<class 'bool'> -> True\nlist[str] -> ['red', 'yellow', 'blue']",
+  "output": "> python simple_types.py\n<class 'int'> -> 8\n<class 'bool'> -> True\nlist[str] -> ['Red', 'Yellow', 'Blue']",
   "takeaways": [
    "Any type Pydantic can validate works.",
    "Non-object types are wrapped in a `response` field.",
@@ -238,7 +238,7 @@
   },
   "code": "from pydantic import BaseModel, Field\nfrom pydantic_ai import Agent\n\nclass Plain(BaseModel):\n    date: str\n    amount: float\n\nclass Described(BaseModel):\n    date: str = Field(description=\"ISO format YYYY-MM-DD\")\n    amount: float = Field(description=\"EUR, before VAT\")\n\ntext = \"Paid on 3rd Dec 2026: 12,40 EUR + 2,60 EUR VAT\"\nfor cls in (Plain, Described):\n    a = Agent(\"anthropic:claude-haiku-5-5\", output_type=cls)\n    print(cls.__name__, a.run_sync(text).output)",
   "codeLabel": "field_desc.py",
-  "output": "> python field_desc.py\nPlain date='3rd Dec 2026' amount=15.0\nDescribed date='2026-12-03' amount=12.4",
+  "output": "> python field_desc.py\nPlain date='2026-12-03' amount=15.0\nDescribed date='2026-12-03' amount=12.4",
   "takeaways": [
    "Descriptions are part of the schema the LLM sees.",
    "Say the format, the unit and what to include.",
@@ -312,7 +312,7 @@
   },
   "code": "from pydantic import BaseModel\nfrom pydantic_ai import Agent\n\nclass Box(BaseModel):\n    width: int\n    height: int\n    depth: int\n    units: str\n\nagent = Agent(\"anthropic:claude-haiku-5-5\",\n              output_type=Box | str,\n              instructions=\"Extract a box size. If anything \"\n                           \"is missing, ask the user for it.\")\nfor q in [\"Box 10x20x30 cm\", \"A box 10 wide\"]:\n    out = agent.run_sync(q).output\n    print(\"BOX:\" if isinstance(out, Box) else \"ASK:\", out)",
   "codeLabel": "box_or_ask.py",
-  "output": "> python box_or_ask.py\nBOX: width=10 height=20 depth=30 units='cm'\nASK: What are the height and depth, and\nwhich units should I use?",
+  "output": "> python box_or_ask.py\nBOX: width=10 height=20 depth=30 units='cm'\nASK: I have the width (10), but I need a few\nmore details to complete the box size:\n\n1. **Height:** How tall is the box?\n2. **Depth:** How deep is the box?\n3. **Units:** What units are these\nmeasurements in (e.g., inches, cm, feet)?",
   "takeaways": [
    "Adding `str` to the union allows a text reply.",
    "Check the result with `isinstance()`.",
@@ -349,7 +349,7 @@
   },
   "code": "from pydantic import BaseModel\nfrom pydantic_ai import Agent\n\nclass Success(BaseModel):\n    sql: str\nclass Failure(BaseModel):\n    reason: str\n\nagent = Agent(\"anthropic:claude-haiku-5-5\",\n              output_type=[Success, Failure],\n              instructions=\"Write SQL for table sales(day, \"\n                           \"total), or explain why not.\")\nmatch agent.run_sync(\"Weather forecast for Madrid\").output:\n    case Success(sql=sql): print(\"SQL:\", sql)\n    case Failure(reason=why): print(\"Failure:\", why)",
   "codeLabel": "success_failure.py",
-  "output": "> python success_failure.py\nFailure: The sales table has no weather\ndata, so I can't answer that with SQL.",
+  "output": "> python success_failure.py\nFailure: The request 'Weather forecast for\nMadrid' cannot be answered with SQL against\nthe sales(day, total) table. That table stores\nsales totals by day and contains no weather\ndata, forecasts, or location information, so\nno query over it could return a Madrid weather\nforecast.",
   "takeaways": [
    "`output_type=[A, B]` creates one tool per type.",
    "`result.output` is an `A` or a `B`.",
@@ -387,7 +387,7 @@
   },
   "code": "from typing import Literal\nfrom pydantic import BaseModel, Field\nfrom pydantic_ai import Agent\n\nclass Sentiment(BaseModel):\n    label: Literal[\"positive\", \"negative\", \"neutral\"]\n    confidence: float = Field(ge=0, le=1)\n\nagent = Agent(\"anthropic:claude-haiku-5-5\",\n              output_type=Sentiment)\nfor text in [\"Love it!\", \"Oh great, broken again.\"]:\n    s = agent.run_sync(text).output\n    print(f\"{text:26} {s.label:9} {s.confidence:.2f}\")",
   "codeLabel": "sentiment.py",
-  "output": "> python sentiment.py\nLove it!                   positive  0.97\nOh great, broken again.    negative  0.88",
+  "output": "> python sentiment.py\nLove it!                   positive  0.95\nOh great, broken again.    negative  0.80",
   "takeaways": [
    "`Literal` limits the answer to your labels.",
    "`Field(ge=0, le=1)` keeps scores in range.",
@@ -465,7 +465,7 @@
   },
   "code": "from pydantic_ai import Agent, TextOutput\n\ndef to_words(text: str) -> list[str]:\n    return text.lower().replace(\",\", \" \").split()\n\nagent = Agent(\"anthropic:claude-haiku-5-5\",\n              output_type=TextOutput(to_words))\nr = agent.run_sync(\"Name 3 fruits, comma separated.\")\nprint(r.output)",
   "codeLabel": "text_output.py",
-  "output": "> python text_output.py\n['mango', 'kiwi', 'pear']",
+  "output": "> python text_output.py\n['apple', 'banana', 'orange']",
   "takeaways": [
    "Good when text is easier for the model than JSON.",
    "Your function gets one `str` argument.",

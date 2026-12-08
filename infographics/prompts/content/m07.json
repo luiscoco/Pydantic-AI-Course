@@ -27,7 +27,7 @@
   },
   "code": "from pydantic_ai import Agent\n\nagent = Agent(\"anthropic:claude-haiku-5-5\")\n\nagent.run_sync(\"Hi! My name is Ana.\")\nresult = agent.run_sync(\"What is my name?\")\nprint(result.output)",
   "codeLabel": "forget.py",
-  "output": "> python forget.py\nI'm sorry, I don't know your name.\nYou haven't told me yet!",
+  "output": "> python forget.py\nI don't know your name. I don't have access to\nany personal information about you unless you\nshare it with me in this conversation.\n\nIf you tell me what you'd like me to call you,\nI'll use that name from here on.",
   "callout": {
    "type": "idea",
    "title": "LLM APIs are stateless",
@@ -74,7 +74,7 @@
   },
   "code": "from pydantic_ai import Agent\n\nagent = Agent(\"anthropic:claude-haiku-5-5\")\n\nr1 = agent.run_sync(\"Hi! My name is Ana.\")\nr2 = agent.run_sync(\n    \"What is my name?\",\n    message_history=r1.new_messages(),\n)\nprint(r2.output)",
   "codeLabel": "remember.py",
-  "output": "> python remember.py\nYour name is Ana!",
+  "output": "> python remember.py\nYour name is Ana, as you told me in your first\nmessage.",
   "callout": {
    "type": "tip",
    "title": "Going past turn 2",
@@ -206,7 +206,7 @@
   },
   "code": "from pydantic_ai import Agent\n\nagent = Agent(\"anthropic:claude-haiku-5-5\",\n              instructions=\"You are a friendly helper.\")\nhistory = []\nwhile True:\n    text = input(\"you> \")\n    if text.strip().lower() == \"quit\":\n        break\n    result = agent.run_sync(text, message_history=history)\n    history = result.all_messages()\n    print(\"bot>\", result.output)",
   "codeLabel": "chat.py",
-  "output": "> python chat.py\nyou> Hi, I'm Ana and I love cats.\nbot> Hi Ana! Cats are great company.\nyou> What pet do I like?\nbot> You love cats!\nyou> quit",
+  "output": "> python chat.py\nyou> Hi, I'm Ana and I love cats.\nbot> Hi Ana, it's nice to meet you! Cats are\nwonderful companions. Do you have any cats of\nyour own, or are you just a fan of them in\ngeneral?\nyou> What pet do I like?\nbot> You told me you love cats, so cats are\nthe pet you like! If you have any, I'd love t…",
   "takeaways": [
    "One `history` list lives outside the loop.",
    "Replace it with `all_messages()` every turn.",
@@ -326,7 +326,7 @@
   },
   "code": "from pydantic_ai import Agent\n\nagent = Agent(\"anthropic:claude-haiku-5-5\")\nhistories: dict[str, list] = {}     # session_id -> messages\n\ndef chat(session_id: str, text: str) -> str:\n    history = histories.get(session_id, [])\n    result = agent.run_sync(text, message_history=history)\n    histories[session_id] = result.all_messages()\n    return result.output\n\nchat(\"ana\", \"My name is Ana.\")\nchat(\"bob\", \"My name is Bob.\")\nprint(chat(\"ana\", \"What is my name?\"))",
   "codeLabel": "sessions.py",
-  "output": "> python sessions.py\nYour name is Ana.",
+  "output": "> python sessions.py\nYour name is Ana, based on what you told me\nearlier.",
   "takeaways": [
    "The agent is stateless; histories are your data.",
    "Key histories by user id or chat id.",
@@ -576,7 +576,7 @@
   },
   "code": "from pydantic_ai import Agent\n\nsales = Agent(\"anthropic:claude-haiku-5-5\",\n              instructions=\"You are a sales assistant.\")\nsupport = Agent(\"anthropic:claude-sonnet-5-5\",\n                instructions=\"You are a tech support expert.\")\n\nr1 = sales.run_sync(\"I bought the X200 router last week.\")\nr2 = support.run_sync(\"It keeps dropping Wi-Fi. Help?\",\n                      message_history=r1.all_messages())\nprint(r2.output)",
   "codeLabel": "handoff.py",
-  "output": "> python handoff.py\nSorry your X200 keeps dropping! First,\nupdate its firmware from the admin page…",
+  "output": "> python handoff.py\nLet's track this down. Here are the most\ncommon fixes, starting with the easiest.\n\n**Quick fixes**\n1. **Reboot everything.** Unplug the router\nand modem for 30 seconds, plug the modem in\nfirst, wait for it to fully connect, then plug\nin the router.…",
   "takeaways": [
    "Any agent can read any agent's messages.",
    "Only the **current** agent's instructions are sent.",
@@ -614,7 +614,7 @@
   },
   "code": "from pydantic_ai import Agent\n\nCHEAP = \"anthropic:claude-haiku-5-5\"\nSTRONG = \"anthropic:claude-sonnet-5-5\"\nagent = Agent(CHEAP)\nhistory, model = [], CHEAP\nwhile (text := input(\"you> \")) != \"quit\":\n    if text in (\"/cheap\", \"/strong\"):\n        model = CHEAP if text == \"/cheap\" else STRONG\n        continue\n    r = agent.run_sync(text, message_history=history,\n                       model=model)\n    history = r.all_messages()\n    print(f\"[{model.split(':')[1]}]\", r.output)",
   "codeLabel": "switch.py",
-  "output": "> python switch.py\nyou> Hi, I'm Ana.\n[claude-haiku-5-5] Hi Ana!\nyou> /strong\nyou> Explain quantum tunnelling simply.\n[claude-sonnet-5-5] Picture a ball that…\nyou> What's my name?\n[claude-sonnet-5-5] You're Ana.",
+  "output": "> python switch.py\nyou> Hi, I'm Ana.\n[claude-haiku-5-5] Hi Ana, nice to meet you!\nyou> /strong\nyou> Explain quantum tunnelling simply.\n[claude-sonnet-5-5] # Quantum Tunnelling…\nyou> What's my name?\n[claude-sonnet-5-5] Your name is Ana, as you\ntold me at the start of our conversation.",
   "takeaways": [
    "`model=` on a run overrides the agent's model.",
    "History is shared across models.",

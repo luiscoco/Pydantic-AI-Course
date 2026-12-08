@@ -1,0 +1,2 @@
+Failed: Tool 'get_stock' exceeded max retries count of 1. Consider raising the retry limit, or see the docs on tool retries: https://pydantic.dev/docs/ai/tools-toolsets/tools-advanced/#tool-retries
+Cause: ModelRetry('Inventory is down.')

@@ -43,8 +43,11 @@ agent = <span class="ty">Agent</span>(<span class="st">&quot;anthropic:claude-ha
     result = agent.run_sync(question)
     print(<span class="st">&quot;AI:&quot;</span>, result.output, <span class="st">&quot;\n&quot;</span>)</pre><pre class="out"><span class="p">&gt;</span> python ask.py
 You: What is a token?
-AI: A small chunk of text, often part
-of a word, that a model reads or writes.
+AI: A token is a basic unit of text that a
+language model processes, which can be a whole
+word, part of a word, a punctuation mark, or a
+single character, depending on the tokenizer
+used.
 
 You: quit</pre></div></div></div></div></div></div>
 <div class="foot"><span class="try"><b>Try it:</b> ask &quot;what did I just ask?&quot; and notice the agent doesn&#x27;t remember.</span><span class="brand">Pydantic AI · The 250-Prompt Method</span></div>

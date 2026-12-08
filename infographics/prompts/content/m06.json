@@ -39,7 +39,7 @@
   },
   "code": "from pydantic_ai import Agent, RunContext\n\nagent = Agent(\"anthropic:claude-haiku-5-5\", deps_type=str)\n\n@agent.instructions\ndef use_name(ctx: RunContext[str]) -> str:\n    return f\"The user's name is {ctx.deps}. Use it.\"\n\nresult = agent.run_sync(\"Say hi to me!\", deps=\"Lucía\")\nprint(result.output)",
   "codeLabel": "hello_deps.py",
-  "output": "> python hello_deps.py\nHi Lucía! Great to see you. 👋",
+  "output": "> python hello_deps.py\n¡Hola, Lucía! Es un gusto saludarte. ¿Cómo\nestás hoy? ¿En qué puedo ayudarte?",
   "takeaways": [
    "`deps_type=` is the type, `deps=` is the value.",
    "Read it anywhere as `ctx.deps`.",
@@ -117,7 +117,7 @@
    ]
   },
   "code": "from dataclasses import dataclass\nfrom pydantic_ai import Agent, RunContext\n@dataclass\nclass User:\n    name: str\n    language: str\n\nagent = Agent(\"anthropic:claude-haiku-5-5\", deps_type=User)\n\n@agent.instructions\ndef greet(ctx: RunContext[User]) -> str:\n    u = ctx.deps\n    return f\"Greet {u.name} warmly. Reply in {u.language}.\"\nusers = [User(\"Lucía\", \"Spanish\"), User(\"Kenji\", \"Japanese\")]\nfor u in users:\n    print(agent.run_sync(\"Hello!\", deps=u).output)",
-  "output": "> python greet.py\n¡Hola, Lucía! ¿En qué puedo ayudarte?\nこんにちは、ケンジさん！お元気ですか？",
+  "output": "> python greet.py\n¡Hola, Lucía! Qué alegría saludarte. ¿Cómo\nestás hoy? Dime en qué puedo ayudarte…\nこんにちは、Kenjiさん！お会いできて\n嬉しいです。今日はどんなことを…",
   "takeaways": [
    "`@agent.instructions` can read `ctx.deps`.",
    "Instructions are rebuilt on every run.",
@@ -239,7 +239,7 @@
   },
   "code": "from dataclasses import dataclass\nfrom pydantic_ai import Agent, RunContext\n\n@dataclass\nclass BankDeps:\n    customer_id: str\n    db: dict[str, dict]\n\nagent = Agent(\"anthropic:claude-haiku-5-5\",\n              deps_type=BankDeps,\n              instructions=\"You are a polite bank assistant.\")\n\n@agent.tool\ndef balance(ctx: RunContext[BankDeps]) -> float:\n    \"\"\"Current balance in EUR of the logged-in customer.\"\"\"\n    return ctx.deps.db[ctx.deps.customer_id][\"balance\"]",
   "codeLabel": "bank_agent.py (starter)",
-  "output": "> python bank_agent.py\nc1: Your balance is €1,250.50, Ana.\nc2: Your balance is €87.20, Bo.",
+  "output": "> python bank_agent.py\nc1: Your current balance is €1,250.50.\nc2: Your current balance is €87.20.",
   "takeaways": [
    "Customer identity comes from deps, not the chat.",
    "The tool takes no ID, so it can't leak others.",

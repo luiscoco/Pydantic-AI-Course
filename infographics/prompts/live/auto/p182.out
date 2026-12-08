@@ -1,0 +1,2 @@
+call: get_weather {"city": "Rome"}
+result: sunny, 22°C

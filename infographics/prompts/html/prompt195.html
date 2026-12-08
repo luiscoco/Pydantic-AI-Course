@@ -47,6 +47,6 @@ addEventListener('load', () => {
 agent = <span class="ty">Agent</span>(<span class="st">&quot;anthropic:claude-haiku-5-5&quot;</span>,
               output_type=<span class="ty">DateRange</span>, retries=3,
               instructions=<span class="st">f&quot;Today is {date.today()}.&quot;</span>)</pre><pre class="out"><span class="p">&gt;</span> python dates.py &quot;the whole of next week&quot;
-2026-12-07 -&gt; 2026-12-13</pre></div></div><div class="callout tip"><div class="ct">What the model sees on a mistake</div><code class="i">Value error, end must not be before start</code>: the <code class="i">ValueError</code> text is sent back as a retry, so write it for the model.</div></div></div></div></div>
+2026-12-14 -&gt; 2026-12-20</pre></div></div><div class="callout tip"><div class="ct">What the model sees on a mistake</div><code class="i">Value error, end must not be before start</code>: the <code class="i">ValueError</code> text is sent back as a retry, so write it for the model.</div></div></div></div></div>
 <div class="foot"><span class="try"><b>Try it:</b> ask for &quot;from Friday to Monday&quot; and check the range crosses the weekend correctly.</span><span class="brand">Pydantic AI · The 250-Prompt Method</span></div>
 </div></body></html>

@@ -1,0 +1,1 @@
+pydantic_ai.exceptions.ModelRequestRejectedError: status_code: 400, model_name: claude-haiku-5-5, body: {'type': 'error', 'error': {'type': 'invalid_request_error', 'message': 'Unable to download the file. Please verify the URL and try again.'}, 'request_id': 'req_011ChoD9GZUy9BcL8qNC6d1w'}

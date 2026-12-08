@@ -1,0 +1,1 @@
+Python's built-in library for writing concurrent code using async/await, where a single thread switches between tasks whenever one is waiting on I/O.

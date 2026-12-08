@@ -86,7 +86,7 @@ $Course = @{
             ,@('Instructions: giving the agent a role', 7, @('Static instructions', 'Instructions that control the answer style'))
             ,@('Instructions vs system prompts', 6, @('The system_prompt parameter', 'How instructions and system prompts behave with history'))
             ,@('Dynamic instructions with decorators', 7, @('The @agent.instructions decorator', 'Instructions with the current date'))
-            ,@('Model settings: temperature and max tokens', 7, @('temperature', 'max_tokens', 'Settings per agent vs per run'))
+            ,@('Model settings: thinking effort and max tokens', 7, @('thinking effort', 'max_tokens', 'Settings per agent vs per run'))
             ,@('Switching providers with one line', 7, @('OpenAI model strings', 'Google Gemini model strings', 'Model and provider objects'))
             ,@('Running local models with Ollama', 8, @('Running a model in Ollama', 'Connecting Pydantic AI to Ollama'))
             ,@('Tokens, usage and cost', 7, @('Reading request and response tokens', 'Estimating the cost of a run'))

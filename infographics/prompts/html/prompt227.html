@@ -39,16 +39,20 @@ host = <span class="ty">Agent</span>(<span class="st">&quot;anthropic:claude-son
              instructions=<span class="st">&quot;Use get_jokes, pick the best.&quot;</span>)
 
 <span class="fn">@host.tool</span>
-<span class="kw">async</span> <span class="kw">def</span> get_jokes(ctx: <span class="ty">RunContext</span>, n: <span class="ty">int</span>) -&gt; <span class="ty">list</span>[<span class="ty">str</span>]:
-    r = <span class="kw">await</span> joke_writer.run(<span class="st">f&quot;Write {n} jokes.&quot;</span>,
+<span class="kw">async</span> <span class="kw">def</span> get_jokes(ctx: <span class="ty">RunContext</span>, topic: <span class="ty">str</span>,
+                    n: <span class="ty">int</span>) -&gt; <span class="ty">list</span>[<span class="ty">str</span>]:
+    r = <span class="kw">await</span> joke_writer.run(<span class="st">f&quot;Write {n} jokes about {topic}.&quot;</span>,
                               usage=ctx.usage)
     <span class="kw">return</span> r.output
 
 result = host.run_sync(<span class="st">&quot;Tell me a joke about cats.&quot;</span>)
 print(result.output)
 print(<span class="st">&quot;requests:&quot;</span>, result.usage.requests)</pre><pre class="out"><span class="p">&gt;</span> python delegation.py
-Why did the cat sit on the laptop?
-To keep an eye on the mouse!
+Here&#x27;s the best of the five I pulled:
+
+**Why did the cat sit on the computer?**
+It wanted to keep an eye on the mouse. 🐱🖱️
+…
 requests: 3</pre></div></div></div></div></div></div>
 <div class="foot"><span class="try"><b>Try it:</b> pass <code class="i">usage_limits=UsageLimits(request_limit=2)</code> and see the run stop.</span><span class="brand">Pydantic AI · The 250-Prompt Method</span></div>
 </div></body></html>

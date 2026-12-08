@@ -46,7 +46,7 @@ text = <span class="st">&quot;Paid on 3rd Dec 2026: 12,40 EUR + 2,60 EUR VAT&quo
 <span class="kw">for</span> cls <span class="kw">in</span> (<span class="ty">Plain</span>, <span class="ty">Described</span>):
     a = <span class="ty">Agent</span>(<span class="st">&quot;anthropic:claude-haiku-5-5&quot;</span>, output_type=cls)
     print(cls.__name__, a.run_sync(text).output)</pre><pre class="out"><span class="p">&gt;</span> python field_desc.py
-Plain date=&#x27;3rd Dec 2026&#x27; amount=15.0
+Plain date=&#x27;2026-12-03&#x27; amount=15.0
 Described date=&#x27;2026-12-03&#x27; amount=12.4</pre></div></div></div></div></div></div>
 <div class="foot"><span class="try"><b>Try it:</b> add <code class="i">currency: str</code> with the description &quot;ISO code like EUR&quot; and test 3 receipts.</span><span class="brand">Pydantic AI · The 250-Prompt Method</span></div>
 </div></body></html>

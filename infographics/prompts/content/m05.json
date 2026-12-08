@@ -40,7 +40,7 @@
   },
   "code": "from datetime import datetime\nfrom pydantic_ai import Agent\n\nagent = Agent(\"anthropic:claude-haiku-5-5\")\n\n@agent.tool_plain\ndef current_time() -> str:\n    \"\"\"Return the current local time as HH:MM.\"\"\"\n    return datetime.now().strftime(\"%H:%M\")\n\nresult = agent.run_sync(\"What time is it now?\")\nprint(result.output)",
   "codeLabel": "time_tool.py",
-  "output": "> python time_tool.py\nIt's 14:32 right now.",
+  "output": "> python time_tool.py\nIt's currently 00:09 (12:09 AM) local time.",
   "takeaways": [
    "`@agent.tool_plain` turns a function into a tool.",
    "`tool_plain` = the tool needs no run context.",
@@ -118,7 +118,7 @@
    ]
   },
   "code": "import random\nfrom pydantic_ai import Agent\nagent = Agent(\"anthropic:claude-haiku-5-5\")\n\n@agent.tool_plain\ndef roll_die(sides: int = 6) -> int:\n    \"\"\"Roll one die with the given number of sides.\"\"\"\n    return random.randint(1, sides)\n\n@agent.tool_plain\ndef flip_coin() -> str:\n    \"\"\"Flip a coin. Returns heads or tails.\"\"\"\n    return random.choice([\"heads\", \"tails\"])\n\nfor q in [\"Roll a d20\", \"Heads or tails?\", \"Peru capital?\"]:\n    print(q, \"→\", agent.run_sync(q).output)",
-  "output": "> python dice_coin.py\nRoll a d20 → You rolled a 17!\nHeads or tails? → It's tails.\nPeru capital? → Lima.",
+  "output": "> python dice_coin.py\nRoll a d20 → You rolled a **19** on the d20.\nHeads or tails? → The coin landed on\n**heads**.\nPeru capital? → The capital of Peru is\n**Lima**.",
   "takeaways": [
    "The model picks a tool by matching the question.",
    "No tool fits? It simply answers on its own.",
@@ -220,7 +220,7 @@
   },
   "code": "import httpx\nfrom pydantic_ai import Agent\nagent = Agent(\"anthropic:claude-haiku-5-5\")\nURL = \"https://api.open-meteo.com/v1/forecast\"\n\n@agent.tool_plain\nasync def weather(lat: float, lon: float) -> dict:\n    \"\"\"Current temperature (°C) and wind at a place.\"\"\"\n    params = {\"latitude\": lat, \"longitude\": lon,\n              \"current\": \"temperature_2m,wind_speed_10m\"}\n    async with httpx.AsyncClient(timeout=10) as client:\n        r = await client.get(URL, params=params)\n        r.raise_for_status()\n        return r.json()[\"current\"]\n\nprint(agent.run_sync(\"Weather in Madrid now?\").output)",
   "codeLabel": "weather_tool.py",
-  "output": "> python weather_tool.py\nIt's 18.4 °C in Madrid with a light\nwind of 7 km/h.",
+  "output": "> python weather_tool.py\nMadrid is currently 4.0 °C, with a light wind\nof 3.2 km/h. The reading is from 23:00 on 7\nDecember 2026.",
   "takeaways": [
    "Network tools should be `async` and use a timeout.",
    "Return a small dict, not the whole response.",
@@ -522,7 +522,7 @@
   },
   "code": "from pydantic import BaseModel\nfrom pydantic_ai import Agent\nclass PackingList(BaseModel):\n    city: str\n    temp_c: float\n    items: list[str]\n\nagent = Agent(\"anthropic:claude-haiku-5-5\",\n              output_type=PackingList)\n\n@agent.tool_plain\ndef weather(city: str) -> dict:\n    \"\"\"Forecast for a city.\"\"\"\n    return {\"temp_c\": 21.0, \"rain\": True}\n\nprint(agent.run_sync(\"Pack for Lisbon\").output)",
   "codeLabel": "packing.py",
-  "output": "> python packing.py\ncity='Lisbon' temp_c=21.0\nitems=['umbrella', 'light jacket',\n'sunglasses', 'walking shoes']",
+  "output": "> python packing.py\ncity='Lisbon' temp_c=21.0 items=['Light layers\nand a sweater for cool evenings', 'Light rain\njacket or compact umbrella', 'Comfortable\nwalking shoes with good grip for hilly,\ncobbled streets', 'Sunscreen and sunglasses',\n'Refillable water bottle', 'Universal power\nadapter (Type C/F)', 'Swimsuit if visiting\nbeaches']",
   "takeaways": [
    "Tools and `output_type` work in the same run.",
    "The final answer is validated like any output.",

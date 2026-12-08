@@ -47,8 +47,8 @@ ask = <span class="kw">lambda</span> c: agent.run(<span class="st">f&quot;Capita
     results = <span class="kw">await</span> asyncio.gather(*map(ask, countries))
     print(<span class="st">f&quot;gather:     {time.perf_counter() - t:.1f}s&quot;</span>)
     print([r.output <span class="kw">for</span> r <span class="kw">in</span> results])</pre><pre class="out"><span class="p">&gt;</span> python gather.py
-sequential: 3.4s
-gather:     1.2s
+sequential: 1.9s
+gather:     0.7s
 [&#x27;Paris&#x27;, &#x27;Lima&#x27;, &#x27;Tokyo&#x27;]</pre></div></div><div class="callout warn"><div class="ct">Mind the rate limit</div>100 calls at once can trigger HTTP 429. Cap it with an <code class="i">asyncio.Semaphore</code>, or <code class="i">Agent(..., max_concurrency=5)</code>.</div></div></div></div></div>
 <div class="foot"><span class="try"><b>Try it:</b> gather 10 questions, then add <code class="i">max_concurrency=3</code> and compare the time.</span><span class="brand">Pydantic AI · The 250-Prompt Method</span></div>
 </div></body></html>
