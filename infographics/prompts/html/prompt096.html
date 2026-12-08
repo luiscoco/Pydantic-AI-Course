@@ -28,8 +28,9 @@ addEventListener('load', () => {
     <div class="hook">Structured output is plain Pydantic data, so saving it is easy: <code class="i">model_dump()</code> gives you <b>dicts</b>, ready for <code class="i">json</code> or <code class="i">csv</code>.</div>
     <div class="badges"><span class="badge kind">Concept</span><span class="badge">Module 4 · Structured output</span></div>
   </div>
+  <div class="side"><div class="logos"><img class="pai" src="../logos/pydantic-ai.svg" alt="Pydantic AI"></div>
   <div class="ask"><div class="k"><span class="who">💬</span>Prompt #96 · send this to Claude</div>
-    <p>Show me how to save structured outputs to JSON or CSV files after the run.</p></div>
+    <p>Show me how to save structured outputs to JSON or CSV files after the run.</p></div></div>
 </header>
 <div class="main"><div class="fit"><div class="cols two"><div class="col"><div class="blk"><div class="label"><div class="num">1</div><h2>Which file format?</h2></div><div class="compare neutral"><div class="col left"><h3>JSON</h3><ul><li>Keeps nesting and lists</li><li>Easy to load back with Pydantic</li><li>Best for programs and APIs</li></ul></div><div class="col right"><h3>CSV</h3><ul><li>Flat rows and columns</li><li>Opens in Excel</li><li>Best for people and reports</li></ul></div></div></div><div class="takeaways"><h3>Key takeaways</h3><div class="tk"><code class="i">model_dump()</code> turns a model into a dict.</div><div class="tk">JSON keeps nested data; CSV needs flat rows.</div><div class="tk">Always write files with <code class="i">encoding=&quot;utf-8&quot;</code>.</div><div class="tk">Use <code class="i">newline=&quot;&quot;</code> with <code class="i">csv</code> on Windows.</div></div></div><div class="col"><div class="blk"><div class="label"><div class="num">2</div><h2>save_output.py</h2></div><div class="col" style="gap:12px"><pre class="code"><span class="kw">import</span> csv, json
 <span class="kw">from</span> pathlib <span class="kw">import</span> <span class="ty">Path</span>

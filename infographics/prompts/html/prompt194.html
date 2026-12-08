@@ -28,8 +28,9 @@ addEventListener('load', () => {
     <div class="hook">The text in <code class="i">ModelRetry</code> is <b>all the model sees</b> about what went wrong. Say what was wrong, what is allowed, and give an example.</div>
     <div class="badges"><span class="badge kind">Concept</span><span class="badge">Module 8 · Async, streaming, validation and retries</span></div>
   </div>
+  <div class="side"><div class="logos"><img class="pai" src="../logos/pydantic-ai.svg" alt="Pydantic AI"></div>
   <div class="ask"><div class="k"><span class="who">💬</span>Prompt #194 · send this to Claude</div>
-    <p>Show me how to give the model a helpful error message so it fixes its own mistake on retry.</p></div>
+    <p>Show me how to give the model a helpful error message so it fixes its own mistake on retry.</p></div></div>
 </header>
 <div class="main"><div class="fit"><div class="cols two"><div class="col"><div class="blk"><div class="label"><div class="num">1</div><h2>Same failure, two messages</h2></div><div class="compare"><div class="col left"><h3>Unhelpful</h3><ul><li>&quot;Error&quot;</li><li>&quot;Invalid input&quot;</li><li>&quot;Not found&quot;</li></ul></div><div class="col right"><h3>Helpful</h3><ul><li>&quot;&#x27;ib 3170&#x27; is not a flight code&quot;</li><li>&quot;Use 2 capital letters + 3-4 digits&quot;</li><li>&quot;e.g. &#x27;IB3170&#x27;. Known: IB3170, VY1001&quot;</li></ul></div></div></div><div class="takeaways"><h3>Key takeaways</h3><div class="tk">What was wrong + what&#x27;s allowed + an example.</div><div class="tk">List valid options when there are few.</div><div class="tk">Short, specific messages save retries.</div><div class="tk">Never put secrets in error text.</div></div></div><div class="col"><div class="blk"><div class="label"><div class="num">2</div><h2>flight_tool.py</h2></div><div class="col" style="gap:12px"><pre class="code"><span class="kw">import</span> re
 <span class="kw">from</span> pydantic_ai <span class="kw">import</span> <span class="ty">ModelRetry</span>

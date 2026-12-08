@@ -28,8 +28,9 @@ addEventListener('load', () => {
     <div class="hook">Ten questions on <b>testing, evals and observability</b>. Answer each in your own words, then let Claude check you.</div>
     <div class="badges"><span class="badge kind">Review</span><span class="badge">Module 9 · Testing, evals and observability</span></div>
   </div>
+  <div class="side"><div class="logos"><img class="pai" src="../logos/pydantic-ai.svg" alt="Pydantic AI"></div>
   <div class="ask"><div class="k"><span class="who">💬</span>Prompt #225 · send this to Claude</div>
-    <p>Module 9 review: quiz me with 10 questions on testing, evals and observability.</p></div>
+    <p>Module 9 review: quiz me with 10 questions on testing, evals and observability.</p></div></div>
 </header>
 <div class="main"><div class="fit"><div class="cols two"><div class="col"><div class="blk"><div class="label"><div class="num">1</div><h2>What the quiz covers</h2></div><table class="t"><tr><th>Topic</th><th>Sample question</th></tr><tr><td>TestModel / FunctionModel</td><td>Which one lets you choose the exact tool call?</td></tr><tr><td>override + fixtures</td><td>Why does app code stay unchanged?</td></tr><tr><td>ALLOW_MODEL_REQUESTS</td><td>What happens if a test hits a real model?</td></tr><tr><td>Evals</td><td>What are Case, Dataset and Evaluator?</td></tr><tr><td>LLMJudge</td><td>When do you need a judge instead of <code class="i">==</code>?</td></tr><tr><td>Tracing</td><td>What is the difference between a trace and a span?</td></tr></table></div><div class="takeaways"><h3>Key takeaways</h3><div class="tk">Answer before you look anything up.</div><div class="tk">Explain *why*, not just *what*.</div><div class="tk">Re-read the prompts behind any wrong answer.</div></div></div><div class="col"><div class="blk"><div class="label"><div class="num">2</div><h2>In code</h2></div><div class="col" style="gap:12px"><pre class="code"><span class="kw">with</span> agent.override(model=<span class="ty">TestModel</span>(call_tools=[])):
     r = agent.run_sync(<span class="st">&quot;hi&quot;</span>)

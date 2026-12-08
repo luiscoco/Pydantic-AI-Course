@@ -127,6 +127,32 @@ def visual(v: dict) -> str:
     raise ValueError(f"unknown visual type {t!r}")
 
 
+# Model ids in a page's code -> (provider logo, label). Ids not listed (e.g. claude-haiku-0, a deliberately
+# wrong name on the fallback page, or "test") get no chip: only real models the code can call are shown.
+MODELS = {
+    "claude-haiku-5-5": ("claude", "Claude", "Haiku 5.5"),
+    "claude-sonnet-5-5": ("claude", "Claude", "Sonnet 5.5"),
+    "claude-opus-5-5": ("claude", "Claude", "Opus 5.5"),
+    "gpt-5": ("openai", "OpenAI", "GPT-5"),
+    "text-embedding-3-small": ("openai", "OpenAI", "text-embedding-3-small"),
+}
+
+
+def logos(code: str) -> str:
+    """The upper-right logo row: Pydantic AI, then one chip per AI provider the page's code calls."""
+    found = {}
+    for model_id in re.findall(r"[\w.-]+", code):
+        if model_id in MODELS:
+            logo, brand, name = MODELS[model_id]
+            names = found.setdefault((logo, brand), [])
+            if name not in names:
+                names.append(name)
+    chips = "".join(f'<span class="model"><img src="../logos/{logo}.svg" alt="">{brand} {" · ".join(names)}</span>'
+                    for (logo, brand), names in found.items())
+    sep = '<span class="sep"></span>' if chips else ""
+    return f'<div class="logos"><img class="pai" src="../logos/pydantic-ai.svg" alt="Pydantic AI">{sep}{chips}</div>'
+
+
 def page(p: dict, module: dict, c: dict) -> str:
     n = p["n"]
     badges = [f'<span class="badge kind">{KIND.get(c.get("kind"), "Concept")}</span>',
@@ -193,8 +219,9 @@ addEventListener('load', () => {{
     <div class="hook">{inline(c["hook"])}</div>
     <div class="badges">{"".join(badges)}</div>
   </div>
+  <div class="side">{logos(c.get("code", ""))}
   <div class="ask"><div class="k"><span class="who">💬</span>Prompt #{n} · send this to Claude</div>
-    <p>{html.escape(prompt_text)}</p></div>
+    <p>{html.escape(prompt_text)}</p></div></div>
 </header>
 <div class="main"><div class="fit">{cols}</div></div>
 <div class="foot"><span class="try"><b>Try it:</b> {inline(c["tryit"])}</span><span class="brand">Pydantic AI · The 250-Prompt Method</span></div>

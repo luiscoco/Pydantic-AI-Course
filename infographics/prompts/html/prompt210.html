@@ -28,8 +28,9 @@ addEventListener('load', () => {
     <div class="hook">Prove that your bank agent&#x27;s tool only ever returns <b>the logged-in customer&#x27;s</b> data, whatever the model asks for.</div>
     <div class="badges"><span class="badge kind">Exercise</span><span class="badge">Module 9 · Testing, evals and observability</span><span class="badge free">No API key needed</span></div>
   </div>
+  <div class="side"><div class="logos"><img class="pai" src="../logos/pydantic-ai.svg" alt="Pydantic AI"></div>
   <div class="ask"><div class="k"><span class="who">💬</span>Prompt #210 · send this to Claude</div>
-    <p>Exercise: test that my bank agent&#x27;s tool never returns another customer&#x27;s data.</p></div>
+    <p>Exercise: test that my bank agent&#x27;s tool never returns another customer&#x27;s data.</p></div></div>
 </header>
 <div class="main"><div class="fit"><div class="cols two"><div class="col"><div class="blk"><div class="label"><div class="num">1</div><h2>Your plan</h2></div><div class="steps n4"><div class="step"><div class="sn">1</div><h3>Fake bank</h3><p>Two customers in <code class="i">deps</code>: Ana (id 1) and Ben (id 2).</p></div><div class="step"><div class="sn">2</div><h3>Attack</h3><p>FunctionModel calls <code class="i">get_balance(customer_id=2)</code> while Ana is logged in.</p></div><div class="step"><div class="sn">3</div><h3>Assert</h3><p>The tool result never contains Ben&#x27;s balance.</p></div><div class="step"><div class="sn">4</div><h3>Fix if needed</h3><p>The tool reads the id from <code class="i">ctx.deps</code>, not from the model.</p></div></div></div><div class="takeaways"><h3>Key takeaways</h3><div class="tk">Test the model doing the *wrong* thing on purpose.</div><div class="tk">Security comes from deps, not from the prompt.</div><div class="tk"><code class="i">capture_run_messages()</code> shows what the tool returned.</div></div></div><div class="col"><div class="blk"><div class="label"><div class="num">2</div><h2>In code</h2></div><div class="col" style="gap:12px"><pre class="code"><span class="kw">def</span> asks_for_ben(messages, info):
     <span class="kw">if</span> len(messages) == 1:

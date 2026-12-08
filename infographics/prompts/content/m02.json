@@ -396,7 +396,7 @@
   },
   "code": "import argparse\nfrom pydantic_ai import Agent\n\nMODELS = {\n    \"fast\": \"anthropic:claude-haiku-5-5\",\n    \"smart\": \"anthropic:claude-sonnet-5-5\",\n    \"test\": \"test\",\n}\nparser = argparse.ArgumentParser()\nparser.add_argument(\"prompt\")\nparser.add_argument(\"--model\", choices=MODELS, default=\"test\")\nargs = parser.parse_args()\n\nresult = Agent(MODELS[args.model]).run_sync(args.prompt)\nprint(f\"[{args.model}] {result.output}\")",
   "codeLabel": "switch.py",
-  "output": "> python switch.py \"Hi\" --model test\n[test] success (no tool calls)\n> python switch.py \"Hi\" --model fast\n[fast] Hello! How can I help you today?",
+  "output": "> python switch.py \"Hi\" --model test\n[test] success (no tool calls)\n> python switch.py \"Hi\" --model fast\n[fast] Hi there! How can I help you today?",
   "takeaways": [
    "`choices=` rejects unknown names for you.",
    "Defaulting to `test` keeps runs free.",

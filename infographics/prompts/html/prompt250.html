@@ -28,8 +28,9 @@ addEventListener('load', () => {
     <div class="hook">Two questions per module, <b>20 in total</b>. Answer all of them first, then ask Claude to <b>grade</b> each and explain any mistakes.</div>
     <div class="badges"><span class="badge kind">Review</span><span class="badge">Module 10 · Multi-agent apps, MCP and capstone projects</span></div>
   </div>
+  <div class="side"><div class="logos"><img class="pai" src="../logos/pydantic-ai.svg" alt="Pydantic AI"></div>
   <div class="ask"><div class="k"><span class="who">💬</span>Prompt #250 · send this to Claude</div>
-    <p>Final review: give me a 20-question exam covering all ten modules, then grade my answers.</p></div>
+    <p>Final review: give me a 20-question exam covering all ten modules, then grade my answers.</p></div></div>
 </header>
 <div class="main"><div class="fit"><div class="cols two"><div class="col"><div class="blk"><div class="label"><div class="num">1</div><h2>What the exam covers</h2></div><table class="t"><tr><th>Modules</th><th>Topics</th></tr><tr><td>1–2</td><td>Python &amp; Pydantic basics, setup, your first agent</td></tr><tr><td>3–4</td><td>instructions, system prompts, structured output</td></tr><tr><td>5–6</td><td>tools, dependencies and <code class="i">RunContext</code></td></tr><tr><td>7–8</td><td>message history, async, streaming, retries</td></tr><tr><td>9–10</td><td>tests, evals, tracing, multi-agent, MCP, RAG</td></tr></table></div><div class="takeaways"><h3>Key takeaways</h3><div class="tk">Answer without notes first.</div><div class="tk">Ask for a score per module.</div><div class="tk">Revisit the prompts of your weakest modules.</div></div></div><div class="col"><div class="blk"><div class="label"><div class="num">2</div><h2>In code</h2></div><div class="col" style="gap:12px"><pre class="code"><span class="fn">@agent.tool</span>
 <span class="kw">async</span> <span class="kw">def</span> ask_expert(ctx: <span class="ty">RunContext</span>, q: <span class="ty">str</span>) -&gt; <span class="ty">str</span>:

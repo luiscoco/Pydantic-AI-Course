@@ -28,8 +28,9 @@ addEventListener('load', () => {
     <div class="hook">A long workflow may stop (a crash, a deploy, waiting for a human). If the <b>state is saved</b> after each step, the next run can <b>pick up where it left off</b>.</div>
     <div class="badges"><span class="badge kind">Concept</span><span class="badge">Module 10 · Multi-agent apps, MCP and capstone projects</span></div>
   </div>
+  <div class="side"><div class="logos"><img class="pai" src="../logos/pydantic-ai.svg" alt="Pydantic AI"></div>
   <div class="ask"><div class="k"><span class="who">💬</span>Prompt #233 · send this to Claude</div>
-    <p>Teach me graph state persistence so a long workflow can pause and resume.</p></div>
+    <p>Teach me graph state persistence so a long workflow can pause and resume.</p></div></div>
 </header>
 <div class="main"><div class="fit"><div class="cols two"><div class="col"><div class="blk"><div class="label"><div class="num">1</div><h2>Save, stop, load, continue</h2></div><div class="flow"><div class="fbox c-slate"><div class="k">Step done</div><div class="v">ctx.state</div><p>update the state</p></div><div class="sep">→</div><div class="fbox c-blue"><div class="k">Save</div><div class="v">state.json</div><p>after every node</p></div><div class="sep">→</div><div class="fbox c-purple"><div class="k">Pause</div><div class="v">crash / human</div><p>the process may end</p></div><div class="sep">→</div><div class="fbox c-teal"><div class="k">Resume</div><div class="v">load + run</div><p>nodes skip finished work</p></div></div></div><div class="takeaways"><h3>Key takeaways</h3><div class="tk">Keep all progress in the state dataclass.</div><div class="tk">Save after every node; load before running.</div><div class="tk">Nodes check the state and skip finished steps.</div></div></div><div class="col"><div class="blk"><div class="label"><div class="num">2</div><h2>In code</h2></div><div class="col" style="gap:12px"><pre class="code"><span class="kw">from</span> pathlib <span class="kw">import</span> <span class="ty">Path</span>
 <span class="kw">from</span> pydantic <span class="kw">import</span> <span class="ty">TypeAdapter</span>

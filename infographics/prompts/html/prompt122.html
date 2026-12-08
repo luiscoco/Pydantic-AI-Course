@@ -28,8 +28,9 @@ addEventListener('load', () => {
     <div class="hook">A model can ask for <b>several tools in one response</b>. Pydantic AI runs them <b>concurrently</b>, so three 1-second calls take about 1 second, not 3.</div>
     <div class="badges"><span class="badge kind">Concept</span><span class="badge">Module 5 · Tools</span></div>
   </div>
+  <div class="side"><div class="logos"><img class="pai" src="../logos/pydantic-ai.svg" alt="Pydantic AI"><span class="sep"></span><span class="model"><img src="../logos/claude.svg" alt="">Claude Haiku 5.5</span></div>
   <div class="ask"><div class="k"><span class="who">💬</span>Prompt #122 · send this to Claude</div>
-    <p>Explain parallel tool calls and how Pydantic AI runs several tools at once.</p></div>
+    <p>Explain parallel tool calls and how Pydantic AI runs several tools at once.</p></div></div>
 </header>
 <div class="main"><div class="fit"><div class="cols two"><div class="col"><div class="blk"><div class="label"><div class="num">1</div><h2>Same two calls, two modes</h2></div><div class="compare neutral"><div class="col left"><h3>Parallel (default)</h3><ul><li>weather ▮▮▮▮</li><li>exchange_rate ▮▮▮▮</li><li>Total ≈ the slowest call</li></ul></div><div class="col right"><h3>Sequential</h3><ul><li>weather ▮▮▮▮</li><li>exchange_rate ……▮▮▮▮</li><li>Total = sum of all calls</li></ul></div></div></div><div class="takeaways"><h3>Key takeaways</h3><div class="tk">One model response can hold many <code class="i">ToolCallPart</code>s.</div><div class="tk">They run concurrently; async tools benefit most.</div><div class="tk">One tool must run alone? <code class="i">sequential=True</code> on it.</div><div class="tk">Tools sharing data must be safe to run together.</div></div></div><div class="col"><div class="blk"><div class="label"><div class="num">2</div><h2>parallel.py</h2></div><div class="col" style="gap:12px"><pre class="code"><span class="kw">import</span> asyncio, time
 <span class="kw">from</span> pydantic_ai <span class="kw">import</span> <span class="ty">Agent</span>

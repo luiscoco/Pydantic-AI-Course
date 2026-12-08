@@ -28,8 +28,9 @@ addEventListener('load', () => {
     <div class="hook">Run the <b>same dataset</b> against two prompt versions (or two models), then print one report with the other as its <b>baseline</b> to see what changed.</div>
     <div class="badges"><span class="badge kind">Concept</span><span class="badge">Module 9 · Testing, evals and observability</span></div>
   </div>
+  <div class="side"><div class="logos"><img class="pai" src="../logos/pydantic-ai.svg" alt="Pydantic AI"></div>
   <div class="ask"><div class="k"><span class="who">💬</span>Prompt #216 · send this to Claude</div>
-    <p>Show me how to read an eval report and compare two prompt versions or two models.</p></div>
+    <p>Show me how to read an eval report and compare two prompt versions or two models.</p></div></div>
 </header>
 <div class="main"><div class="fit"><div class="cols two"><div class="col"><div class="blk"><div class="label"><div class="num">1</div><h2>What each column tells you</h2></div><table class="t"><tr><th>Column</th><th>Read it as</th></tr><tr><td>Case ID</td><td>which example (use clear names)</td></tr><tr><td>Assertions</td><td>one ✔ / ✗ per evaluator</td></tr><tr><td>Scores</td><td>numbers like 0.8 from scoring evaluators</td></tr><tr><td>Duration</td><td>time per case; averages at the bottom</td></tr><tr><td><code class="i">old → new</code></td><td>what changed versus the baseline run</td></tr></table></div><div class="takeaways"><h3>Key takeaways</h3><div class="tk">Same cases + same evaluators = fair comparison.</div><div class="tk"><code class="i">print(baseline=...)</code> shows the difference per case.</div><div class="tk">Look at the failing cases, not only the average.</div><div class="tk">A better average can still break one key case.</div></div></div><div class="col"><div class="blk"><div class="label"><div class="num">2</div><h2>In code</h2></div><div class="col" style="gap:12px"><pre class="code">r1 = dataset.evaluate_sync(answer_v1, name=<span class="st">&quot;v1&quot;</span>)
 r2 = dataset.evaluate_sync(answer_v2, name=<span class="st">&quot;v2&quot;</span>)

@@ -28,8 +28,9 @@ addEventListener('load', () => {
     <div class="hook">A tool is <b>just a Python function</b>. Call it directly in a test, with no agent and no model, to check its logic quickly.</div>
     <div class="badges"><span class="badge kind">Concept</span><span class="badge">Module 9 · Testing, evals and observability</span><span class="badge free">No API key needed</span></div>
   </div>
+  <div class="side"><div class="logos"><img class="pai" src="../logos/pydantic-ai.svg" alt="Pydantic AI"></div>
   <div class="ask"><div class="k"><span class="who">💬</span>Prompt #209 · send this to Claude</div>
-    <p>Teach me how to test tools as plain functions, separately from the agent.</p></div>
+    <p>Teach me how to test tools as plain functions, separately from the agent.</p></div></div>
 </header>
 <div class="main"><div class="fit"><div class="cols two"><div class="col"><div class="blk"><div class="label"><div class="num">1</div><h2>Two kinds of tool test</h2></div><div class="compare neutral"><div class="col left"><h3>Direct call (most tests)</h3><ul><li>call <code class="i">convert(10, &#x27;EUR&#x27;)</code> yourself</li><li>test edge cases: zero, bad input</li><li>milliseconds, no model at all</li></ul></div><div class="col right"><h3>Through the agent (a few)</h3><ul><li>check the tool is <b>registered</b></li><li>check the args schema is right</li><li>use TestModel or FunctionModel</li></ul></div></div></div><div class="takeaways"><h3>Key takeaways</h3><div class="tk"><code class="i">@agent.tool_plain</code> returns your function unchanged.</div><div class="tk">Test logic directly; test wiring through the agent.</div><div class="tk"><code class="i">pytest.raises(ModelRetry)</code> checks retry paths.</div></div></div><div class="col"><div class="blk"><div class="label"><div class="num">2</div><h2>In code</h2></div><div class="col" style="gap:12px"><pre class="code"><span class="kw">import</span> pytest
 <span class="kw">from</span> pydantic_ai <span class="kw">import</span> <span class="ty">ModelRetry</span>

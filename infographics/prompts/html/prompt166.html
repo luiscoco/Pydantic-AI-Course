@@ -28,8 +28,9 @@ addEventListener('load', () => {
     <div class="hook">Copy the messages, replace secrets like <b>emails</b> with a placeholder, and save the clean copy. Use <code class="i">dataclasses.replace</code>: never edit messages in place.</div>
     <div class="badges"><span class="badge kind">Concept</span><span class="badge">Module 7 · Conversations and message history</span></div>
   </div>
+  <div class="side"><div class="logos"><img class="pai" src="../logos/pydantic-ai.svg" alt="Pydantic AI"></div>
   <div class="ask"><div class="k"><span class="who">💬</span>Prompt #166 · send this to Claude</div>
-    <p>Show me how to filter sensitive data out of history before storing it.</p></div>
+    <p>Show me how to filter sensitive data out of history before storing it.</p></div></div>
 </header>
 <div class="main"><div class="fit"><div class="cols two"><div class="col"><div class="blk"><div class="label"><div class="num">1</div><h2>Clean before you save</h2></div><div class="flow"><div class="fbox c-slate"><div class="k">Run</div><div class="v">all_messages()</div><p>contains ana@mail.com</p></div><div class="sep">→</div><div class="fbox c-blue"><div class="k">Redact</div><div class="v">redact(msgs)</div><p>regex → [EMAIL]</p></div><div class="sep">→</div><div class="fbox c-purple"><div class="k">Save</div><div class="v">save(id, clean)</div><p>DB never sees the secret</p></div></div></div><div class="takeaways"><h3>Key takeaways</h3><div class="tk">Build new messages with <code class="i">dataclasses.replace</code>.</div><div class="tk">Redact user prompts <b>and</b> model replies.</div><div class="tk">Regex for emails, phones, card numbers…</div><div class="tk">Storage and provider are two separate leaks.</div></div></div><div class="col"><div class="blk"><div class="label"><div class="num">2</div><h2>redact.py</h2></div><div class="col" style="gap:12px"><pre class="code"><span class="kw">import</span> re
 <span class="kw">from</span> dataclasses <span class="kw">import</span> replace

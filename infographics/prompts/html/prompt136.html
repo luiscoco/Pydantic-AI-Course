@@ -28,8 +28,9 @@ addEventListener('load', () => {
     <div class="hook">In tests, pass a <b>fake</b> dependency (and a fake model). The agent code stays the same; only what you inject changes.</div>
     <div class="badges"><span class="badge kind">Concept</span><span class="badge">Module 6 · Dependencies and RunContext</span></div>
   </div>
+  <div class="side"><div class="logos"><img class="pai" src="../logos/pydantic-ai.svg" alt="Pydantic AI"></div>
   <div class="ask"><div class="k"><span class="who">💬</span>Prompt #136 · send this to Claude</div>
-    <p>Show me how to swap dependencies in tests, e.g. replace the real database with a fake one.</p></div>
+    <p>Show me how to swap dependencies in tests, e.g. replace the real database with a fake one.</p></div></div>
 </header>
 <div class="main"><div class="fit"><div class="cols two"><div class="col"><div class="blk"><div class="label"><div class="num">1</div><h2>Production vs test</h2></div><div class="compare neutral"><div class="col left"><h3>Production</h3><ul><li><code class="i">deps=Deps(db=RealDatabase())</code></li><li>Real model: costs tokens</li><li>Slow, needs network</li></ul></div><div class="col right"><h3>Test</h3><ul><li><code class="i">deps=Deps(db=FakeDB({...}))</code></li><li><code class="i">TestModel()</code>: free, offline</li><li>Fast and repeatable</li></ul></div></div></div><div class="takeaways"><h3>Key takeaways</h3><div class="tk">Fake deps = no real DB, no network.</div><div class="tk"><code class="i">TestModel</code> calls every tool and costs nothing.</div><div class="tk">Assert on what your tools returned.</div><div class="tk">Same agent object in prod and tests.</div></div></div><div class="col"><div class="blk"><div class="label"><div class="num">2</div><h2>test_bank.py</h2></div><div class="col" style="gap:12px"><pre class="code"><span class="kw">from</span> pydantic_ai.models.test <span class="kw">import</span> <span class="ty">TestModel</span>
 <span class="kw">from</span> bank_agent <span class="kw">import</span> agent, <span class="ty">BankDeps</span>

@@ -28,8 +28,9 @@ addEventListener('load', () => {
     <div class="hook">One line in <code class="i">conftest.py</code> makes <b>any real model call fail</b> during tests. A forgotten <code class="i">override()</code> becomes a loud error, not a surprise bill.</div>
     <div class="badges"><span class="badge kind">Concept</span><span class="badge">Module 9 · Testing, evals and observability</span></div>
   </div>
+  <div class="side"><div class="logos"><img class="pai" src="../logos/pydantic-ai.svg" alt="Pydantic AI"></div>
   <div class="ask"><div class="k"><span class="who">💬</span>Prompt #208 · send this to Claude</div>
-    <p>Explain ALLOW_MODEL_REQUESTS = False and why it stops tests from accidentally calling a paid API.</p></div>
+    <p>Explain ALLOW_MODEL_REQUESTS = False and why it stops tests from accidentally calling a paid API.</p></div></div>
 </header>
 <div class="main"><div class="fit"><div class="cols two"><div class="col"><div class="blk"><div class="label"><div class="num">1</div><h2>You forgot to override the model…</h2></div><div class="compare"><div class="col left"><h3>Without the guard</h3><ul><li>the test calls the real API</li><li>slow, flaky, and <b>costs money</b></li><li>in CI it may leak or fail on keys</li></ul></div><div class="col right"><h3>With the guard</h3><ul><li>the run raises <code class="i">RuntimeError</code> at once</li><li>TestModel / FunctionModel still work</li><li>you fix the test in seconds</li></ul></div></div></div><div class="takeaways"><h3>Key takeaways</h3><div class="tk">Set it once in <code class="i">conftest.py</code>, it guards every test.</div><div class="tk">Fake models (<code class="i">TestModel</code>, <code class="i">FunctionModel</code>) still run.</div><div class="tk">Turns a hidden cost into a clear failure.</div></div></div><div class="col"><div class="blk"><div class="label"><div class="num">2</div><h2>In code</h2></div><div class="col" style="gap:12px"><pre class="code"><span class="cm"># tests/conftest.py</span>
 <span class="kw">from</span> pydantic_ai <span class="kw">import</span> models

@@ -28,8 +28,9 @@ addEventListener('load', () => {
     <div class="hook">Give the agent a <b>name, a voice and fixed habits</b>, then keep the conversation in <code class="i">message_history</code> so it remembers itself.</div>
     <div class="badges"><span class="badge kind">Concept</span><span class="badge">Module 3 · Instructions and system prompts</span></div>
   </div>
+  <div class="side"><div class="logos"><img class="pai" src="../logos/pydantic-ai.svg" alt="Pydantic AI"><span class="sep"></span><span class="model"><img src="../logos/claude.svg" alt="">Claude Haiku 5.5</span></div>
   <div class="ask"><div class="k"><span class="who">💬</span>Prompt #69 · send this to Claude</div>
-    <p>Show me how to give an agent a persona and keep it consistent over several turns.</p></div>
+    <p>Show me how to give an agent a persona and keep it consistent over several turns.</p></div></div>
 </header>
 <div class="main"><div class="fit"><div class="cols two"><div class="col"><div class="blk"><div class="label"><div class="num">1</div><h2>What keeps a persona stable</h2></div><div class="grid4"><div class="card"><div class="icon">🪪</div><h3>Identity</h3><p>Name and one line of background.</p></div><div class="card"><div class="icon">🗣️</div><h3>Voice</h3><p>Sentence length, favourite words, emoji rule.</p></div><div class="card"><div class="icon">📌</div><h3>Habits</h3><p>&quot;Stay in character on every turn.&quot;</p></div><div class="card"><div class="icon">🧵</div><h3>History</h3><p>Pass <code class="i">message_history</code> so earlier turns are seen.</p></div></div></div><div class="takeaways"><h3>Key takeaways</h3><div class="tk">Describe the voice with concrete habits.</div><div class="tk">Instructions are re-sent on every run.</div><div class="tk">History lets the persona refer back to earlier turns.</div><div class="tk">Check turn 5, not just turn 1.</div></div></div><div class="col"><div class="blk"><div class="label"><div class="num">2</div><h2>persona.py</h2></div><div class="col" style="gap:12px"><pre class="code"><span class="kw">from</span> pydantic_ai <span class="kw">import</span> <span class="ty">Agent</span>
 

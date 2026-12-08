@@ -28,8 +28,9 @@ addEventListener('load', () => {
     <div class="hook">LLM calls spend most of their time <b>waiting</b> on the network. With <code class="i">async</code>, Python can wait for <b>several calls at once</b> instead of one after another.</div>
     <div class="badges"><span class="badge kind">Concept</span><span class="badge">Module 1 · Python and Pydantic foundations</span></div>
   </div>
+  <div class="side"><div class="logos"><img class="pai" src="../logos/pydantic-ai.svg" alt="Pydantic AI"></div>
   <div class="ask"><div class="k"><span class="who">💬</span>Prompt #23 · send this to Claude</div>
-    <p>Teach me async def, await and asyncio.run() from zero with a tiny snippet that runs two tasks at once.</p></div>
+    <p>Teach me async def, await and asyncio.run() from zero with a tiny snippet that runs two tasks at once.</p></div></div>
 </header>
 <div class="main"><div class="fit"><div class="cols two"><div class="col"><div class="blk"><div class="label"><div class="num">1</div><h2>Three keywords</h2></div><div class="grid3"><div class="card"><div class="tag">async def</div><h3>Defines a coroutine</h3><p>Calling it doesn&#x27;t run it yet; it returns something to <code class="i">await</code>.</p></div><div class="card"><div class="tag">await</div><h3>Wait here, let others run</h3><p>Only allowed inside an <code class="i">async def</code>.</p></div><div class="card"><div class="tag">asyncio.run()</div><h3>Starts everything</h3><p>Runs your top-level <code class="i">main()</code> from normal code.</p></div></div></div><div class="takeaways"><h3>Key takeaways</h3><div class="tk">Two 1-second tasks finish in ~1s, not 2s.</div><div class="tk"><code class="i">asyncio.gather()</code> runs awaitables together.</div><div class="tk"><code class="i">await agent.run(...)</code> is the async agent call.</div><div class="tk"><code class="i">run_sync()</code> hides all this for simple scripts.</div></div></div><div class="col"><div class="blk"><div class="label"><div class="num">2</div><h2>two_tasks.py</h2></div><div class="col" style="gap:12px"><pre class="code"><span class="kw">import</span> asyncio, time
 
