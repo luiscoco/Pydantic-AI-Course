@@ -1,11 +1,14 @@
 # Prompt #5 - The agent loop: model, tools, repeat
 # Run prompt: "Roll the dice and tell me the result."
 
+from dotenv import load_dotenv
 import random
 
 from pydantic_ai import Agent
 
-agent = Agent("anthropic:claude-sonnet-5-5")
+load_dotenv()  # reads ANTHROPIC_API_KEY from the .env file in the course folder
+
+agent = Agent("anthropic:claude-haiku-5-5")
 
 
 @agent.tool_plain

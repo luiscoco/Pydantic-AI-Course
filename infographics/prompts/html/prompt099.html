@@ -43,7 +43,7 @@ addEventListener('load', () => {
     shop: <span class="ty">str</span>
     items: <span class="ty">list</span>[<span class="ty">Item</span>]
     total: <span class="ty">Decimal</span> = <span class="ty">Field</span>(description=<span class="st">&quot;Total printed on it&quot;</span>)
-agent = <span class="ty">Agent</span>(<span class="st">&quot;anthropic:claude-sonnet-5-5&quot;</span>, output_type=<span class="ty">Receipt</span>)
+agent = <span class="ty">Agent</span>(<span class="st">&quot;anthropic:claude-haiku-5-5&quot;</span>, output_type=<span class="ty">Receipt</span>)
 rc = agent.run_sync(<span class="ty">Path</span>(<span class="st">&quot;receipt.txt&quot;</span>).read_text(<span class="st">&quot;utf-8&quot;</span>)).output
 calc = sum(i.price <span class="kw">for</span> i <span class="kw">in</span> rc.items)
 print(rc.shop, calc, <span class="st">&quot;OK&quot;</span> <span class="kw">if</span> calc == rc.total <span class="kw">else</span> <span class="st">&quot;MISMATCH&quot;</span>)</pre></div></div></div></div></div></div>

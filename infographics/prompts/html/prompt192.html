@@ -45,7 +45,8 @@ agent = <span class="ty">Agent</span>(<span class="st">&quot;anthropic:claude-ha
     <span class="kw">except</span> <span class="ty">RunCancelled</span> <span class="kw">as</span> e:
         print(<span class="st">&quot;Stopped. Used so far:&quot;</span>, e.usage)
         history = e.all_messages()   <span class="cm"># can resume from here</span></pre><pre class="out"><span class="p">&gt;</span> python stop.py
-Stopped. Used so far: RunUsage(
-  input_tokens=14, requests=1)</pre></div></div><div class="callout warn"><div class="ct">Stopping doesn&#x27;t refund</div>You pay for every token the model produced before the stop. Cancel early to save money, but nothing already generated comes back.</div></div></div></div></div>
+Stopped. Used so far: RunUsage()
+<span class="dim"># cancelled before the first reply arrived,</span>
+<span class="dim"># so nothing was billed yet</span></pre></div></div><div class="callout warn"><div class="ct">Stopping doesn&#x27;t refund</div>You pay for every token the model produced before the stop. Cancel early to save money, but nothing already generated comes back.</div></div></div></div></div>
 <div class="foot"><span class="try"><b>Try it:</b> wire <code class="i">token.cancel</code> to a key press and stop a long story halfway.</span><span class="brand">Pydantic AI · The 250-Prompt Method</span></div>
 </div></body></html>

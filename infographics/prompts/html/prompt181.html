@@ -42,14 +42,14 @@ addEventListener('load', () => {
 agent = <span class="ty">Agent</span>(<span class="st">&quot;anthropic:claude-haiku-5-5&quot;</span>,
               output_type=<span class="ty">Recipe</span>)
 <span class="kw">async</span> <span class="kw">def</span> main():
-    <span class="kw">async</span> <span class="kw">with</span> agent.run_stream(<span class="st">&quot;3-step pancakes&quot;</span>) <span class="kw">as</span> res:
+    <span class="kw">async</span> <span class="kw">with</span> agent.run_stream(<span class="st">&quot;Pancakes in 3 steps, 2 words each&quot;</span>) <span class="kw">as</span> res:
         <span class="kw">async</span> <span class="kw">for</span> partial <span class="kw">in</span> res.stream_output():
             print(partial)
 
 asyncio.run(main())</pre><pre class="out"><span class="p">&gt;</span> python recipe_stream.py
-name=&#x27;Pancakes&#x27; steps=[&#x27;Mix&#x27;]
-name=&#x27;Pancakes&#x27; steps=[&#x27;Mix&#x27;, &#x27;Fry&#x27;]
-name=&#x27;Pancakes&#x27; steps=[&#x27;Mix&#x27;, &#x27;Fry&#x27;, &#x27;Ea&#x27;]
-name=&#x27;Pancakes&#x27; steps=[&#x27;Mix&#x27;, &#x27;Fry&#x27;, &#x27;Eat&#x27;]</pre></div></div><div class="callout tip"><div class="ct">Why no early items?</div>A partial only passes once every <b>required</b> field has started. Give fields defaults (e.g. <code class="i">steps: list[str] = []</code>) to see items sooner.</div></div></div></div></div>
+name=&#x27;Pancakes&#x27; steps=[&#x27;Mix batter&#x27;, &#x27;Heat
+pan&#x27;, &#x27;Flip pancakes&#x27;]
+name=&#x27;Pancakes&#x27; steps=[&#x27;Mix batter&#x27;, &#x27;Heat
+pan&#x27;, &#x27;Flip pancakes&#x27;]</pre></div></div><div class="callout tip"><div class="ct">Why no early items?</div>A partial only passes once every <b>required</b> field has started. Give fields defaults (e.g. <code class="i">steps: list[str] = []</code>) to see items sooner.</div></div></div></div></div>
 <div class="foot"><span class="try"><b>Try it:</b> add <code class="i">calories: int = 0</code> and watch when it appears in the stream.</span><span class="brand">Pydantic AI · The 250-Prompt Method</span></div>
 </div></body></html>

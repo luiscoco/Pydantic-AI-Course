@@ -39,14 +39,19 @@ addEventListener('load', () => {
 <span class="kw">class</span> <span class="ty">Failure</span>(<span class="ty">BaseModel</span>):
     reason: <span class="ty">str</span>
 
-agent = <span class="ty">Agent</span>(<span class="st">&quot;anthropic:claude-sonnet-5-5&quot;</span>,
+agent = <span class="ty">Agent</span>(<span class="st">&quot;anthropic:claude-haiku-5-5&quot;</span>,
               output_type=[<span class="ty">Success</span>, <span class="ty">Failure</span>],
               instructions=<span class="st">&quot;Write SQL for table sales(day, &quot;</span>
                            <span class="st">&quot;total), or explain why not.&quot;</span>)
 match agent.run_sync(<span class="st">&quot;Weather forecast for Madrid&quot;</span>).output:
     case <span class="ty">Success</span>(sql=sql): print(<span class="st">&quot;SQL:&quot;</span>, sql)
     case <span class="ty">Failure</span>(reason=why): print(<span class="st">&quot;Failure:&quot;</span>, why)</pre><pre class="out"><span class="p">&gt;</span> python success_failure.py
-Failure: The sales table has no weather
-data, so I can&#x27;t answer that with SQL.</pre></div></div></div></div></div></div>
+Failure: The request &#x27;Weather forecast for
+Madrid&#x27; cannot be answered with SQL against
+the sales(day, total) table. That table stores
+sales totals by day and contains no weather
+data, forecasts, or location information, so
+no query over it could return a Madrid weather
+forecast.</pre></div></div></div></div></div></div>
 <div class="foot"><span class="try"><b>Try it:</b> ask for something impossible (&quot;delete the database&quot;) and handle the Failure branch.</span><span class="brand">Pydantic AI · The 250-Prompt Method</span></div>
 </div></body></html>

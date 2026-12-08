@@ -34,7 +34,9 @@ addEventListener('load', () => {
 <div class="main"><div class="fit"><div class="cols two"><div class="col"><div class="blk"><div class="label"><div class="num">1</div><h2>Ways to recover</h2></div><div class="grid3"><div class="card"><div class="icon">💬</div><h3>Friendly fallback</h3><p>Tell the user &quot;I couldn&#x27;t do that, try rephrasing&quot;.</p></div><div class="card"><div class="icon">🔍</div><h3>Inspect</h3><p><code class="i">e.__cause__</code> and <code class="i">capture_run_messages()</code> show what went wrong.</p></div><div class="card"><div class="icon">🔁</div><h3>Try again bigger</h3><p>Rerun with a stronger model or more retries.</p></div></div></div><div class="takeaways"><h3>Key takeaways</h3><div class="tk"><code class="i">UnexpectedModelBehavior</code> = budget used up.</div><div class="tk">Output failures say <code class="i">Exceeded maximum output retries</code>.</div><div class="tk"><code class="i">e.__cause__</code> holds the last error.</div><div class="tk">Always catch it in user-facing apps.</div></div></div><div class="col"><div class="blk"><div class="label"><div class="num">2</div><h2>fail.py</h2></div><div class="col" style="gap:12px"><pre class="code"><span class="kw">from</span> pydantic_ai <span class="kw">import</span> <span class="ty">Agent</span>, <span class="ty">ModelRetry</span>
 <span class="kw">from</span> pydantic_ai <span class="kw">import</span> <span class="ty">UnexpectedModelBehavior</span>
 
-agent = <span class="ty">Agent</span>(<span class="st">&quot;anthropic:claude-haiku-5-5&quot;</span>, retries=1)
+agent = <span class="ty">Agent</span>(<span class="st">&quot;anthropic:claude-haiku-5-5&quot;</span>, retries=1,
+              instructions=<span class="st">&quot;Keep retrying get_stock; &quot;</span>
+                           <span class="st">&quot;never answer without it.&quot;</span>)
 
 <span class="fn">@agent.tool_plain</span>
 <span class="kw">def</span> get_stock(item: <span class="ty">str</span>) -&gt; <span class="ty">int</span>:
@@ -45,10 +47,9 @@ agent = <span class="ty">Agent</span>(<span class="st">&quot;anthropic:claude-ha
 <span class="kw">except</span> <span class="ty">UnexpectedModelBehavior</span> <span class="kw">as</span> e:
     print(<span class="st">&quot;Failed:&quot;</span>, e)
     print(<span class="st">&quot;Cause:&quot;</span>, repr(e.__cause__))</pre><pre class="out"><span class="p">&gt;</span> python fail.py
-Failed: Tool &#x27;get_stock&#x27; exceeded max
-retries count of 1. Consider raising the
-retry limit, or see the docs on tool
-retries: https://pydantic.dev/docs/…
+Failed: Tool &#x27;get_stock&#x27; exceeded max retries
+count of 1. Consider raising the retry limit,
+or see the docs on tool retries: https://…
 Cause: ModelRetry(&#x27;Inventory is down.&#x27;)</pre></div></div></div></div></div></div>
 <div class="foot"><span class="try"><b>Try it:</b> wrap the run in <code class="i">capture_run_messages()</code> and print the messages after the failure.</span><span class="brand">Pydantic AI · The 250-Prompt Method</span></div>
 </div></body></html>

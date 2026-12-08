@@ -42,7 +42,7 @@ LANGUAGES = {<span class="st">&quot;English&quot;</span>, <span class="st">&quot
     <span class="kw">return</span> TEMPLATE.format(role=role, language=language,
                            words=<span class="ty">int</span>(words))
 
-agent = <span class="ty">Agent</span>(<span class="st">&quot;anthropic:claude-sonnet-5-5&quot;</span>,
+agent = <span class="ty">Agent</span>(<span class="st">&quot;anthropic:claude-haiku-5-5&quot;</span>,
               instructions=build(<span class="st">&quot;chef&quot;</span>, <span class="st">&quot;Spanish&quot;</span>, 80))
 question = input(<span class="st">&quot;Ask: &quot;</span>)            <span class="cm"># untrusted text...</span>
 print(agent.run_sync(question).output)  <span class="cm"># ...goes here only</span></pre></div></div></div></div></div></div>

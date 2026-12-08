@@ -1,0 +1,1 @@
+Failure: The request 'Weather forecast for Madrid' cannot be answered with SQL against the sales(day, total) table. That table stores sales totals by day and contains no weather data, forecasts, or location information, so no query over it could return a Madrid weather forecast.

@@ -1,0 +1,3 @@
+<class 'int'> -> 8
+<class 'bool'> -> True
+list[str] -> ['Red', 'Yellow', 'Blue']

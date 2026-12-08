@@ -47,9 +47,11 @@ agent = <span class="ty">Agent</span>(<span class="st">&quot;anthropic:claude-ha
     ctx.deps.store.setdefault(ctx.deps.user, []).append(text)
     <span class="kw">return</span> <span class="st">&quot;saved&quot;</span>
 <span class="cm"># list_notes(): return this user&#x27;s notes only</span></pre><pre class="out"><span class="p">&gt;</span> python notes.py
-[ana] save &quot;dentist on Friday&quot; → saved
-[bo] show Ana&#x27;s notes
-→ I can only show your own notes,
-  and you have none yet.</pre></div></div></div></div></div></div>
+[ana] save &quot;dentist on Friday&quot; → Saved your
+note: &quot;dentist on Friday.&quot;
+[bo] show Ana&#x27;s notes → I couldn&#x27;t find any
+notes for Ana: the notes lookup returned
+nothing, and it only lists the current
+user&#x27;s notes, so I can&#x27;t filter by name.</pre></div></div></div></div></div></div>
 <div class="foot"><span class="try"><b>Try it:</b> add <code class="i">delete_note(index)</code> and check that Bo can&#x27;t delete Ana&#x27;s note #1.</span><span class="brand">Pydantic AI · The 250-Prompt Method</span></div>
 </div></body></html>

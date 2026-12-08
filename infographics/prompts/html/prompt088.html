@@ -39,7 +39,7 @@ addEventListener('load', () => {
         <span class="kw">raise</span> <span class="ty">ModelRetry</span>(<span class="st">&quot;Max 9 seats per booking.&quot;</span>)
     <span class="kw">return</span> <span class="st">f&quot;OK-{origin[:3].upper()}{dest[:3].upper()}{seats}&quot;</span>
 
-agent = <span class="ty">Agent</span>(<span class="st">&quot;anthropic:claude-sonnet-5-5&quot;</span>, output_type=book)
+agent = <span class="ty">Agent</span>(<span class="st">&quot;anthropic:claude-haiku-5-5&quot;</span>, output_type=book)
 r = agent.run_sync(<span class="st">&quot;Two seats from Madrid to Lisbon, please&quot;</span>)
 print(r.output)</pre><pre class="out"><span class="p">&gt;</span> python output_function.py
 OK-MADLIS2</pre></div></div></div></div></div></div>

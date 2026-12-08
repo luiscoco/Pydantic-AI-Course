@@ -1,0 +1,2 @@
+low  105 tokens -> 25
+high 100 tokens -> **25**

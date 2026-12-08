@@ -44,7 +44,7 @@ agent = <span class="ty">Agent</span>(<span class="st">&quot;anthropic:claude-ha
 <span class="kw">for</span> text <span class="kw">in</span> [<span class="st">&quot;Love it!&quot;</span>, <span class="st">&quot;Oh great, broken again.&quot;</span>]:
     s = agent.run_sync(text).output
     print(<span class="st">f&quot;{text:26} {s.label:9} {s.confidence:.2f}&quot;</span>)</pre><pre class="out"><span class="p">&gt;</span> python sentiment.py
-Love it!                   positive  0.97
-Oh great, broken again.    negative  0.88</pre></div></div></div></div></div></div>
+Love it!                   positive  0.95
+Oh great, broken again.    negative  0.80</pre></div></div></div></div></div></div>
 <div class="foot"><span class="try"><b>Try it:</b> add the label &quot;mixed&quot; and see which reviews move to it.</span><span class="brand">Pydantic AI · The 250-Prompt Method</span></div>
 </div></body></html>

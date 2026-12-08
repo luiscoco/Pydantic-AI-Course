@@ -39,7 +39,7 @@ addEventListener('load', () => {
 <span class="kw">class</span> <span class="ty">Deps</span>:
     user_name: <span class="ty">str</span>
 
-agent = <span class="ty">Agent</span>(<span class="st">&quot;anthropic:claude-sonnet-5-5&quot;</span>, deps_type=<span class="ty">Deps</span>)  <span class="cm"># once</span>
+agent = <span class="ty">Agent</span>(<span class="st">&quot;anthropic:claude-haiku-5-5&quot;</span>, deps_type=<span class="ty">Deps</span>)  <span class="cm"># once</span>
 app = <span class="ty">FastAPI</span>()
 
 <span class="fn">@app.post</span>(<span class="st">&quot;/ask&quot;</span>)

@@ -42,10 +42,9 @@ agent = <span class="ty">Agent</span>(<span class="st">&quot;anthropic:claude-ha
             print(text)
 
 asyncio.run(main())</pre><pre class="out"><span class="p">&gt;</span> python stream.py
-Soft rain
+Soft rain on the ro
 Soft rain on the roof,
-Soft rain on the roof, / puddles
-Soft rain on the roof, / puddles hold
-the grey sky</pre></div></div><div class="callout tip"><div class="ct">Full text by default</div>Each item is the <b>whole text so far</b>, so it repeats. Prompt 179 shows <code class="i">delta=True</code> for just the new piece. No async? Use <code class="i">run_stream_sync()</code>.</div></div></div></div></div>
+whispers through the sleeping town,
+puddles hold the sky.</pre></div></div><div class="callout tip"><div class="ct">Full text by default</div>Each item is the <b>whole text so far</b>, so it repeats. Prompt 179 shows <code class="i">delta=True</code> for just the new piece. No async? Use <code class="i">run_stream_sync()</code>.</div></div></div></div></div>
 <div class="foot"><span class="try"><b>Try it:</b> ask for a long story and compare how soon the first words appear vs <code class="i">run()</code>.</span><span class="brand">Pydantic AI · The 250-Prompt Method</span></div>
 </div></body></html>

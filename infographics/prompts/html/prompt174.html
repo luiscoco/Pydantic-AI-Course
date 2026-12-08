@@ -37,7 +37,7 @@ addEventListener('load', () => {
 <span class="kw">from</span> memory <span class="kw">import</span> remember, recall   <span class="cm"># prompt 167 (plain functions)</span>
 <span class="kw">from</span> trim <span class="kw">import</span> keep_recent_turns    <span class="cm"># prompt 163</span>
 
-agent = <span class="ty">Agent</span>(<span class="st">&quot;anthropic:claude-sonnet-5-5&quot;</span>,
+agent = <span class="ty">Agent</span>(<span class="st">&quot;anthropic:claude-haiku-5-5&quot;</span>,
               instructions=<span class="st">&quot;You are Ana&#x27;s personal assistant.&quot;</span>,
               tools=[remember, recall],
               capabilities=[<span class="ty">ProcessHistory</span>(keep_recent_turns)])

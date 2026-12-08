@@ -47,7 +47,9 @@ agent = <span class="ty">Agent</span>(<span class="st">&quot;anthropic:claude-ha
 users = [<span class="ty">User</span>(<span class="st">&quot;Lucía&quot;</span>, <span class="st">&quot;Spanish&quot;</span>), <span class="ty">User</span>(<span class="st">&quot;Kenji&quot;</span>, <span class="st">&quot;Japanese&quot;</span>)]
 <span class="kw">for</span> u <span class="kw">in</span> users:
     print(agent.run_sync(<span class="st">&quot;Hello!&quot;</span>, deps=u).output)</pre><pre class="out"><span class="p">&gt;</span> python greet.py
-¡Hola, Lucía! ¿En qué puedo ayudarte?
-こんにちは、ケンジさん！お元気ですか？</pre></div></div></div></div></div></div>
+¡Hola, Lucía! Qué alegría saludarte. ¿Cómo
+estás hoy? Dime en qué puedo ayudarte…
+こんにちは、Kenjiさん！お会いできて
+嬉しいです。今日はどんなことを…</pre></div></div></div></div></div></div>
 <div class="foot"><span class="try"><b>Try it:</b> add a <code class="i">formal: bool</code> field and switch between formal and casual greetings.</span><span class="brand">Pydantic AI · The 250-Prompt Method</span></div>
 </div></body></html>

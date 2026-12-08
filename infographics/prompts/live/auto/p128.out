@@ -1,0 +1,6 @@
+deps    : ana
+model   : claude-haiku-5-5
+requests: 1
+messages: 2
+retry   : 0 of 1
+tool    : peek

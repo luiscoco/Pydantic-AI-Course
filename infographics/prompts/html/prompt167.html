@@ -35,7 +35,7 @@ addEventListener('load', () => {
 <span class="kw">from</span> pydantic_ai <span class="kw">import</span> <span class="ty">Agent</span>
 MEM = pathlib.<span class="ty">Path</span>(<span class="st">&quot;memory.json&quot;</span>)
 load = <span class="kw">lambda</span>: json.loads(MEM.read_text()) <span class="kw">if</span> MEM.exists() <span class="kw">else</span> []
-agent = <span class="ty">Agent</span>(<span class="st">&quot;anthropic:claude-sonnet-5-5&quot;</span>,
+agent = <span class="ty">Agent</span>(<span class="st">&quot;anthropic:claude-haiku-5-5&quot;</span>,
     instructions=<span class="st">&quot;Save user facts with remember(); use recall().&quot;</span>)
 
 <span class="fn">@agent.tool_plain</span>

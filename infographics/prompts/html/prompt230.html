@@ -46,7 +46,11 @@ experts = {
 <span class="kw">def</span> ask(q: <span class="ty">str</span>) -&gt; <span class="ty">str</span>:
     label = router.run_sync(q).output
     <span class="kw">return</span> <span class="st">f&quot;[{label}] &quot;</span> + experts[label].run_sync(q).output</pre><pre class="out"><span class="p">&gt;</span> python router.py
-[math] 12 × 15 = 180
-[writing] Try: &#x27;Thanks for your patience…&#x27;</pre></div></div></div></div></div></div>
+[math] **Step 1: Break the problem into
+parts** …
+**Answer: 12 × 15 = 180**
+[writing] Here are a few kinder versions,
+depending on the tone you want: …
+&quot;We&#x27;re sorry, your order is running late. …&quot;</pre></div></div></div></div></div></div>
 <div class="foot"><span class="try"><b>Try it:</b> add a third label <code class="i">other</code> with a polite fallback agent.</span><span class="brand">Pydantic AI · The 250-Prompt Method</span></div>
 </div></body></html>

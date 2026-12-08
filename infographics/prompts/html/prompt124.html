@@ -40,15 +40,19 @@ addEventListener('load', () => {
     local_time: <span class="ty">str</span>
     tips: <span class="ty">list</span>[<span class="ty">str</span>]
 
-agent = <span class="ty">Agent</span>(<span class="st">&quot;anthropic:claude-sonnet-5-5&quot;</span>,
+agent = <span class="ty">Agent</span>(<span class="st">&quot;anthropic:claude-haiku-5-5&quot;</span>,
               output_type=<span class="ty">TripPlan</span>,
               instructions=<span class="st">&quot;Use the tools for every fact.&quot;</span>)
 
 <span class="fn">@agent.tool_plain</span>
 <span class="kw">async</span> <span class="kw">def</span> weather(city: <span class="ty">str</span>) -&gt; <span class="ty">str</span>: ...
 <span class="cm"># + exchange_rate(currency) and local_time(timezone)</span></pre><pre class="out"><span class="p">&gt;</span> python trip_planner.py &quot;Tokyo in May&quot;
-city=&#x27;Tokyo&#x27; weather=&#x27;22 °C, sunny&#x27;
-eur_to_local=162.4 local_time=&#x27;21:40&#x27;
-tips=[&#x27;Get a Suica card&#x27;, &#x27;Carry cash&#x27;]</pre></div></div></div></div></div></div>
+city=&#x27;Tokyo&#x27; weather=&#x27;12.0 °C, WMO weather
+code 3 (overcast)&#x27; eur_to_local=174.31
+local_time=&#x27;23:45&#x27; tips=[&#x27;Pack layers,
+since May temperatures in Tokyo can swing
+between mild days and cool evenings.&#x27;,
+&#x27;Bring a light rain jacket or umbrella,
+as May can be showery.&#x27;, …]</pre></div></div></div></div></div></div>
 <div class="foot"><span class="try"><b>Try it:</b> add a <code class="i">dates</code> field and a tool that warns about public holidays.</span><span class="brand">Pydantic AI · The 250-Prompt Method</span></div>
 </div></body></html>

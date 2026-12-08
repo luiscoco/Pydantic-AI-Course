@@ -39,7 +39,7 @@ local = <span class="ty">MCPToolset</span>(<span class="ty">StdioTransport</span
                                   args=[<span class="st">&quot;notes_server.py&quot;</span>]))
 remote = <span class="ty">MCPToolset</span>(<span class="st">&quot;http://localhost:8000/mcp&quot;</span>)
 
-agent = <span class="ty">Agent</span>(<span class="st">&quot;anthropic:claude-sonnet-5-5&quot;</span>,
+agent = <span class="ty">Agent</span>(<span class="st">&quot;anthropic:claude-haiku-5-5&quot;</span>,
               toolsets=[local, remote])
 result = agent.run_sync(<span class="st">&quot;How many words are in my last note?&quot;</span>)
 print(result.output)</pre></div></div><div class="callout warn"><div class="ct">Version note (pydantic-ai 2.78)</div><code class="i">MCPServerStdio</code> and <code class="i">MCPServerStreamableHTTP</code> from older docs were removed. Use <code class="i">MCPToolset</code>: it picks the transport from what you pass.</div></div></div></div></div>

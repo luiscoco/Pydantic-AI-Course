@@ -33,7 +33,7 @@ addEventListener('load', () => {
 </header>
 <div class="main"><div class="fit"><div class="cols two"><div class="col"><div class="blk"><div class="label"><div class="num">1</div><h2>Live data in four hops</h2></div><div class="flow"><div class="fbox c-slate"><div class="k">Model</div><div class="v">weather(40.4, -3.7)</div><p>fills in lat/lon for Madrid</p></div><div class="sep">→</div><div class="fbox c-blue"><div class="k">Your tool</div><div class="v">httpx GET</div><p>calls api.open-meteo.com (free, no key)</p></div><div class="sep">→</div><div class="fbox c-purple"><div class="k">API</div><div class="v">JSON</div><p>you return only <code class="i">current</code></p></div><div class="sep">→</div><div class="fbox c-teal"><div class="k">Model</div><div class="v">answer</div><p>turns numbers into a sentence</p></div></div></div><div class="takeaways"><h3>Key takeaways</h3><div class="tk">Network tools should be <code class="i">async</code> and use a timeout.</div><div class="tk">Return a small dict, not the whole response.</div><div class="tk"><code class="i">raise_for_status()</code> turns HTTP errors into exceptions.</div><div class="tk">The model can work out coordinates for you.</div></div></div><div class="col"><div class="blk"><div class="label"><div class="num">2</div><h2>weather_tool.py</h2></div><div class="col" style="gap:12px"><pre class="code"><span class="kw">import</span> httpx
 <span class="kw">from</span> pydantic_ai <span class="kw">import</span> <span class="ty">Agent</span>
-agent = <span class="ty">Agent</span>(<span class="st">&quot;anthropic:claude-sonnet-5-5&quot;</span>)
+agent = <span class="ty">Agent</span>(<span class="st">&quot;anthropic:claude-haiku-5-5&quot;</span>)
 URL = <span class="st">&quot;https://api.open-meteo.com/v1/forecast&quot;</span>
 
 <span class="fn">@agent.tool_plain</span>
@@ -47,7 +47,8 @@ URL = <span class="st">&quot;https://api.open-meteo.com/v1/forecast&quot;</span>
         <span class="kw">return</span> r.json()[<span class="st">&quot;current&quot;</span>]
 
 print(agent.run_sync(<span class="st">&quot;Weather in Madrid now?&quot;</span>).output)</pre><pre class="out"><span class="p">&gt;</span> python weather_tool.py
-It&#x27;s 18.4 °C in Madrid with a light
-wind of 7 km/h.</pre></div></div></div></div></div></div>
+Madrid is currently 4.0 °C, with a light wind
+of 3.2 km/h. The reading is from 23:00 on 7
+December 2026.</pre></div></div></div></div></div></div>
 <div class="foot"><span class="try"><b>Try it:</b> add a <code class="i">currency(base, target)</code> tool using api.frankfurter.app.</span><span class="brand">Pydantic AI · The 250-Prompt Method</span></div>
 </div></body></html>

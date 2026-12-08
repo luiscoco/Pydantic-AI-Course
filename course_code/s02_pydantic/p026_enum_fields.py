@@ -1,10 +1,13 @@
 # Prompt #26 - Enum fields
 # Run prompt: "The delivery was two days late, but the support team was wonderful."
 
+from dotenv import load_dotenv
 from enum import Enum
 
 from pydantic import BaseModel
 from pydantic_ai import Agent
+
+load_dotenv()  # reads ANTHROPIC_API_KEY from the .env file in the course folder
 
 
 class Sentiment(str, Enum):
@@ -22,7 +25,7 @@ class Feedback(BaseModel):
 manual = Feedback(sentiment="positive", topic="price")
 print(manual.sentiment, manual.sentiment is Sentiment.POSITIVE)
 
-agent = Agent("anthropic:claude-sonnet-5-5", output_type=Feedback)
+agent = Agent("anthropic:claude-haiku-5-5", output_type=Feedback)
 feedback = agent.run_sync(
     "The delivery was two days late, but the support team was wonderful."
 ).output

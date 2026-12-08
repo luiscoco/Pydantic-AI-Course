@@ -37,7 +37,7 @@ addEventListener('load', () => {
 logfire.configure()                  <span class="cm"># reads .logfire/ or LOGFIRE_TOKEN</span>
 logfire.instrument_pydantic_ai()     <span class="cm"># trace all agents</span>
 
-agent = <span class="ty">Agent</span>(<span class="st">&quot;anthropic:claude-sonnet-5-5&quot;</span>, name=<span class="st">&quot;support_agent&quot;</span>)
+agent = <span class="ty">Agent</span>(<span class="st">&quot;anthropic:claude-haiku-5-5&quot;</span>, name=<span class="st">&quot;support_agent&quot;</span>)
 agent.run_sync(<span class="st">&quot;Where is my order 42?&quot;</span>)</pre></div></div><div class="callout tip"><div class="ct">In the dashboard you see</div>The prompt and answer, every tool call with its arguments, tokens per request, durations, and any exception, all as one trace.</div></div></div></div></div>
 <div class="foot"><span class="try"><b>Try it:</b> instrument your trip-planner, run it twice, and compare the two traces.</span><span class="brand">Pydantic AI · The 250-Prompt Method</span></div>
 </div></body></html>

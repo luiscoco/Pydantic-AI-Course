@@ -27,7 +27,7 @@
   },
   "code": "import asyncio\nfrom pydantic_ai import Agent\n\nagent = Agent(\"anthropic:claude-haiku-5-5\")\n\nasync def main():\n    result = await agent.run(\"What is asyncio in one line?\")\n    print(result.output)\n\nasyncio.run(main())",
   "codeLabel": "async_agent.py",
-  "output": "> python async_agent.py\nPython's library for running many\nwaiting tasks concurrently.",
+  "output": "> python async_agent.py\nPython's built-in library for writing\nconcurrent code using async/await, where a\nsingle thread switches between tasks whenever\none is waiting on I/O.",
   "callout": {
    "type": "idea",
    "title": "Think of a waiter",
@@ -69,7 +69,7 @@
   },
   "code": "import asyncio, time\nfrom pydantic_ai import Agent\n\nagent = Agent(\"anthropic:claude-haiku-5-5\")\ncountries = [\"France\", \"Peru\", \"Japan\"]\nask = lambda c: agent.run(f\"Capital of {c}? One word.\")\n\nasync def main():\n    t = time.perf_counter()\n    for c in countries:                       # one by one\n        await ask(c)\n    print(f\"sequential: {time.perf_counter() - t:.1f}s\")\n    t = time.perf_counter()\n    results = await asyncio.gather(*map(ask, countries))\n    print(f\"gather:     {time.perf_counter() - t:.1f}s\")\n    print([r.output for r in results])",
   "codeLabel": "gather.py  (+ asyncio.run(main()))",
-  "output": "> python gather.py\nsequential: 3.4s\ngather:     1.2s\n['Paris', 'Lima', 'Tokyo']",
+  "output": "> python gather.py\nsequential: 1.9s\ngather:     0.7s\n['Paris', 'Lima', 'Tokyo']",
   "callout": {
    "type": "warn",
    "title": "Mind the rate limit",
@@ -116,7 +116,7 @@
   },
   "code": "import asyncio\nfrom pydantic_ai import Agent\n\nagent = Agent(\"anthropic:claude-haiku-5-5\")\n\nasync def main():\n    async with agent.run_stream(\"A haiku about rain\") as res:\n        async for text in res.stream_text():\n            print(text)\n\nasyncio.run(main())",
   "codeLabel": "stream.py",
-  "output": "> python stream.py\nSoft rain\nSoft rain on the roof,\nSoft rain on the roof, / puddles\nSoft rain on the roof, / puddles hold\nthe grey sky",
+  "output": "> python stream.py\nSoft rain on the ro\nSoft rain on the roof,\nwhispers through the sleeping town,\npuddles hold the sky.",
   "callout": {
    "type": "tip",
    "title": "Full text by default",
@@ -196,7 +196,7 @@
   },
   "code": "import asyncio\nfrom pydantic_ai import Agent\n\nagent = Agent(\"anthropic:claude-haiku-5-5\")\nasync def main():\n    history = []\n    while (q := input(\"you> \")) != \"quit\":\n        print(\"bot> \", end=\"\")\n        async with agent.run_stream(\n                q, message_history=history) as r:\n            async for piece in r.stream_text(delta=True):\n                print(piece, end=\"\", flush=True)\n        history = r.all_messages()\n        print()\n\nasyncio.run(main())",
   "codeLabel": "stream_chat.py",
-  "output": "> python stream_chat.py\nyou> Tell me a fun fact.\nbot> Octopuses have three hearts and\nblue blood.\nyou> Why blue?\nbot> Their blood uses copper, not iron…\nyou> quit",
+  "output": "> python stream_chat.py\nyou> Tell me a fun fact.\nbot> Here's one: octopuses have three hearts.\nTwo pump blood through the gills, and a third\npumps it to the rest of the body. Their blood\nis blue because it uses a copper-based protein\ncalled hemocyanin to carry oxygen.\nyou> Why blue?\nbot> Octopus blood is blue because of…",
   "takeaways": [
    "`flush=True` shows text immediately.",
    "Save history **after** the stream ends.",
@@ -236,9 +236,9 @@
     }
    ]
   },
-  "code": "import asyncio\nfrom pydantic import BaseModel\nfrom pydantic_ai import Agent\n\nclass Recipe(BaseModel):\n    name: str\n    steps: list[str]\n\nagent = Agent(\"anthropic:claude-haiku-5-5\",\n              output_type=Recipe)\nasync def main():\n    async with agent.run_stream(\"3-step pancakes\") as res:\n        async for partial in res.stream_output():\n            print(partial)\n\nasyncio.run(main())",
+  "code": "import asyncio\nfrom pydantic import BaseModel\nfrom pydantic_ai import Agent\n\nclass Recipe(BaseModel):\n    name: str\n    steps: list[str]\n\nagent = Agent(\"anthropic:claude-haiku-5-5\",\n              output_type=Recipe)\nasync def main():\n    async with agent.run_stream(\"Pancakes in 3 steps, 2 words each\") as res:\n        async for partial in res.stream_output():\n            print(partial)\n\nasyncio.run(main())",
   "codeLabel": "recipe_stream.py",
-  "output": "> python recipe_stream.py\nname='Pancakes' steps=['Mix']\nname='Pancakes' steps=['Mix', 'Fry']\nname='Pancakes' steps=['Mix', 'Fry', 'Ea']\nname='Pancakes' steps=['Mix', 'Fry', 'Eat']",
+  "output": "> python recipe_stream.py\nname='Pancakes' steps=['Mix batter', 'Heat\npan', 'Flip pancakes']\nname='Pancakes' steps=['Mix batter', 'Heat\npan', 'Flip pancakes']",
   "callout": {
    "type": "tip",
    "title": "Why no early items?",
@@ -537,9 +537,9 @@
     }
    ]
   },
-  "code": "from pydantic_ai import Agent, ModelRetry\nfrom pydantic_ai import UnexpectedModelBehavior\n\nagent = Agent(\"anthropic:claude-haiku-5-5\", retries=1)\n\n@agent.tool_plain\ndef get_stock(item: str) -> int:\n    raise ModelRetry(\"Inventory is down.\")\n\ntry:\n    agent.run_sync(\"How many pens are in stock?\")\nexcept UnexpectedModelBehavior as e:\n    print(\"Failed:\", e)\n    print(\"Cause:\", repr(e.__cause__))",
+  "code": "from pydantic_ai import Agent, ModelRetry\nfrom pydantic_ai import UnexpectedModelBehavior\n\nagent = Agent(\"anthropic:claude-haiku-5-5\", retries=1,\n              instructions=\"Keep retrying get_stock; \"\n                           \"never answer without it.\")\n\n@agent.tool_plain\ndef get_stock(item: str) -> int:\n    raise ModelRetry(\"Inventory is down.\")\n\ntry:\n    agent.run_sync(\"How many pens are in stock?\")\nexcept UnexpectedModelBehavior as e:\n    print(\"Failed:\", e)\n    print(\"Cause:\", repr(e.__cause__))",
   "codeLabel": "fail.py",
-  "output": "> python fail.py\nFailed: Tool 'get_stock' exceeded max\nretries count of 1. Consider raising the\nretry limit, or see the docs on tool\nretries: https://pydantic.dev/docs/…\nCause: ModelRetry('Inventory is down.')",
+  "output": "> python fail.py\nFailed: Tool 'get_stock' exceeded max retries\ncount of 1. Consider raising the retry limit,\nor see the docs on tool retries: https://…\nCause: ModelRetry('Inventory is down.')",
   "takeaways": [
    "`UnexpectedModelBehavior` = budget used up.",
    "Output failures say `Exceeded maximum output retries`.",
@@ -598,7 +598,7 @@
   "n": 190,
   "title": "Exercise: watch a flaky tool retry",
   "kind": "exercise",
-  "hook": "Make a tool fail twice with `ModelRetry`, then succeed. The message history shows **every attempt**, at no cost with `TestModel`.",
+  "hook": "Make a tool fail twice with `ModelRetry`, then succeed. The message history shows **every attempt**, with a real Haiku 5.5 run.",
   "visual": {
    "title": "Your plan",
    "type": "steps",
@@ -621,7 +621,7 @@
     }
    ]
   },
-  "code": "from pydantic_ai import Agent, ModelRetry\nfrom pydantic_ai.models.test import TestModel\n\nagent = Agent(TestModel(), retries=3)\ncalls = 0\n\n@agent.tool_plain\ndef flaky(city: str) -> str:\n    global calls\n    calls += 1\n    if calls < 3:\n        raise ModelRetry(f\"Timeout (attempt {calls}), retry\")\n    return \"sunny\"\nfor m in agent.run_sync(\"Weather?\").all_messages():\n    for p in m.parts:\n        print(type(p).__name__, getattr(p, \"outcome\", \"\"))",
+  "code": "from pydantic_ai import Agent, ModelRetry\n\nagent = Agent(\"anthropic:claude-haiku-5-5\", retries=3)\ncalls = 0\n\n@agent.tool_plain\ndef flaky(city: str) -> str:\n    global calls\n    calls += 1\n    if calls < 3:\n        raise ModelRetry(f\"Timeout (attempt {calls}), retry\")\n    return \"sunny\"\nfor m in agent.run_sync(\"Weather in Rome?\").all_messages():\n    for p in m.parts:\n        print(type(p).__name__, getattr(p, \"outcome\", \"\"))",
   "codeLabel": "flaky.py",
   "output": "> python flaky.py\nUserPromptPart\nToolCallPart\nToolReturnPart retried\nToolCallPart\nToolReturnPart retried\nToolCallPart\nToolReturnPart success\nTextPart",
   "takeaways": [
@@ -711,7 +711,7 @@
   },
   "code": "import asyncio\nfrom pydantic_ai import Agent, CancellationToken, RunCancelled\n\nagent = Agent(\"anthropic:claude-haiku-5-5\")\n\nasync def main():\n    token = CancellationToken()\n    asyncio.get_running_loop().call_later(2, token.cancel)\n    try:\n        await agent.run(\"Write a long essay\",\n                        cancellation_token=token)\n    except RunCancelled as e:\n        print(\"Stopped. Used so far:\", e.usage)\n        history = e.all_messages()   # can resume from here",
   "codeLabel": "stop.py",
-  "output": "> python stop.py\nStopped. Used so far: RunUsage(\n  input_tokens=14, requests=1)",
+  "output": "> python stop.py\nStopped. Used so far: RunUsage()\n# cancelled before the first reply arrived,\n# so nothing was billed yet",
   "callout": {
    "type": "warn",
    "title": "Stopping doesn't refund",
@@ -833,7 +833,7 @@
   },
   "code": "from datetime import date\nfrom pydantic import BaseModel, model_validator\nfrom pydantic_ai import Agent\n\nclass DateRange(BaseModel):\n    start: date          # \"2026-12-07\" -> date(2026, 12, 7)\n    end: date\n    @model_validator(mode=\"after\")\n    def check(self):\n        if self.end < self.start:\n            raise ValueError(\"end must not be before start\")\n        return self\n\nagent = Agent(\"anthropic:claude-haiku-5-5\",\n              output_type=DateRange, retries=3,\n              instructions=f\"Today is {date.today()}.\")",
   "codeLabel": "dates.py",
-  "output": "> python dates.py \"the whole of next week\"\n2026-12-07 -> 2026-12-13",
+  "output": "> python dates.py \"the whole of next week\"\n2026-12-14 -> 2026-12-20",
   "callout": {
    "type": "tip",
    "title": "What the model sees on a mistake",

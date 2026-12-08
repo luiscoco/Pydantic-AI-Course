@@ -37,11 +37,11 @@ addEventListener('load', () => {
 <span class="kw">from</span> pydantic_ai.providers.anthropic <span class="kw">import</span> <span class="ty">AnthropicProvider</span>
 
 <span class="cm"># 1. automatic: the provider reads ANTHROPIC_API_KEY</span>
-agent = <span class="ty">Agent</span>(<span class="st">&quot;anthropic:claude-sonnet-5-5&quot;</span>)
+agent = <span class="ty">Agent</span>(<span class="st">&quot;anthropic:claude-haiku-5-5&quot;</span>)
 
 <span class="cm"># 2. explicit: pass a key from anywhere you like</span>
 model = <span class="ty">AnthropicModel</span>(
-    <span class="st">&quot;claude-sonnet-5-5&quot;</span>,
+    <span class="st">&quot;claude-haiku-5-5&quot;</span>,
     provider=<span class="ty">AnthropicProvider</span>(api_key=os.environ[<span class="st">&quot;MY_CLAUDE_KEY&quot;</span>]),
 )
 agent = <span class="ty">Agent</span>(model)</pre></div></div><div class="callout warn"><div class="ct">Checked at creation</div>If the variable is missing, <code class="i">Agent(&quot;anthropic:…&quot;)</code> raises <code class="i">UserError</code> right away, before any request is sent.</div></div></div></div></div>

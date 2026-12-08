@@ -42,7 +42,7 @@ addEventListener('load', () => {
     <span class="kw">return</span> ctx.deps
 
 agent = <span class="ty">Agent</span>(
-    <span class="st">&quot;anthropic:claude-sonnet-5-5&quot;</span>,
+    <span class="st">&quot;anthropic:claude-haiku-5-5&quot;</span>,
     deps_type=<span class="ty">str</span>,
     tools=[whoami,                                   <span class="cm"># plain function</span>
            <span class="ty">Tool</span>(roll_die, name=<span class="st">&quot;dice&quot;</span>, max_retries=2)],  <span class="cm"># configured</span>

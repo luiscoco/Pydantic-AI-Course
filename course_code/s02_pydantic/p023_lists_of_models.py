@@ -1,8 +1,11 @@
 # Prompt #23 - Lists of models
 # Run prompt: "I need 2 kilos of apples, a dozen eggs and 3 cartons of milk."
 
+from dotenv import load_dotenv
 from pydantic import BaseModel
 from pydantic_ai import Agent
+
+load_dotenv()  # reads ANTHROPIC_API_KEY from the .env file in the course folder
 
 
 class Item(BaseModel):
@@ -23,7 +26,7 @@ weekend = ShoppingList(items=[
 print(len(weekend.items), "items, first one:", weekend.items[0].name)
 
 # With an agent: one sentence in, a list of Items out.
-agent = Agent("anthropic:claude-sonnet-5-5", output_type=ShoppingList)
+agent = Agent("anthropic:claude-haiku-5-5", output_type=ShoppingList)
 result = agent.run_sync("I need 2 kilos of apples, a dozen eggs and 3 cartons of milk.")
 
 for item in result.output.items:

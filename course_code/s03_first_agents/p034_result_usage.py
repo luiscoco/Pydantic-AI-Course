@@ -1,9 +1,12 @@
 # Prompt #34 - result.usage
 # Run prompt: "Explain what a Python list is in one sentence."
 
+from dotenv import load_dotenv
 from pydantic_ai import Agent
 
-agent = Agent("anthropic:claude-sonnet-5-5")
+load_dotenv()  # reads ANTHROPIC_API_KEY from the .env file in the course folder
+
+agent = Agent("anthropic:claude-haiku-5-5")
 result = agent.run_sync("Explain what a Python list is in one sentence.")
 
 print(result.output)

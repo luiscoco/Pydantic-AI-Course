@@ -40,7 +40,7 @@ addEventListener('load', () => {
     depth: <span class="ty">int</span>
     units: <span class="ty">str</span>
 
-agent = <span class="ty">Agent</span>(<span class="st">&quot;anthropic:claude-sonnet-5-5&quot;</span>,
+agent = <span class="ty">Agent</span>(<span class="st">&quot;anthropic:claude-haiku-5-5&quot;</span>,
               output_type=<span class="ty">Box</span> | <span class="ty">str</span>,
               instructions=<span class="st">&quot;Extract a box size. If anything &quot;</span>
                            <span class="st">&quot;is missing, ask the user for it.&quot;</span>)
@@ -48,7 +48,12 @@ agent = <span class="ty">Agent</span>(<span class="st">&quot;anthropic:claude-so
     out = agent.run_sync(q).output
     print(<span class="st">&quot;BOX:&quot;</span> <span class="kw">if</span> isinstance(out, <span class="ty">Box</span>) <span class="kw">else</span> <span class="st">&quot;ASK:&quot;</span>, out)</pre><pre class="out"><span class="p">&gt;</span> python box_or_ask.py
 BOX: width=10 height=20 depth=30 units=&#x27;cm&#x27;
-ASK: What are the height and depth, and
-which units should I use?</pre></div></div></div></div></div></div>
+ASK: I have the width (10), but I need a few
+more details to complete the box size:
+
+1. **Height:** How tall is the box?
+2. **Depth:** How deep is the box?
+3. **Units:** What units are these
+measurements in (e.g., inches, cm, feet)?</pre></div></div></div></div></div></div>
 <div class="foot"><span class="try"><b>Try it:</b> answer the clarifying question by passing <code class="i">message_history</code> and get the Box on run 2.</span><span class="brand">Pydantic AI · The 250-Prompt Method</span></div>
 </div></body></html>

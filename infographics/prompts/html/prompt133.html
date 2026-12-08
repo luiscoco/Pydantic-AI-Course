@@ -38,7 +38,7 @@ addEventListener('load', () => {
 <span class="kw">class</span> <span class="ty">Deps</span>:
     db: sqlite3.<span class="ty">Connection</span>
 
-agent = <span class="ty">Agent</span>(<span class="st">&quot;anthropic:claude-sonnet-5-5&quot;</span>, deps_type=<span class="ty">Deps</span>)
+agent = <span class="ty">Agent</span>(<span class="st">&quot;anthropic:claude-haiku-5-5&quot;</span>, deps_type=<span class="ty">Deps</span>)
 
 <span class="fn">@agent.tool</span>
 <span class="kw">def</span> books_by(ctx: <span class="ty">RunContext</span>[<span class="ty">Deps</span>], author: <span class="ty">str</span>) -&gt; <span class="ty">list</span>[<span class="ty">str</span>]:

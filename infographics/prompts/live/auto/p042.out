@@ -1,0 +1,4 @@
+request ['user-prompt']
+response ['tool-call']
+request ['tool-return']
+response ['text']

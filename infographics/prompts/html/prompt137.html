@@ -31,23 +31,24 @@ addEventListener('load', () => {
   <div class="ask"><div class="k"><span class="who">💬</span>Prompt #137 · send this to Claude</div>
     <p>Teach me agent.override(deps=...) and agent.override(model=...) for testing.</p></div>
 </header>
-<div class="main"><div class="fit"><div class="cols two"><div class="col"><div class="blk"><div class="label"><div class="num">1</div><h2>What you can override</h2></div><table class="t"><tr><th>Argument</th><th>Replaces</th><th>Typical test use</th></tr><tr><td><code class="i">model=</code></td><td>The LLM</td><td><code class="i">TestModel()</code> / <code class="i">FunctionModel(...)</code></td></tr><tr><td><code class="i">deps=</code></td><td>The <code class="i">deps</code> of every run</td><td>Fake DB or client</td></tr><tr><td><code class="i">tools=</code> / <code class="i">toolsets=</code></td><td>The agent&#x27;s tools</td><td>Stub tools</td></tr><tr><td><code class="i">instructions=</code></td><td>The instructions</td><td>Try a new prompt</td></tr></table></div><div class="takeaways"><h3>Key takeaways</h3><div class="tk"><code class="i">override</code> is a context manager: <code class="i">with ...:</code>.</div><div class="tk">Overridden deps win over <code class="i">deps=</code> passed to run.</div><div class="tk">Works without changing the code under test.</div><div class="tk">Everything goes back to normal after <code class="i">with</code>.</div></div></div><div class="col"><div class="blk"><div class="label"><div class="num">2</div><h2>override_demo.py (no API key)</h2></div><div class="col" style="gap:12px"><pre class="code"><span class="kw">from</span> dataclasses <span class="kw">import</span> dataclass
+<div class="main"><div class="fit"><div class="cols two"><div class="col"><div class="blk"><div class="label"><div class="num">1</div><h2>What you can override</h2></div><table class="t"><tr><th>Argument</th><th>Replaces</th><th>Typical test use</th></tr><tr><td><code class="i">model=</code></td><td>The LLM</td><td><code class="i">TestModel()</code> / <code class="i">FunctionModel(...)</code></td></tr><tr><td><code class="i">deps=</code></td><td>The <code class="i">deps</code> of every run</td><td>Fake DB or client</td></tr><tr><td><code class="i">tools=</code> / <code class="i">toolsets=</code></td><td>The agent&#x27;s tools</td><td>Stub tools</td></tr><tr><td><code class="i">instructions=</code></td><td>The instructions</td><td>Try a new prompt</td></tr></table></div><div class="takeaways"><h3>Key takeaways</h3><div class="tk"><code class="i">override</code> is a context manager: <code class="i">with ...:</code>.</div><div class="tk">Overridden deps win over <code class="i">deps=</code> passed to run.</div><div class="tk">Works without changing the code under test.</div><div class="tk">Everything goes back to normal after <code class="i">with</code>.</div></div></div><div class="col"><div class="blk"><div class="label"><div class="num">2</div><h2>override_demo.py</h2></div><div class="col" style="gap:12px"><pre class="code"><span class="kw">from</span> dataclasses <span class="kw">import</span> dataclass
 <span class="kw">from</span> pydantic_ai <span class="kw">import</span> <span class="ty">Agent</span>, <span class="ty">RunContext</span>
-<span class="kw">from</span> pydantic_ai.models.test <span class="kw">import</span> <span class="ty">TestModel</span>
 
 <span class="fn">@dataclass</span>
 <span class="kw">class</span> <span class="ty">Deps</span>:
     db: <span class="ty">dict</span>[<span class="ty">str</span>, <span class="ty">int</span>]
 
-agent = <span class="ty">Agent</span>(<span class="st">&quot;test&quot;</span>, deps_type=<span class="ty">Deps</span>)   <span class="cm"># real model in prod</span>
+agent = <span class="ty">Agent</span>(<span class="st">&quot;anthropic:claude-haiku-5-5&quot;</span>, deps_type=<span class="ty">Deps</span>)
 
 <span class="fn">@agent.tool</span>
 <span class="kw">def</span> balance(ctx: <span class="ty">RunContext</span>[<span class="ty">Deps</span>], user: <span class="ty">str</span>) -&gt; <span class="ty">int</span>:
     <span class="kw">return</span> ctx.deps.db.get(user, 0)
 
-<span class="kw">with</span> agent.override(deps=<span class="ty">Deps</span>({<span class="st">&quot;a&quot;</span>: 250}), model=<span class="ty">TestModel</span>()):
-    print(agent.run_sync(<span class="st">&quot;Balance?&quot;</span>, deps=<span class="ty">Deps</span>({})).output)</pre><pre class="out"><span class="p">&gt;</span> python override_demo.py
-{&quot;balance&quot;:250}
+<span class="kw">with</span> agent.override(deps=<span class="ty">Deps</span>({<span class="st">&quot;ana&quot;</span>: 250})):
+    r = agent.run_sync(<span class="st">&quot;Balance of user &#x27;ana&#x27;? Number only.&quot;</span>,
+                       deps=<span class="ty">Deps</span>({}))
+    print(r.output)</pre><pre class="out"><span class="p">&gt;</span> python override_demo.py
+250
 <span class="dim"># override deps won over deps=Deps({})</span></pre></div></div></div></div></div></div>
 <div class="foot"><span class="try"><b>Try it:</b> call a function from your app that uses the agent, inside an <code class="i">override</code> block.</span><span class="brand">Pydantic AI · The 250-Prompt Method</span></div>
 </div></body></html>

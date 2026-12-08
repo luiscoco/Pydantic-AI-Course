@@ -40,7 +40,7 @@ files = <span class="ty">MCPToolset</span>(<span class="ty">StdioTransport</span
     args=[<span class="st">&quot;-y&quot;</span>, <span class="st">&quot;@modelcontextprotocol/server-filesystem&quot;</span>,
           <span class="st">&quot;./notes&quot;</span>],             <span class="cm"># the only allowed folder</span>
 ))
-agent = <span class="ty">Agent</span>(<span class="st">&quot;anthropic:claude-sonnet-5-5&quot;</span>, toolsets=[files])
+agent = <span class="ty">Agent</span>(<span class="st">&quot;anthropic:claude-haiku-5-5&quot;</span>, toolsets=[files])
 
 result = agent.run_sync(<span class="st">&quot;List my notes and summarise the newest one.&quot;</span>)
 print(result.output)

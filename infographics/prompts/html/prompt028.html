@@ -34,14 +34,16 @@ addEventListener('load', () => {
 <div class="main"><div class="fit"><div class="cols two"><div class="col"><div class="blk"><div class="label"><div class="num">1</div><h2>What happens when you call run_sync()</h2></div><div class="flow"><div class="fbox c-slate"><div class="k">Your code</div><div class="v">run_sync(&quot;…&quot;)</div><p>you send a question</p></div><div class="sep">→</div><div class="fbox c-blue"><div class="k">Agent</div><div class="v">builds a request</div><p>instructions + your prompt</p></div><div class="sep">→</div><div class="fbox c-purple"><div class="k">Model</div><div class="v">provider:model</div><p>the LLM writes an answer</p></div><div class="sep">→</div><div class="fbox c-teal"><div class="k">Result</div><div class="v">result.output</div><p>a plain Python str</p></div></div></div><div class="takeaways"><h3>Key takeaways</h3><div class="tk"><code class="i">Agent(&quot;provider:model&quot;)</code> picks the model.</div><div class="tk"><code class="i">run_sync()</code> runs one question and waits.</div><div class="tk"><code class="i">result.output</code> holds the answer.</div><div class="tk">Create the agent once and reuse it.</div></div></div><div class="col"><div class="blk"><div class="label"><div class="num">2</div><h2>hello_agent.py</h2></div><div class="col" style="gap:12px"><pre class="code"><span class="kw">from</span> pydantic_ai <span class="kw">import</span> <span class="ty">Agent</span>
 
 <span class="cm"># 1. create the agent once</span>
-agent = <span class="ty">Agent</span>(<span class="st">&quot;anthropic:claude-sonnet-5-5&quot;</span>)
+agent = <span class="ty">Agent</span>(<span class="st">&quot;anthropic:claude-haiku-5-5&quot;</span>)
 
 <span class="cm"># 2. run it with a question</span>
 result = agent.run_sync(<span class="st">&quot;What is Pydantic AI in one line?&quot;</span>)
 
 <span class="cm"># 3. read the answer</span>
 print(result.output)</pre><pre class="out"><span class="p">&gt;</span> python hello_agent.py
-A Python framework for building
-type-safe agents on top of LLMs.</pre></div></div><div class="callout warn"><div class="ct">Needs an API key</div>Set <code class="i">ANTHROPIC_API_KEY</code> first. Without it, creating the agent raises <code class="i">UserError</code>. No key yet? <code class="i">Agent(&quot;test&quot;)</code> runs offline.</div></div></div></div></div>
+Pydantic AI is a Python agent framework from
+the Pydantic team that uses Pydantic&#x27;s data
+validation to build type-safe, structured LLM
+applications and agents.</pre></div></div><div class="callout warn"><div class="ct">Needs an API key</div>Set <code class="i">ANTHROPIC_API_KEY</code> first. Without it, creating the agent raises <code class="i">UserError</code>. No key yet? <code class="i">Agent(&quot;test&quot;)</code> runs offline.</div></div></div></div></div>
 <div class="foot"><span class="try"><b>Try it:</b> change the question, then swap the model string for another provider and compare.</span><span class="brand">Pydantic AI · The 250-Prompt Method</span></div>
 </div></body></html>

@@ -25,22 +25,22 @@ addEventListener('load', () => {
   <div>
     <div class="kicker">Learn Pydantic AI in 250 Prompts · Module 2 · <b>Prompt 36</b></div>
     <h1>ModelSettings: tuning the model</h1>
-    <div class="hook"><b>ModelSettings</b> are knobs sent with each request. The three classics control <b>randomness</b> and <b>length</b> of the answer.</div>
+    <div class="hook"><b>ModelSettings</b> are knobs sent with each request. On current Claude models the useful ones are <b>thinking</b> (effort) and <b>max_tokens</b>.</div>
     <div class="badges"><span class="badge kind">Concept</span><span class="badge">Module 2 · Setup and your first agent</span></div>
   </div>
   <div class="ask"><div class="k"><span class="who">💬</span>Prompt #36 · send this to Claude</div>
-    <p>Explain ModelSettings: temperature, max_tokens, top_p, with a snippet showing their effect.</p></div>
+    <p>Explain ModelSettings: thinking, max_tokens, temperature (and why newer Claude models drop it), with a snippet showing their effect.</p></div>
 </header>
-<div class="main"><div class="fit"><div class="cols two"><div class="col"><div class="blk"><div class="label"><div class="num">1</div><h2>The three classic settings</h2></div><table class="t"><tr><th>Setting</th><th>Controls</th><th>Typical values</th></tr><tr><td><code class="i">temperature</code></td><td>randomness: low = focused, high = creative</td><td><code class="i">0.0</code> facts · <code class="i">0.7</code> default-ish · <code class="i">1.0</code> ideas</td></tr><tr><td><code class="i">max_tokens</code></td><td>hard cap on output length (may cut the answer)</td><td><code class="i">200</code>, <code class="i">1000</code></td></tr><tr><td><code class="i">top_p</code></td><td>only pick from the most likely words</td><td><code class="i">0.9</code>; change this <b>or</b> temperature</td></tr></table></div><div class="takeaways"><h3>Key takeaways</h3><div class="tk"><code class="i">ModelSettings</code> is a typed dict: <code class="i">{...}</code> works too.</div><div class="tk">Low temperature for extraction and facts.</div><div class="tk"><code class="i">max_tokens</code> limits cost but can truncate.</div><div class="tk">Unsupported knobs are ignored by some models.</div></div></div><div class="col"><div class="blk"><div class="label"><div class="num">2</div><h2>temperature.py</h2></div><div class="col" style="gap:12px"><pre class="code"><span class="kw">from</span> pydantic_ai <span class="kw">import</span> <span class="ty">Agent</span>, <span class="ty">ModelSettings</span>
+<div class="main"><div class="fit"><div class="cols two"><div class="col"><div class="blk"><div class="label"><div class="num">1</div><h2>Settings that work on Claude today</h2></div><table class="t"><tr><th>Setting</th><th>Controls</th><th>Typical values</th></tr><tr><td><code class="i">thinking</code></td><td>how hard it reasons before answering</td><td><code class="i">&#x27;low&#x27;</code> quick · <code class="i">&#x27;high&#x27;</code> careful</td></tr><tr><td><code class="i">max_tokens</code></td><td>hard cap on output length (may cut the answer)</td><td><code class="i">200</code>, <code class="i">1000</code></td></tr><tr><td><code class="i">temperature</code> / <code class="i">top_p</code></td><td>randomness, on older models only</td><td>dropped (with a warning) on Haiku 5.5</td></tr></table></div><div class="takeaways"><h3>Key takeaways</h3><div class="tk"><code class="i">ModelSettings</code> is a typed dict: <code class="i">{...}</code> works too.</div><div class="tk">Low effort can put its reasoning in the reply.</div><div class="tk"><code class="i">max_tokens</code> limits cost but can truncate.</div><div class="tk">Unsupported knobs are dropped, with a warning.</div></div></div><div class="col"><div class="blk"><div class="label"><div class="num">2</div><h2>effort.py</h2></div><div class="col" style="gap:12px"><pre class="code"><span class="kw">from</span> pydantic_ai <span class="kw">import</span> <span class="ty">Agent</span>, <span class="ty">ModelSettings</span>
 
-agent = <span class="ty">Agent</span>(<span class="st">&quot;anthropic:claude-sonnet-5-5&quot;</span>)
-q = <span class="st">&quot;Name a fruit. One word only.&quot;</span>
-<span class="kw">for</span> t <span class="kw">in</span> (0.0, 1.0):
-    s = <span class="ty">ModelSettings</span>(temperature=t, max_tokens=20)
-    answers = [agent.run_sync(q, model_settings=s).output
-               <span class="kw">for</span> _ <span class="kw">in</span> range(3)]
-    print(t, answers)</pre><pre class="out"><span class="p">&gt;</span> python temperature.py
-0.0 [&#x27;Apple&#x27;, &#x27;Apple&#x27;, &#x27;Apple&#x27;]
-1.0 [&#x27;Mango&#x27;, &#x27;Kiwi&#x27;, &#x27;Apple&#x27;]</pre></div></div></div></div></div></div>
+agent = <span class="ty">Agent</span>(<span class="st">&quot;anthropic:claude-haiku-5-5&quot;</span>)
+q = <span class="st">&quot;Smallest n where n! ends in exactly 6 zeros? Number only.&quot;</span>
+<span class="kw">for</span> level <span class="kw">in</span> (<span class="st">&quot;low&quot;</span>, <span class="st">&quot;high&quot;</span>):
+    s = <span class="ty">ModelSettings</span>(thinking=level, max_tokens=4000)
+    r = agent.run_sync(q, model_settings=s)
+    last = r.output.strip().splitlines()[-1]   <span class="cm"># final line</span>
+    print(<span class="st">f&quot;{level:&lt;4} {r.usage.output_tokens:&gt;3} tokens -&gt; {last}&quot;</span>)</pre><pre class="out"><span class="p">&gt;</span> python effort.py
+low  105 tokens -&gt; 25
+high 100 tokens -&gt; **25**</pre></div></div></div></div></div></div>
 <div class="foot"><span class="try"><b>Try it:</b> set <code class="i">max_tokens=5</code> and ask for a long story; see where it gets cut.</span><span class="brand">Pydantic AI · The 250-Prompt Method</span></div>
 </div></body></html>

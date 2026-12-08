@@ -1,0 +1,3 @@
+sequential: 1.9s
+gather:     0.7s
+['Paris', 'Lima', 'Tokyo']

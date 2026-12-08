@@ -39,7 +39,7 @@ addEventListener('load', () => {
     name: <span class="ty">str</span>
     role: <span class="ty">str</span> = <span class="ty">Field</span>(description=<span class="st">&quot;job or role in the text&quot;</span>)
 
-agent = <span class="ty">Agent</span>(<span class="st">&quot;anthropic:claude-sonnet-5-5&quot;</span>,
+agent = <span class="ty">Agent</span>(<span class="st">&quot;anthropic:claude-haiku-5-5&quot;</span>,
               output_type=<span class="ty">list</span>[<span class="ty">Person</span>],
               instructions=<span class="st">&quot;List EVERY person, once each.&quot;</span>)
 text = <span class="ty">Path</span>(<span class="st">&quot;article.txt&quot;</span>).read_text(encoding=<span class="st">&quot;utf-8&quot;</span>)

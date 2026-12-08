@@ -34,7 +34,7 @@ addEventListener('load', () => {
 <div class="main"><div class="fit"><div class="cols two"><div class="col"><div class="blk"><div class="label"><div class="num">1</div><h2>Your plan</h2></div><div class="steps n4"><div class="step"><div class="sn">1</div><h3>Load the file</h3><p><code class="i">BinaryContent.from_path(sys.argv[1])</code>.</p></div><div class="step"><div class="sn">2</div><h3>First turn</h3><p><code class="i">[&quot;Describe this image.&quot;, image]</code>.</p></div><div class="step"><div class="sn">3</div><h3>Keep history</h3><p><code class="i">history = r.all_messages()</code>.</p></div><div class="step"><div class="sn">4</div><h3>Follow-ups</h3><p>Plain text questions in a loop.</p></div></div></div><div class="takeaways"><h3>Key takeaways</h3><div class="tk">Send the image only in the first turn.</div><div class="tk">History carries it to later turns.</div><div class="tk">Follow-ups are plain strings.</div><div class="tk">Watch <code class="i">r.usage.input_tokens</code> per turn.</div></div></div><div class="col"><div class="blk"><div class="label"><div class="num">2</div><h2>describe.py</h2></div><div class="col" style="gap:12px"><pre class="code"><span class="kw">import</span> sys
 <span class="kw">from</span> pydantic_ai <span class="kw">import</span> <span class="ty">Agent</span>, <span class="ty">BinaryContent</span>
 
-agent = <span class="ty">Agent</span>(<span class="st">&quot;anthropic:claude-sonnet-5-5&quot;</span>,
+agent = <span class="ty">Agent</span>(<span class="st">&quot;anthropic:claude-haiku-5-5&quot;</span>,
               instructions=<span class="st">&quot;Describe images briefly.&quot;</span>)
 image = <span class="ty">BinaryContent</span>.from_path(sys.argv[1])
 
@@ -45,10 +45,12 @@ history = r.all_messages()          <span class="cm"># image is in here</span>
     r = agent.run_sync(q, message_history=history)
     history = r.all_messages()
     print(<span class="st">&quot;bot&gt;&quot;</span>, r.output)</pre><pre class="out"><span class="p">&gt;</span> python describe.py dog.jpg
-bot&gt; A golden retriever on grass with
-     a red ball next to its paws.
-you&gt; What colour is the ball?
-bot&gt; It&#x27;s red.
+bot&gt; A yellow Labrador Retriever stands
+side-on on a green grassy lawn. …
+you&gt; What breed might it be?
+bot&gt; It appears to be a yellow Labrador
+Retriever. Its light golden coat, broad
+head, … all match the breed.
 you&gt; quit</pre></div></div><div class="callout warn"><div class="ct">Images cost tokens every turn</div>The image is re-sent with each follow-up. For long chats, trim it out of history once it has been described.</div></div></div></div></div>
 <div class="foot"><span class="try"><b>Try it:</b> ask a follow-up that needs a detail the first description didn&#x27;t mention.</span><span class="brand">Pydantic AI · The 250-Prompt Method</span></div>
 </div></body></html>

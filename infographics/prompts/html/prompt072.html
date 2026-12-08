@@ -31,9 +31,10 @@ addEventListener('load', () => {
   <div class="ask"><div class="k"><span class="who">💬</span>Prompt #72 · send this to Claude</div>
     <p>Show me how to see exactly which instructions were sent in a run by inspecting the messages.</p></div>
 </header>
-<div class="main"><div class="fit"><div class="cols two"><div class="col"><div class="blk"><div class="label"><div class="num">1</div><h2>Where to look</h2></div><div class="flow"><div class="fbox c-slate"><div class="k">Run</div><div class="v">result</div><p>from run_sync()</p></div><div class="sep">→</div><div class="fbox c-blue"><div class="k">Messages</div><div class="v">all_messages()</div><p>a list, oldest first</p></div><div class="sep">→</div><div class="fbox c-purple"><div class="k">Request</div><div class="v">ModelRequest</div><p>what you sent</p></div><div class="sep">→</div><div class="fbox c-teal"><div class="k">Field</div><div class="v">.instructions</div><p>the final joined text</p></div></div></div><div class="takeaways"><h3>Key takeaways</h3><div class="tk"><code class="i">all_messages()</code> is a method: call it with <code class="i">()</code>.</div><div class="tk"><code class="i">.instructions</code> holds the final, joined text.</div><div class="tk"><code class="i">system_prompt</code> text shows up as a <code class="i">SystemPromptPart</code>.</div><div class="tk">Use the <code class="i">&quot;test&quot;</code> model to inspect for free.</div></div></div><div class="col"><div class="blk"><div class="label"><div class="num">2</div><h2>inspect.py (offline, free)</h2></div><div class="col" style="gap:12px"><pre class="code"><span class="kw">from</span> pydantic_ai <span class="kw">import</span> <span class="ty">Agent</span>
+<div class="main"><div class="fit"><div class="cols two"><div class="col"><div class="blk"><div class="label"><div class="num">1</div><h2>Where to look</h2></div><div class="flow"><div class="fbox c-slate"><div class="k">Run</div><div class="v">result</div><p>from run_sync()</p></div><div class="sep">→</div><div class="fbox c-blue"><div class="k">Messages</div><div class="v">all_messages()</div><p>a list, oldest first</p></div><div class="sep">→</div><div class="fbox c-purple"><div class="k">Request</div><div class="v">ModelRequest</div><p>what you sent</p></div><div class="sep">→</div><div class="fbox c-teal"><div class="k">Field</div><div class="v">.instructions</div><p>the final joined text</p></div></div></div><div class="takeaways"><h3>Key takeaways</h3><div class="tk"><code class="i">all_messages()</code> is a method: call it with <code class="i">()</code>.</div><div class="tk"><code class="i">.instructions</code> holds the final, joined text.</div><div class="tk"><code class="i">system_prompt</code> text shows up as a <code class="i">SystemPromptPart</code>.</div><div class="tk"><code class="i">r.output</code> is the model&#x27;s real haiku.</div></div></div><div class="col"><div class="blk"><div class="label"><div class="num">2</div><h2>inspect.py</h2></div><div class="col" style="gap:12px"><pre class="code"><span class="kw">from</span> pydantic_ai <span class="kw">import</span> <span class="ty">Agent</span>
 
-agent = <span class="ty">Agent</span>(<span class="st">&quot;test&quot;</span>, instructions=<span class="st">&quot;You are a poet.&quot;</span>)
+agent = <span class="ty">Agent</span>(<span class="st">&quot;anthropic:claude-haiku-5-5&quot;</span>,
+              instructions=<span class="st">&quot;You are a poet.&quot;</span>)
 
 <span class="fn">@agent.instructions</span>
 <span class="kw">def</span> style() -&gt; <span class="ty">str</span>:
@@ -41,10 +42,14 @@ agent = <span class="ty">Agent</span>(<span class="st">&quot;test&quot;</span>, 
 
 r = agent.run_sync(<span class="st">&quot;Describe rain&quot;</span>)
 <span class="kw">for</span> m <span class="kw">in</span> r.all_messages():
-    print(m.kind, <span class="st">&quot;|&quot;</span>, getattr(m, <span class="st">&quot;instructions&quot;</span>, <span class="kw">None</span>))</pre><pre class="out"><span class="p">&gt;</span> python inspect.py
+    print(m.kind, <span class="st">&quot;|&quot;</span>, getattr(m, <span class="st">&quot;instructions&quot;</span>, <span class="kw">None</span>))
+print(r.output)</pre><pre class="out"><span class="p">&gt;</span> python inspect.py
 request | You are a poet.
 
 Write in haiku form.
-response | None</pre></div></div></div></div></div></div>
+response | None
+Silver threads fall soft,
+drumming on the tin roof&#x27;s song,
+earth drinks, sighing green.</pre></div></div></div></div></div></div>
 <div class="foot"><span class="try"><b>Try it:</b> add a dynamic instruction with today&#x27;s date and confirm it appears in the printout.</span><span class="brand">Pydantic AI · The 250-Prompt Method</span></div>
 </div></body></html>

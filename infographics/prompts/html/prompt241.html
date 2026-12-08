@@ -35,7 +35,7 @@ addEventListener('load', () => {
 <span class="kw">from</span> pydantic_ai <span class="kw">import</span> <span class="ty">Agent</span>
 <span class="kw">from</span> pydantic_ai.durable_exec.temporal <span class="kw">import</span> <span class="ty">TemporalDurability</span>
 
-agent = <span class="ty">Agent</span>(<span class="st">&quot;anthropic:claude-sonnet-5-5&quot;</span>,
+agent = <span class="ty">Agent</span>(<span class="st">&quot;anthropic:claude-haiku-5-5&quot;</span>,
               name=<span class="st">&quot;research_agent&quot;</span>,          <span class="cm"># required, stable</span>
               capabilities=[<span class="ty">TemporalDurability</span>()])
 <span class="cm"># run it inside a Temporal workflow; each model and tool call</span>

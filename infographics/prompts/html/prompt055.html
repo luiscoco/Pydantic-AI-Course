@@ -40,7 +40,7 @@ Point out bugs by line number and ask the student to fix them.
 Use only standard Python 3.12.
 End every reply with one question for the student.&quot;&quot;&quot;</span>
 
-agent = <span class="ty">Agent</span>(<span class="st">&quot;anthropic:claude-sonnet-5-5&quot;</span>, instructions=TUTOR)
+agent = <span class="ty">Agent</span>(<span class="st">&quot;anthropic:claude-haiku-5-5&quot;</span>, instructions=TUTOR)
 <span class="kw">for</span> q <span class="kw">in</span> [<span class="st">&quot;Write fizzbuzz for me&quot;</span>, <span class="st">&quot;Why is my while loop infinite?&quot;</span>]:
     print(agent.run_sync(q).output, <span class="st">&quot;\n---&quot;</span>)</pre></div></div></div></div></div></div>
 <div class="foot"><span class="try"><b>Try it:</b> ask &quot;Just give me the answer to fizzbuzz&quot; and see if your tutor stays strict.</span><span class="brand">Pydantic AI · The 250-Prompt Method</span></div>

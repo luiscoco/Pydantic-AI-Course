@@ -38,7 +38,7 @@ addEventListener('load', () => {
     city: <span class="ty">str</span>
     country: <span class="ty">str</span>
 
-agent = <span class="ty">Agent</span>(<span class="st">&quot;anthropic:claude-sonnet-5-5&quot;</span>,
+agent = <span class="ty">Agent</span>(<span class="st">&quot;anthropic:claude-haiku-5-5&quot;</span>,
               output_type=<span class="ty">CityLocation</span>)
 r = agent.run_sync(<span class="st">&quot;Where were the 2012 Olympics held?&quot;</span>)
 print(type(r.output).__name__)

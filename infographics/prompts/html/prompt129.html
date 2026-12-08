@@ -39,7 +39,7 @@ addEventListener('load', () => {
     api_key: <span class="ty">str</span>
     plan: <span class="ty">str</span> = <span class="st">&quot;free&quot;</span>
 
-agent = <span class="ty">Agent</span>(<span class="st">&quot;anthropic:claude-sonnet-5-5&quot;</span>, deps_type=<span class="ty">Deps</span>)
+agent = <span class="ty">Agent</span>(<span class="st">&quot;anthropic:claude-haiku-5-5&quot;</span>, deps_type=<span class="ty">Deps</span>)
 
 <span class="fn">@agent.tool</span>
 <span class="kw">def</span> my_plan(ctx: <span class="ty">RunContext</span>[<span class="ty">Deps</span>]) -&gt; <span class="ty">str</span>:

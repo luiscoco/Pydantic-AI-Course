@@ -38,7 +38,11 @@ agent = <span class="ty">Agent</span>(<span class="st">&quot;anthropic:claude-ha
 agent.run_sync(<span class="st">&quot;Hi! My name is Ana.&quot;</span>)
 result = agent.run_sync(<span class="st">&quot;What is my name?&quot;</span>)
 print(result.output)</pre><pre class="out"><span class="p">&gt;</span> python forget.py
-I&#x27;m sorry, I don&#x27;t know your name.
-You haven&#x27;t told me yet!</pre></div></div><div class="callout idea"><div class="ct">LLM APIs are stateless</div>The model is like a person with no short-term memory: each request must carry the whole conversation. Pydantic AI does this for you with <code class="i">message_history</code>.</div></div></div></div></div>
+I don&#x27;t know your name. I don&#x27;t have access to
+any personal information about you unless you
+share it with me in this conversation.
+
+If you tell me what you&#x27;d like me to call you,
+I&#x27;ll use that name from here on.</pre></div></div><div class="callout idea"><div class="ct">LLM APIs are stateless</div>The model is like a person with no short-term memory: each request must carry the whole conversation. Pydantic AI does this for you with <code class="i">message_history</code>.</div></div></div></div></div>
 <div class="foot"><span class="try"><b>Try it:</b> run the demo, then ask &quot;What did I just say?&quot; and see the model admit it doesn&#x27;t know.</span><span class="brand">Pydantic AI · The 250-Prompt Method</span></div>
 </div></body></html>

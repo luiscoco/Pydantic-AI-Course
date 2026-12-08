@@ -25,21 +25,22 @@ addEventListener('load', () => {
   <div>
     <div class="kicker">Learn Pydantic AI in 250 Prompts · Module 5 · <b>Prompt 120</b></div>
     <h1>Exercise: an email tool that needs approval</h1>
-    <div class="hook">Build a <code class="i">send_email</code> tool that <b>never</b> sends without a yes. Simulate the human with <code class="i">True</code> or <code class="i">ToolDenied(...)</code>, offline with the test model.</div>
+    <div class="hook">Build a <code class="i">send_email</code> tool that <b>never</b> sends without a yes. Simulate the human with <code class="i">True</code> or <code class="i">ToolDenied(...)</code>; the model is real.</div>
     <div class="badges"><span class="badge kind">Exercise</span><span class="badge">Module 5 · Tools</span></div>
   </div>
   <div class="ask"><div class="k"><span class="who">💬</span>Prompt #120 · send this to Claude</div>
     <p>Exercise: build a &quot;send email&quot; tool that requires approval before it runs, and simulate the approval.</p></div>
 </header>
-<div class="main"><div class="fit"><div class="cols two"><div class="col"><div class="blk"><div class="label"><div class="num">1</div><h2>Your plan</h2></div><div class="steps n4"><div class="step"><div class="sn">1</div><h3>Approval tool</h3><p><code class="i">@agent.tool_plain(requires_approval=True)</code>.</p></div><div class="step"><div class="sn">2</div><h3>First run</h3><p>Output is <code class="i">DeferredToolRequests</code>; read <code class="i">.approvals</code>.</p></div><div class="step"><div class="sn">3</div><h3>Decide</h3><p><code class="i">True</code> to send, or <code class="i">ToolDenied(&quot;reason&quot;)</code>.</p></div><div class="step"><div class="sn">4</div><h3>Resume</h3><p>Same agent, <code class="i">message_history</code> + <code class="i">DeferredToolResults</code>.</p></div></div></div><div class="takeaways"><h3>Key takeaways</h3><div class="tk">The test model fills string args with <code class="i">&#x27;a&#x27;</code>.</div><div class="tk">Denied: your function never runs.</div><div class="tk">The denial message goes back to the model.</div><div class="tk">Change <code class="i">decision</code> to <code class="i">True</code> to see it &quot;send&quot;.</div></div></div><div class="col"><div class="blk"><div class="label"><div class="num">2</div><h2>email_approval.py (no API key)</h2></div><div class="col" style="gap:12px"><pre class="code"><span class="kw">from</span> pydantic_ai <span class="kw">import</span> (<span class="ty">Agent</span>, <span class="ty">DeferredToolRequests</span>,
+<div class="main"><div class="fit"><div class="cols two"><div class="col"><div class="blk"><div class="label"><div class="num">1</div><h2>Your plan</h2></div><div class="steps n4"><div class="step"><div class="sn">1</div><h3>Approval tool</h3><p><code class="i">@agent.tool_plain(requires_approval=True)</code>.</p></div><div class="step"><div class="sn">2</div><h3>First run</h3><p>Output is <code class="i">DeferredToolRequests</code>; read <code class="i">.approvals</code>.</p></div><div class="step"><div class="sn">3</div><h3>Decide</h3><p><code class="i">True</code> to send, or <code class="i">ToolDenied(&quot;reason&quot;)</code>.</p></div><div class="step"><div class="sn">4</div><h3>Resume</h3><p>Same agent, <code class="i">message_history</code> + <code class="i">DeferredToolResults</code>.</p></div></div></div><div class="takeaways"><h3>Key takeaways</h3><div class="tk">The model fills <code class="i">to</code> and <code class="i">body</code> itself.</div><div class="tk">Denied: your function never runs.</div><div class="tk">The denial message goes back to the model.</div><div class="tk">Change <code class="i">decision</code> to <code class="i">True</code> to see it &quot;send&quot;.</div></div></div><div class="col"><div class="blk"><div class="label"><div class="num">2</div><h2>email_approval.py</h2></div><div class="col" style="gap:12px"><pre class="code"><span class="kw">from</span> pydantic_ai <span class="kw">import</span> (<span class="ty">Agent</span>, <span class="ty">DeferredToolRequests</span>,
                          <span class="ty">DeferredToolResults</span>, <span class="ty">ToolDenied</span>)
-agent = <span class="ty">Agent</span>(<span class="st">&quot;test&quot;</span>, output_type=[<span class="ty">str</span>, <span class="ty">DeferredToolRequests</span>])
-
+agent = <span class="ty">Agent</span>(<span class="st">&quot;anthropic:claude-haiku-5-5&quot;</span>,
+              instructions=<span class="st">&quot;Be brief.&quot;</span>,
+              output_type=[<span class="ty">str</span>, <span class="ty">DeferredToolRequests</span>])
 <span class="fn">@agent.tool_plain</span>(requires_approval=<span class="kw">True</span>)
 <span class="kw">def</span> send_email(to: <span class="ty">str</span>, body: <span class="ty">str</span>) -&gt; <span class="ty">str</span>:
     <span class="st">&quot;&quot;&quot;Send an email.&quot;&quot;&quot;</span>
     <span class="kw">return</span> <span class="st">f&quot;Email sent to {to}&quot;</span>
-r = agent.run_sync(<span class="st">&quot;Email Bob the weekly report&quot;</span>)
+r = agent.run_sync(<span class="st">&quot;Email bob@acme.com: &#x27;Report is ready.&#x27;&quot;</span>)
 call = r.output.approvals[0]        <span class="cm"># paused: nothing sent</span>
 print(<span class="st">&quot;Approve?&quot;</span>, call.tool_name, call.args)
 decision = <span class="ty">ToolDenied</span>(<span class="st">&quot;Manager said no.&quot;</span>)   <span class="cm"># or True</span>
@@ -47,7 +48,11 @@ r = agent.run_sync(message_history=r.all_messages(),
     deferred_tool_results=<span class="ty">DeferredToolResults</span>(
         approvals={call.tool_call_id: decision}))
 print(r.output)</pre><pre class="out"><span class="p">&gt;</span> python email_approval.py
-Approve? send_email {&#x27;to&#x27;: &#x27;a&#x27;, &#x27;body&#x27;: &#x27;a&#x27;}
-{&quot;send_email&quot;:&quot;Manager said no.&quot;}</pre></div></div></div></div></div></div>
+Approve? send_email {&quot;to&quot;: &quot;bob@acme.com&quot;,
+&quot;body&quot;: &quot;Report is ready.&quot;}
+The email to bob@acme.com was not sent. The
+system returned &quot;Manager said no.&quot; I can
+retry if you want, or you can check with
+your manager first.</pre></div></div></div></div></div></div>
 <div class="foot"><span class="try"><b>Try it:</b> add a <code class="i">to</code> allow-list: approve automatically for @mycompany.com, ask otherwise.</span><span class="brand">Pydantic AI · The 250-Prompt Method</span></div>
 </div></body></html>

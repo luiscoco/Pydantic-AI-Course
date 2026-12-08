@@ -1,0 +1,25 @@
+Ahoy, fine question! A variable is a labeled crate in the ship's hold. You put something inside it and paint a name on the side, so you can find it later without digging through the whole cargo.
+
+Here's how we stow one in Python:
+
+```python
+captain = "Byte"
+speed = 12
+```
+
+Here, `captain` is the label and `"Byte"` is what's inside. The `=` sign means "put this value into that crate." Now whenever we say `captain`, Python knows we mean "Byte."
+
+```python
+print(captain)
+```
+
+That prints `Byte`. We can also swap the cargo for something new:
+
+```python
+speed = 15
+print(speed)
+```
+
+Now it prints `15`. The crate stays the same, but its contents changed.
+
+Want to try stowing a crate of your own? Pick a name and a value, and tell me what you think it will print.

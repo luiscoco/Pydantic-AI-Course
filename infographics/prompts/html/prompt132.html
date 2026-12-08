@@ -39,7 +39,7 @@ addEventListener('load', () => {
 <span class="kw">class</span> <span class="ty">Deps</span>:
     http: httpx.<span class="ty">AsyncClient</span>
 
-agent = <span class="ty">Agent</span>(<span class="st">&quot;anthropic:claude-sonnet-5-5&quot;</span>, deps_type=<span class="ty">Deps</span>)
+agent = <span class="ty">Agent</span>(<span class="st">&quot;anthropic:claude-haiku-5-5&quot;</span>, deps_type=<span class="ty">Deps</span>)
 
 <span class="fn">@agent.tool</span>
 <span class="kw">async</span> <span class="kw">def</span> get_rate(ctx: <span class="ty">RunContext</span>[<span class="ty">Deps</span>], base: <span class="ty">str</span>, to: <span class="ty">str</span>) -&gt; <span class="ty">float</span>:
