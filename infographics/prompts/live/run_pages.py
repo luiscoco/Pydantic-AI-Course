@@ -91,6 +91,11 @@ PRELUDE = {
          '        "security.md": "Reset links expire in 1 h. Never share them."}\n',
 }
 FIXTURES = {93: ["article.txt"], 169: ["invoice.pdf"], 170: ["dog.jpg"]}
+DOWNLOADS = {"dog.jpg": "https://storage.googleapis.com/download.tensorflow.org/example_images/YellowLabradorLooking_new.jpg"}
+for name, url in DOWNLOADS.items():  # third-party photos are fetched, not kept in the repo
+    if not (HERE / "fixtures" / name).exists():
+        import urllib.request
+        urllib.request.urlretrieve(url, HERE / "fixtures" / name)
 TYPED = {170: ["What breed might it be?"]}  # page 170's own example asked about a ball the photo doesn't have
 PROMPTS = ("You: ", "you> ")  # chat loops: the typed lines are taken from the page's own output
 

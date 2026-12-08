@@ -10,3 +10,6 @@ __pycache__/
 # Files over GitHub's 50 MB recommended limit
 Learn Pydantic AI in 250 Prompts - Illustrated.docx
 Learn Pydantic AI in 250 Prompts - Infographics.pptx
+
+# Downloaded by infographics/prompts/live/run_pages.py
+infographics/prompts/live/fixtures/dog.jpg
