@@ -45,6 +45,29 @@ EXTRA = {
     230: 'print(ask("What is 12 x 15?"))\nprint(ask("Make this kinder: Your order is late. Deal with it."))',
 }
 EXTRA.update({
+    # the slide is a skeleton (tools are `...`): run it with real tools swapped in by agent.override
+    124: 'import sys, httpx\n'
+         'async def weather(city: str) -> str:\n'
+         '    """Current weather in a city."""\n'
+         '    async with httpx.AsyncClient(timeout=20, follow_redirects=True) as h:\n'
+         '        g = (await h.get("https://geocoding-api.open-meteo.com/v1/search",\n'
+         '                         params={"name": city, "count": 1})).json()["results"][0]\n'
+         '        w = (await h.get("https://api.open-meteo.com/v1/forecast", params={\n'
+         '            "latitude": g["latitude"], "longitude": g["longitude"],\n'
+         '            "current": "temperature_2m,weather_code"})).json()["current"]\n'
+         '    return f"{w[\'temperature_2m\']} °C, WMO weather code {w[\'weather_code\']}"\n'
+         'async def exchange_rate(currency: str) -> float:\n'
+         '    """How many units of `currency` one euro buys today."""\n'
+         '    async with httpx.AsyncClient(timeout=20, follow_redirects=True) as h:\n'
+         '        r = await h.get("https://api.frankfurter.app/latest", params={"from": "EUR", "to": currency})\n'
+         '    return r.json()["rates"][currency]\n'
+         'async def local_time(timezone: str) -> str:\n'
+         '    """Current local time (HH:MM) in an IANA timezone like Asia/Tokyo."""\n'
+         '    async with httpx.AsyncClient(timeout=20, follow_redirects=True) as h:\n'
+         '        r = await h.get("https://timeapi.io/api/time/current/zone", params={"timeZone": timezone})\n'
+         '    return r.json()["time"]\n'
+         'with agent.override(tools=[weather, exchange_rate, local_time]):\n'
+         '    print(agent.run_sync(sys.argv[1]).output)',
     # the slide stops after the retry check; finish the tool, then chat
     115: '    todos[n - 1]["done"] = True\n'
          '    return f"Done #{n}"\n\n'

@@ -593,7 +593,7 @@
   },
   "code": "from pydantic import BaseModel\nfrom pydantic_ai import Agent\nclass TripPlan(BaseModel):\n    city: str\n    weather: str\n    eur_to_local: float\n    local_time: str\n    tips: list[str]\n\nagent = Agent(\"anthropic:claude-haiku-5-5\",\n              output_type=TripPlan,\n              instructions=\"Use the tools for every fact.\")\n\n@agent.tool_plain\nasync def weather(city: str) -> str: ...\n# + exchange_rate(currency) and local_time(timezone)",
   "codeLabel": "trip_planner.py (skeleton)",
-  "output": "> python trip_planner.py \"Tokyo in May\"\ncity='Tokyo' weather='22 °C, sunny'\neur_to_local=162.4 local_time='21:40'\ntips=['Get a Suica card', 'Carry cash']",
+  "output": "> python trip_planner.py \"Tokyo in May\"\ncity='Tokyo' weather='12.0 °C, WMO weather\ncode 3 (overcast)' eur_to_local=174.31\nlocal_time='23:45' tips=['Pack layers,\nsince May temperatures in Tokyo can swing\nbetween mild days and cool evenings.',\n'Bring a light rain jacket or umbrella,\nas May can be showery.', …]",
   "takeaways": [
    "Tools for facts, output model for shape.",
    "Start with fake tool data, then go live.",
