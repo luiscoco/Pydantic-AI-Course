@@ -132,13 +132,6 @@ foreach ($lesson in ($Course.Lessons | Sort-Object { $_.n })) {
     $backLink = Get-LinkXml '_Contents' (Get-Runs '↑ Contents' '<w:color w:val="2E5597"/><w:u w:val="single"/>')
     Add-Xml (New-Para 'LectureMeta' ((Get-Runs "Section $($lec.section.n) · $($lec.section.title)   ·   Prompts $(Format-PromptRange $lec)   ·   about $($lec.min) min   ·   ") + $backLink))
     foreach ($b in $lesson.blocks) { Add-Xml (ConvertTo-BlockXml $b) }
-
-    # Infographic summary page, if infographics\lectureNN_infographic.png exists (made by infographics\render.ps1).
-    $img = Join-Path (Split-Path $PSScriptRoot -Parent) ('infographics\lecture{0:00}_infographic.png' -f $lec.n)
-    if (Test-Path $img) {
-        Add-Xml (New-Para 'Heading2' (Get-Runs "Lecture $($lec.n) at a glance") '<w:pageBreakBefore/>')
-        Add-Xml (New-ImageParagraph $img 6.27 8.75)
-    }
 }
 
 Save-Docx $body.ToString() $OutFile $Course.Title
