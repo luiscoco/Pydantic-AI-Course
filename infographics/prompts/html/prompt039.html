@@ -31,17 +31,18 @@ addEventListener('load', () => {
   <div class="ask"><div class="k"><span class="who">💬</span>Prompt #39 · send this to Claude</div>
     <p>Show me FallbackModel so my agent switches to a second model if the first fails.</p></div>
 </header>
-<div class="main"><div class="fit"><div class="cols two"><div class="col"><div class="blk"><div class="label"><div class="num">1</div><h2>What happens on failure</h2></div><div class="flow"><div class="fbox c-slate"><div class="k">Try 1st</div><div class="v">claude-haiku-5-5</div><p>normal case: it answers</p></div><div class="sep">→</div><div class="fbox c-blue"><div class="k">Fails?</div><div class="v">ModelAPIError</div><p>e.g. HTTP 503 or 429</p></div><div class="sep">→</div><div class="fbox c-purple"><div class="k">Try 2nd</div><div class="v">openai:gpt-5</div><p>same request</p></div><div class="sep">→</div><div class="fbox c-teal"><div class="k">All failed?</div><div class="v">FallbackExceptionGroup</div><p>contains every error</p></div></div></div><div class="takeaways"><h3>Key takeaways</h3><div class="tk">Accepts model strings or model objects.</div><div class="tk">Default trigger: <code class="i">ModelAPIError</code> only.</div><div class="tk">Change it with <code class="i">fallback_on=</code>.</div><div class="tk">Every model needs its own API key.</div></div></div><div class="col"><div class="blk"><div class="label"><div class="num">2</div><h2>fallback.py</h2></div><div class="col" style="gap:12px"><pre class="code"><span class="kw">from</span> pydantic_ai <span class="kw">import</span> <span class="ty">Agent</span>
+<div class="main"><div class="fit"><div class="cols two"><div class="col"><div class="blk"><div class="label"><div class="num">1</div><h2>What happens on failure</h2></div><div class="flow"><div class="fbox c-slate"><div class="k">Try 1st</div><div class="v">claude-haiku-0</div><p>here: fails, no such model</p></div><div class="sep">→</div><div class="fbox c-blue"><div class="k">Fails?</div><div class="v">ModelAPIError</div><p>e.g. HTTP 404, 503 or 429</p></div><div class="sep">→</div><div class="fbox c-purple"><div class="k">Try 2nd</div><div class="v">claude-haiku-5-5</div><p>same request</p></div><div class="sep">→</div><div class="fbox c-teal"><div class="k">All failed?</div><div class="v">FallbackExceptionGroup</div><p>contains every error</p></div></div></div><div class="takeaways"><h3>Key takeaways</h3><div class="tk">Accepts model strings or model objects.</div><div class="tk">Default trigger: <code class="i">ModelAPIError</code> only.</div><div class="tk">Change it with <code class="i">fallback_on=</code>.</div><div class="tk">Every model needs its own API key.</div></div></div><div class="col"><div class="blk"><div class="label"><div class="num">2</div><h2>fallback.py</h2></div><div class="col" style="gap:12px"><pre class="code"><span class="kw">from</span> pydantic_ai <span class="kw">import</span> <span class="ty">Agent</span>
 <span class="kw">from</span> pydantic_ai.models.fallback <span class="kw">import</span> <span class="ty">FallbackModel</span>
 
 model = <span class="ty">FallbackModel</span>(
-    <span class="st">&quot;anthropic:claude-haiku-5-5&quot;</span>,   <span class="cm"># tried first</span>
-    <span class="st">&quot;openai:gpt-5&quot;</span>,                  <span class="cm"># if the first fails</span>
+    <span class="st">&quot;anthropic:claude-haiku-0&quot;</span>,     <span class="cm"># tried first: no such model</span>
+    <span class="st">&quot;anthropic:claude-haiku-5-5&quot;</span>,   <span class="cm"># so the backup answers</span>
 )
 agent = <span class="ty">Agent</span>(model)
 result = agent.run_sync(<span class="st">&quot;Say hi&quot;</span>)
 print(result.response.model_name)</pre><pre class="out"><span class="p">&gt;</span> python fallback.py
-<span class="dim"># Anthropic down: the backup answered</span>
-gpt-5</pre></div></div></div></div></div></div>
+claude-haiku-5-5
+<span class="err"># claude-haiku-0 failed (no such model),</span>
+<span class="dim"># so the backup model answered</span></pre></div></div></div></div></div></div>
 <div class="foot"><span class="try"><b>Try it:</b> test it offline: a <code class="i">FunctionModel</code> that raises <code class="i">ModelHTTPError(503, &quot;x&quot;)</code>, then <code class="i">TestModel()</code>.</span><span class="brand">Pydantic AI · The 250-Prompt Method</span></div>
 </div></body></html>

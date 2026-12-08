@@ -613,7 +613,7 @@
    ]
   },
   "code": "class Source(BaseModel):\n    file: str\n    quote: str = Field(description=\"exact sentence used\")\n\nclass Answer(BaseModel):\n    text: str\n    sources: list[Source]\n\nagent = Agent(\"anthropic:claude-haiku-5-5\",\n              output_type=Answer)   # + search_docs (#239)\n@agent.output_validator\ndef real_sources(ans: Answer) -> Answer:\n    for s in ans.sources:\n        if s.file not in DOCS:\n            raise ModelRetry(f\"{s.file} does not exist.\")\n    return ans",
-  "output": "> python rag_cited.py\nOpen Settings → Security → Reset.\n- password.md: 'Click Reset password…'\n- security.md: 'Links expire in 1 h.'",
+  "output": "> python rag_cited.py\nTo reset your password, open Settings, then\nSecurity, and click Reset password, and we\nwill email you a link.\n- password.md: 'To reset your password, open\nSettings, then Security, and click Reset\npassword. We email you a link.'",
   "takeaways": [
    "Citations are just fields in the output model.",
    "Validators catch invented sources.",

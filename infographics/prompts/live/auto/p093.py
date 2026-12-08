@@ -14,3 +14,4 @@ people = agent.run_sync(text).output
 print(len(people), "people")
 for p in people:
     print("-", p.name, "|", p.role)
+

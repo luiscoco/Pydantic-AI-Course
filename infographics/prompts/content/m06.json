@@ -361,7 +361,7 @@
    ]
   },
   "code": "from dataclasses import dataclass\nfrom pydantic_ai import Agent, RunContext\n\n@dataclass\nclass Deps:\n    user: str\n    store: dict[str, list[str]]\n\nagent = Agent(\"anthropic:claude-haiku-5-5\", deps_type=Deps)\n\n@agent.tool\ndef add_note(ctx: RunContext[Deps], text: str) -> str:\n    \"\"\"Save a note for the current user.\"\"\"\n    ctx.deps.store.setdefault(ctx.deps.user, []).append(text)\n    return \"saved\"\n# list_notes(): return this user's notes only",
-  "output": "> python notes.py\n[ana] save \"dentist on Friday\" → saved\n[bo] show Ana's notes\n→ I can only show your own notes,\n  and you have none yet.",
+  "output": "> python notes.py\n[ana] save \"dentist on Friday\" → Saved your\nnote: \"dentist on Friday.\"\n[bo] show Ana's notes → I couldn't find any\nnotes for Ana: the notes lookup returned\nnothing, and it only lists the current\nuser's notes, so I can't filter by name.",
   "takeaways": [
    "Shared store, but every access uses `ctx.deps.user`.",
    "Tools never accept a user name from the model.",

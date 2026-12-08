@@ -35,13 +35,16 @@ addEventListener('load', () => {
 
 agent = <span class="ty">Agent</span>(<span class="st">&quot;anthropic:claude-haiku-5-5&quot;</span>)
 
-photo = <span class="ty">ImageUrl</span>(url=<span class="st">&quot;https://example.com/cat.jpg&quot;</span>)
+photo = <span class="ty">ImageUrl</span>(url=<span class="st">&quot;https://upload.wikimedia.org/wikipedia/commons/3/3a/Cat03.jpg&quot;</span>)
 r1 = agent.run_sync([<span class="st">&quot;What is in this photo?&quot;</span>, photo])
 
 pdf = <span class="ty">BinaryContent</span>.from_path(<span class="st">&quot;invoice.pdf&quot;</span>)
 r2 = agent.run_sync([<span class="st">&quot;What is the invoice total?&quot;</span>, pdf])
 print(r2.output)</pre><pre class="out"><span class="p">&gt;</span> python vision.py
-The invoice total is $1,284.50
-(including 21% VAT).</pre></div></div></div></div></div></div>
+The invoice total is **$1,284.50**.
+
+This is the subtotal of $1,061.57 plus 21%
+VAT of $222.93. The line items add up
+correctly.</pre></div></div></div></div></div></div>
 <div class="foot"><span class="try"><b>Try it:</b> send a screenshot of an error message and ask the agent to explain it.</span><span class="brand">Pydantic AI · The 250-Prompt Method</span></div>
 </div></body></html>

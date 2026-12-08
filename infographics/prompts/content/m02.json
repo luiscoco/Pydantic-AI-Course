@@ -362,15 +362,15 @@
    "title": "What happens on failure",
    "type": "flow",
    "steps": [
-    {"k": "Try 1st", "v": "claude-haiku-5-5", "p": "normal case: it answers"},
-    {"k": "Fails?", "v": "ModelAPIError", "p": "e.g. HTTP 503 or 429"},
-    {"k": "Try 2nd", "v": "openai:gpt-5", "p": "same request"},
+    {"k": "Try 1st", "v": "claude-haiku-0", "p": "here: fails, no such model"},
+    {"k": "Fails?", "v": "ModelAPIError", "p": "e.g. HTTP 404, 503 or 429"},
+    {"k": "Try 2nd", "v": "claude-haiku-5-5", "p": "same request"},
     {"k": "All failed?", "v": "FallbackExceptionGroup", "p": "contains every error"}
    ]
   },
-  "code": "from pydantic_ai import Agent\nfrom pydantic_ai.models.fallback import FallbackModel\n\nmodel = FallbackModel(\n    \"anthropic:claude-haiku-5-5\",   # tried first\n    \"openai:gpt-5\",                  # if the first fails\n)\nagent = Agent(model)\nresult = agent.run_sync(\"Say hi\")\nprint(result.response.model_name)",
+  "code": "from pydantic_ai import Agent\nfrom pydantic_ai.models.fallback import FallbackModel\n\nmodel = FallbackModel(\n    \"anthropic:claude-haiku-0\",     # tried first: no such model\n    \"anthropic:claude-haiku-5-5\",   # so the backup answers\n)\nagent = Agent(model)\nresult = agent.run_sync(\"Say hi\")\nprint(result.response.model_name)",
   "codeLabel": "fallback.py",
-  "output": "> python fallback.py\n# Anthropic down: the backup answered\ngpt-5",
+  "output": "> python fallback.py\nclaude-haiku-5-5\n# claude-haiku-0 failed (no such model),\n# so the backup model answered",
   "takeaways": [
    "Accepts model strings or model objects.",
    "Default trigger: `ModelAPIError` only.",

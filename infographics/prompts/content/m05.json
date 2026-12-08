@@ -368,7 +368,7 @@
   },
   "code": "from pydantic_ai import Agent, ModelRetry\n\ntodos: list[dict] = []\nagent = Agent(\"anthropic:claude-haiku-5-5\")\n\n@agent.tool_plain\ndef add_todo(text: str) -> str:\n    \"\"\"Add a to-do item.\"\"\"\n    todos.append({\"text\": text, \"done\": False})\n    return f\"Added #{len(todos)}\"\n\n@agent.tool_plain\ndef complete_todo(n: int) -> str:\n    \"\"\"Mark to-do number n (1-based) as done.\"\"\"\n    if not 1 <= n <= len(todos):\n        raise ModelRetry(f\"No #{n}; only {len(todos)} items.\")",
   "codeLabel": "todo_agent.py (finish it: list_todos + the loop)",
-  "output": "> python todo_agent.py\nyou> add buy milk and call mum\nAdded: 1. buy milk  2. call mum\nyou> done with the milk\n✓ buy milk. Left: call mum",
+  "output": "> python todo_agent.py\nyou> add buy milk and call mum\nAdded both to your to-do list: \"Buy milk\"\n(#1) and \"Call mum\" (#2).\nyou> done with the milk\nMarked \"Buy milk\" as done.",
   "takeaways": [
    "Tools are how the model changes **your** data.",
    "The model maps \"the milk\" to item #1.",

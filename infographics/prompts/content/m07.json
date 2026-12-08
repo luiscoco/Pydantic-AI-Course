@@ -800,9 +800,9 @@
     ]
    ]
   },
-  "code": "from pydantic_ai import Agent, BinaryContent, ImageUrl\n\nagent = Agent(\"anthropic:claude-haiku-5-5\")\n\nphoto = ImageUrl(url=\"https://example.com/cat.jpg\")\nr1 = agent.run_sync([\"What is in this photo?\", photo])\n\npdf = BinaryContent.from_path(\"invoice.pdf\")\nr2 = agent.run_sync([\"What is the invoice total?\", pdf])\nprint(r2.output)",
+  "code": "from pydantic_ai import Agent, BinaryContent, ImageUrl\n\nagent = Agent(\"anthropic:claude-haiku-5-5\")\n\nphoto = ImageUrl(url=\"https://upload.wikimedia.org/wikipedia/commons/3/3a/Cat03.jpg\")\nr1 = agent.run_sync([\"What is in this photo?\", photo])\n\npdf = BinaryContent.from_path(\"invoice.pdf\")\nr2 = agent.run_sync([\"What is the invoice total?\", pdf])\nprint(r2.output)",
   "codeLabel": "vision.py",
-  "output": "> python vision.py\nThe invoice total is $1,284.50\n(including 21% VAT).",
+  "output": "> python vision.py\nThe invoice total is **$1,284.50**.\n\nThis is the subtotal of $1,061.57 plus 21%\nVAT of $222.93. The line items add up\ncorrectly.",
   "takeaways": [
    "Prompt = a list: text + files.",
    "`from_path` guesses the media type for you.",
@@ -840,7 +840,7 @@
   },
   "code": "import sys\nfrom pydantic_ai import Agent, BinaryContent\n\nagent = Agent(\"anthropic:claude-haiku-5-5\",\n              instructions=\"Describe images briefly.\")\nimage = BinaryContent.from_path(sys.argv[1])\n\nr = agent.run_sync([\"Describe this image.\", image])\nprint(\"bot>\", r.output)\nhistory = r.all_messages()          # image is in here\nwhile (q := input(\"you> \")) != \"quit\":\n    r = agent.run_sync(q, message_history=history)\n    history = r.all_messages()\n    print(\"bot>\", r.output)",
   "codeLabel": "describe.py",
-  "output": "> python describe.py dog.jpg\nbot> A golden retriever on grass with\n     a red ball next to its paws.\nyou> What colour is the ball?\nbot> It's red.\nyou> quit",
+  "output": "> python describe.py dog.jpg\nbot> A yellow Labrador Retriever stands\nside-on on a green grassy lawn. …\nyou> What breed might it be?\nbot> It appears to be a yellow Labrador\nRetriever. Its light golden coat, broad\nhead, … all match the breed.\nyou> quit",
   "callout": {
    "type": "warn",
    "title": "Images cost tokens every turn",

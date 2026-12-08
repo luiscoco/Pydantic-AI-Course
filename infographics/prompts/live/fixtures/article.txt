@@ -1,0 +1,4 @@
+In 1843 the mathematician Ada Lovelace published her notes on the Analytical Engine,
+a machine designed by the inventor Charles Babbage. Lovelace saw that it could do more
+than arithmetic. Their friend Mary Somerville, a science writer, had introduced them,
+and Babbage often praised Lovelace's notes in letters to Somerville.

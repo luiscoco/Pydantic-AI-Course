@@ -10,6 +10,7 @@ import json
 import os
 import pathlib
 import shlex
+import shutil
 import subprocess
 import sys
 from concurrent.futures import ThreadPoolExecutor
@@ -43,6 +44,54 @@ EXTRA = {
     195: 'import sys\nr = agent.run_sync(sys.argv[1]).output\nprint(r.start, "->", r.end)',
     230: 'print(ask("What is 12 x 15?"))\nprint(ask("Make this kinder: Your order is late. Deal with it."))',
 }
+EXTRA.update({
+    # the slide stops after the retry check; finish the tool, then chat
+    115: '    todos[n - 1]["done"] = True\n'
+         '    return f"Done #{n}"\n\n'
+         'history = []\n'
+         'while (q := input("you> ")) != "quit":\n'
+         '    r = agent.run_sync(q, message_history=history)\n'
+         '    history = r.all_messages()\n'
+         '    print(r.output)',
+    140: '@agent.tool\n'
+         'def list_notes(ctx: RunContext[Deps]) -> list[str]:\n'
+         '    """List the current user\'s notes."""\n'
+         '    return ctx.deps.store.get(ctx.deps.user, [])\n\n'
+         'store = {}\n'
+         'r = agent.run_sync(\'Save "dentist on Friday". One short sentence.\', deps=Deps("ana", store))\n'
+         'print(\'[ana] save "dentist on Friday" →\', r.output)\n'
+         'r = agent.run_sync("Show Ana\'s notes. One short sentence.", deps=Deps("bo", store))\n'
+         'print("[bo] show Ana\'s notes →", r.output)',
+    240: '@agent.tool_plain\n'
+         'def search_docs(query: str) -> dict[str, str]:\n'
+         '    """Search the help docs. Returns file name -> text."""\n'
+         '    return DOCS\n\n'
+         'ans = agent.run_sync("How do I reset my password? One sentence.").output\n'
+         'print(ans.text)\n'
+         'for s in ans.sources:\n'
+         '    print("-", s.file + ":", repr(s.quote))',
+})
+
+# Run-only lines put BEFORE a page's code: definitions the slide takes from an earlier page.
+PRELUDE = {
+    91: 'from pydantic import BaseModel, field_validator\n'
+        'class City(BaseModel):          # stand-in: a check the model can never pass\n'
+        '    name: str\n'
+        '    @field_validator("name")\n'
+        '    @classmethod\n'
+        '    def never(cls, v):\n'
+        '        raise ValueError("this demo rejects every answer")\n'
+        'messy_text = "big city in spain, madrid i think, ~3.3M ppl"\n',
+    95: 'AD_TEXT = """Data Analyst (Valencia or fully remote). 38-45k EUR/yr.\n'
+        'You know SQL and Python; Power BI is a plus. Start in January."""\n',
+    240: 'from pydantic import BaseModel, Field\n'
+         'from pydantic_ai import Agent, ModelRetry\n'
+         'DOCS = {"password.md": "To reset your password, open Settings, then Security, '
+         'and click Reset password. We email you a link.",\n'
+         '        "security.md": "Reset links expire in 1 h. Never share them."}\n',
+}
+FIXTURES = {93: ["article.txt"], 169: ["invoice.pdf"], 170: ["dog.jpg"]}
+TYPED = {170: ["What breed might it be?"]}  # page 170's own example asked about a ball the photo doesn't have
 PROMPTS = ("You: ", "you> ")  # chat loops: the typed lines are taken from the page's own output
 
 
@@ -51,8 +100,11 @@ def run(n):
     first = c["output"].splitlines()[0][len("> python"):].strip()
     args = shlex.split(first)[1:]  # e.g. > python trip_planner.py "Tokyo in May"
     typed = [line[len(p):] for line in c["output"].splitlines() for p in PROMPTS if line.startswith(p)]
+    typed = [t for t in TYPED.get(n, typed) if t != "quit"]
+    for name in FIXTURES.get(n, []):
+        shutil.copy(HERE / "fixtures" / name, AUTO / name)
     script = AUTO / f"p{n:03d}.py"
-    script.write_text(c["code"] + "\n" + (EXTRA.get(n, "") + "\n"), encoding="utf-8")
+    script.write_text(PRELUDE.get(n, "") + c["code"] + "\n" + (EXTRA.get(n, "") + "\n"), encoding="utf-8")
     try:
         r = subprocess.run([sys.executable, script.name, *args], cwd=AUTO, env=env, capture_output=True,
                            text=True, encoding="utf-8", timeout=240,

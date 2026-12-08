@@ -1,3 +1,5 @@
+AD_TEXT = """Data Analyst (Valencia or fully remote). 38-45k EUR/yr.
+You know SQL and Python; Power BI is a plus. Start in January."""
 from pydantic import BaseModel, Field
 from pydantic_ai import Agent
 
@@ -13,3 +15,4 @@ agent = Agent("anthropic:claude-haiku-5-5",
 job = agent.run_sync(AD_TEXT).output
 print(job.title, "|", job.salary_min, "-", job.salary_max)
 print(job.skills, "| remote:", job.remote)
+

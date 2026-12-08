@@ -1,0 +1,2 @@
+[ana] save "dentist on Friday" → Saved your note: "dentist on Friday."
+[bo] show Ana's notes → I couldn't find any notes for Ana: the notes lookup returned nothing, and it only lists the current user's notes, so I can't filter by name.

@@ -14,3 +14,11 @@ def complete_todo(n: int) -> str:
     """Mark to-do number n (1-based) as done."""
     if not 1 <= n <= len(todos):
         raise ModelRetry(f"No #{n}; only {len(todos)} items.")
+    todos[n - 1]["done"] = True
+    return f"Done #{n}"
+
+history = []
+while (q := input("you> ")) != "quit":
+    r = agent.run_sync(q, message_history=history)
+    history = r.all_messages()
+    print(r.output)

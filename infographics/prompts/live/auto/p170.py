@@ -12,3 +12,4 @@ while (q := input("you> ")) != "quit":
     r = agent.run_sync(q, message_history=history)
     history = r.all_messages()
     print("bot>", r.output)
+
