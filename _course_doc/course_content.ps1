@@ -3051,5 +3051,1304 @@ python course_code\s03_first_agents\p051_cost_of_a_run.py
                 ) }
             )
         }
+
+        @{
+            n = 26
+            blocks = @(
+                @{ t = 'callout'; kind = 'idea'; title = 'The idea'; lines = @(
+                    'So far every agent returned a **string**. A string is fine for people but awkward for code: to use the answer you must parse it, and the model can change its wording on every run. With `output_type` you tell the agent what Python type you want back. Pydantic AI sends the model a JSON schema, validates the reply and gives you a real object.'
+                ) }
+
+                @{ t = 'h2'; x = 'Video outline' }
+                @{ t = 'steps'; items = @(
+                    'Prompt #52: the same extraction as plain text and as a typed object.'
+                    'What `output_type` sends to the model, and what you get back.'
+                ) }
+
+                @{ t = 'prompt'; k = 1
+                   learn = 'In Pydantic AI, what is the difference between an agent that returns plain text and one with output_type set to a Pydantic model? Why is the second easier to use in code?'
+                   label = 'course_code/s04_structured_output/p052_plain_vs_structured.py'
+                   code = @'
+from pydantic import BaseModel
+from pydantic_ai import Agent
+
+text = "Hi, I'm Lena, 34, and I live in Porto."
+question = f"Extract the name, age and city: {text!r}"
+
+# 1. Plain text: you get a string and must parse it yourself
+plain = Agent("anthropic:claude-haiku-5-5")
+answer = plain.run_sync(question).output
+print("plain :", repr(answer))
+
+
+# 2. Structured: you get a validated Python object
+class Person(BaseModel):
+    name: str
+    age: int
+    city: str
+
+
+structured = Agent("anthropic:claude-haiku-5-5", output_type=Person)
+person = structured.run_sync(question).output
+print("typed :", repr(person))
+print("next birthday:", person.age + 1)  # a real int, ready to use
+'@
+                   run = 'Extract the name, age and city: ''Hi, I''m Lena, 34, and I live in Porto.'''
+                   output = @'
+plain : "Here's the extracted information:\n\n- **Name:** Lena\n- **Age:** 34\n- **City:** Porto"
+typed : Person(name='Lena', age=34, city='Porto')
+next birthday: 35
+'@ }
+                @{ t = 'table'; widths = @(2600, 3213, 3213); rows = @(
+                    ,@('', 'Plain text', 'output_type=Person')
+                    ,@('What you get', 'A Markdown string', 'A `Person` object')
+                    ,@('Reading the age', 'Parse the string yourself', '`person.age`, already an `int`')
+                    ,@('If the format changes', 'Your parser breaks', 'Validation fails and the model is asked to retry')
+                ) }
+                @{ t = 'p'; x = 'The plain answer is correct but wrapped in Markdown, with bold labels and line breaks you would have to strip out. The typed answer needs no parsing: `person.age + 1` works because Pydantic has already checked that `age` is an integer.' }
+                @{ t = 'callout'; kind = 'tip'; title = 'What the model receives'; lines = @(
+                    'Pydantic AI turns `Person` into a JSON schema (field names, types and which are required) and sends it with the request. The model writes JSON that matches the schema, and Pydantic AI validates it into a `Person`. Try `print(Person.model_json_schema())` to see the schema.'
+                ) }
+
+                @{ t = 'h2'; x = 'How to run this lesson' }
+                @{ t = 'code'; label = 'Terminal (PowerShell)'; x = @'
+# 1. Activate the environment (the key is read from .env)
+.venv\Scripts\Activate.ps1
+
+# 2. Run the comparison (two calls to the model)
+python course_code\s04_structured_output\p052_plain_vs_structured.py
+'@ }
+                @{ t = 'table'; widths = @(4000, 5026); rows = @(
+                    ,@('If you see', 'Do this')
+                    ,@('`UnexpectedModelBehavior: Exceeded maximum retries`', 'The model could not produce valid data. Check that the prompt really contains what the model asks for.')
+                    ,@('The plain answer looks different from the book', 'That is normal: free text changes between runs. The typed answer keeps the same shape.')
+                ) }
+
+                @{ t = 'callout'; kind = 'tip'; title = 'Try it yourself'; lines = @(
+                    '**1.** Add an `email: str` field to `Person` and run it. What does the model put there, since the text has no email?'
+                    '**2.** Change `email` to `email: str | None = None` and run it again.'
+                    '**3.** Print `Person.model_json_schema()` and find the `required` list.'
+                ) }
+                @{ t = 'h2'; x = 'Key takeaways' }
+                @{ t = 'bullets'; items = @(
+                    'Plain text is for people; structured output is for code.'
+                    '`output_type` sends a JSON schema to the model and validates the reply.'
+                    '`result.output` is then a real Python object with typed fields.'
+                ) }
+            )
+        }
+
+        @{
+            n = 27
+            blocks = @(
+                @{ t = 'callout'; kind = 'idea'; title = 'The idea'; lines = @(
+                    '`output_type` is not only for Pydantic models. Any type Pydantic can validate works, including plain `int`, `bool` and `list[str]`. These are perfect when you need one number, a yes or no, or a list of items: no class to write, and no string to parse.'
+                ) }
+
+                @{ t = 'h2'; x = 'Video outline' }
+                @{ t = 'steps'; items = @(
+                    'Prompt #53: a count comes back as an `int`.'
+                    'Prompt #54: a yes or no comes back as a `bool`.'
+                    'Prompt #55: a list of names comes back as a `list[str]`.'
+                ) }
+
+                @{ t = 'prompt'; k = 1
+                   learn = 'How do I make a Pydantic AI agent return a plain int? What does the model actually send back, and what type is result.output?'
+                   label = 'course_code/s04_structured_output/p053_output_int.py'
+                   code = @'
+from pydantic_ai import Agent
+
+agent = Agent("anthropic:claude-haiku-5-5", output_type=int)
+result = agent.run_sync("How many legs do 3 spiders and 2 cats have in total?")
+
+print(result.output, type(result.output).__name__)
+print("doubled:", result.output * 2)  # no int() conversion needed
+'@
+                   run = 'How many legs do 3 spiders and 2 cats have in total?'
+                   output = @'
+28 int
+doubled: 56
+'@ }
+                @{ t = 'p'; x = 'Three spiders have 24 legs and two cats have 8, so 28 is right. The answer arrived as an `int`, not as the sentence "There are 28 legs in total", so you can do arithmetic with it straight away.' }
+
+                @{ t = 'prompt'; k = 2
+                   learn = 'How do I use output_type=bool in Pydantic AI to classify texts as yes or no? How do instructions and output_type work together?'
+                   label = 'course_code/s04_structured_output/p054_output_bool.py'
+                   code = @'
+from pydantic_ai import Agent
+
+agent = Agent("anthropic:claude-haiku-5-5", output_type=bool,
+              instructions="Answer whether the review is positive.")
+
+reviews = ["Arrived early and works perfectly.", "Broke after two days.", "Not bad at all!"]
+for review in reviews:
+    positive = agent.run_sync(review).output
+    print("👍" if positive else "👎", review)
+'@
+                   run = 'Three reviews, one run each'
+                   output = @'
+👍 Arrived early and works perfectly.
+👎 Broke after two days.
+👍 Not bad at all!
+'@ }
+                @{ t = 'p'; x = 'The instructions say **what** to decide; `output_type=bool` says **how** to answer. "Not bad at all!" contains the word "bad", which would fool a keyword filter, but the model reads it as positive. Because the result is a `bool`, it drops straight into an `if`.' }
+
+                @{ t = 'prompt'; k = 3
+                   learn = 'How do I get a Python list of strings from a Pydantic AI agent with output_type=list[str]?'
+                   label = 'course_code/s04_structured_output/p055_output_list.py'
+                   code = @'
+from pydantic_ai import Agent
+
+agent = Agent("anthropic:claude-haiku-5-5", output_type=list[str])
+names = agent.run_sync("Give me 4 names for a coffee shop run by cats.").output
+
+print(type(names).__name__, len(names))
+for i, name in enumerate(names, 1):
+    print(i, name)
+'@
+                   run = 'Give me 4 names for a coffee shop run by cats.'
+                   output = @'
+list 4
+1 Purr & Brew Café
+2 The Whisker Latte
+3 Meowcha Coffee House
+4 Catnap Espresso Bar
+'@ }
+                @{ t = 'p'; x = 'No numbering, bullets or "Here are some ideas:" to strip: you get exactly four strings in a list. `len(names)` also lets you check that the model gave the number you asked for.' }
+                @{ t = 'callout'; kind = 'tip'; title = 'How a simple type is sent'; lines = @(
+                    'A JSON schema must describe an object, so Pydantic AI wraps a simple type for you, for example `{"response": 28}`, and unwraps it before giving you the value. You never see the wrapper.'
+                ) }
+
+                @{ t = 'h2'; x = 'How to run this lesson' }
+                @{ t = 'code'; label = 'Terminal (PowerShell)'; x = @'
+# 1. Activate the environment (the key is read from .env)
+.venv\Scripts\Activate.ps1
+
+# 2. One script per type
+python course_code\s04_structured_output\p053_output_int.py
+python course_code\s04_structured_output\p054_output_bool.py
+python course_code\s04_structured_output\p055_output_list.py
+'@ }
+                @{ t = 'table'; widths = @(4000, 5026); rows = @(
+                    ,@('If you see', 'Do this')
+                    ,@('Emojis print as `?` or raise `UnicodeEncodeError`', 'Your terminal is not using UTF-8. Run `$env:PYTHONIOENCODING = "utf-8"` first.')
+                    ,@('The list has more or fewer items than you asked for', 'The count is a request, not a rule. Check `len()` and retry, or use an output validator (lecture 32).')
+                ) }
+
+                @{ t = 'callout'; kind = 'tip'; title = 'Try it yourself'; lines = @(
+                    '**1.** Change Prompt #53 to `output_type=float` and ask for the average of 3, 4 and 8.'
+                    '**2.** Add the review "I wanted to love it." to Prompt #54. What does the model decide?'
+                    '**3.** Use `output_type=list[int]` to ask for the first 6 prime numbers.'
+                ) }
+                @{ t = 'h2'; x = 'Key takeaways' }
+                @{ t = 'bullets'; items = @(
+                    '`int`, `float`, `bool`, `str` and `list[...]` all work as `output_type`.'
+                    'Instructions say what to decide; the output type says the shape of the answer.'
+                    'Simple types are wrapped and unwrapped for you.'
+                ) }
+            )
+        }
+
+        @{
+            n = 28
+            blocks = @(
+                @{ t = 'callout'; kind = 'idea'; title = 'The idea'; lines = @(
+                    'When the answer has several parts, describe it with a Pydantic `BaseModel`: each field is one piece of data with its type. The agent returns an instance of that model, so the rest of your program works with normal attributes, and your editor can autocomplete them and check their types.'
+                ) }
+
+                @{ t = 'h2'; x = 'Video outline' }
+                @{ t = 'steps'; items = @(
+                    'Prompt #56: a `Book` model as `output_type`, printed and dumped to JSON.'
+                    'Prompt #57: a trip plan, then plain Python on the typed result.'
+                ) }
+
+                @{ t = 'prompt'; k = 1
+                   learn = 'How do I use a Pydantic BaseModel as the output_type of a Pydantic AI agent? How do I turn the result into JSON?'
+                   label = 'course_code/s04_structured_output/p056_model_output.py'
+                   code = @'
+from pydantic import BaseModel
+from pydantic_ai import Agent
+
+
+class Book(BaseModel):
+    title: str
+    author: str
+    year: int
+    pages: int
+
+
+agent = Agent("anthropic:claude-haiku-5-5", output_type=Book)
+book = agent.run_sync("Recommend one classic science-fiction book.").output
+
+print(book)
+print(book.model_dump_json(indent=2))
+'@
+                   run = 'Recommend one classic science-fiction book.'
+                   output = @'
+title='Dune' author='Frank Herbert' year=1965 pages=412
+{
+  "title": "Dune",
+  "author": "Frank Herbert",
+  "year": 1965,
+  "pages": 412
+}
+'@ }
+                @{ t = 'p'; x = 'The prompt never mentions years or page counts. The model fills them in because the schema asks for them. `model_dump_json()` turns the object back into JSON, ready to save to a file or return from a web API.' }
+
+                @{ t = 'prompt'; k = 2
+                   learn = 'Once a Pydantic AI agent returns a typed object, how do I use it in normal Python code, for example to add up values from a list of nested models?'
+                   label = 'course_code/s04_structured_output/p057_typed_result.py'
+                   code = @'
+from pydantic import BaseModel
+from pydantic_ai import Agent
+
+
+class DayPlan(BaseModel):
+    day: int
+    activity: str
+    cost_eur: float
+
+
+class Trip(BaseModel):
+    city: str
+    days: list[DayPlan]
+
+
+agent = Agent("anthropic:claude-haiku-5-5", output_type=Trip)
+trip = agent.run_sync("Plan a 3-day trip to Kyoto on a budget.").output
+
+# Plain Python from here on: no parsing, and your editor knows every field
+total = sum(d.cost_eur for d in trip.days)
+cheapest = min(trip.days, key=lambda d: d.cost_eur)
+print(f"{trip.city}: {len(trip.days)} days, about {total:.0f} EUR")
+print(f"cheapest: day {cheapest.day}, {cheapest.cost_eur:.0f} EUR")
+print("activity:", cheapest.activity[:60])
+'@
+                   run = 'Plan a 3-day trip to Kyoto on a budget.'
+                   output = @'
+Kyoto: 3 days, about 32 EUR
+cheapest: day 1, 5 EUR
+activity: Explore Fushimi Inari Taisha shrine's torii gate paths in th
+'@ }
+                @{ t = 'p'; x = '`sum()` and `min()` work on the result because `cost_eur` is a real `float` in every `DayPlan`. Doing the same with a text answer would mean finding the prices in sentences first. The last line cuts the activity at 60 characters to keep the output short.' }
+                @{ t = 'callout'; kind = 'warn'; title = 'Valid is not the same as true'; lines = @(
+                    'Validation checks types and shapes, not facts. A cost of 5 EUR for a day in Kyoto is a well-formed `float`, but whether it is realistic is up to the model. Check important values yourself, or with an output validator (lecture 32).'
+                ) }
+
+                @{ t = 'h2'; x = 'How to run this lesson' }
+                @{ t = 'code'; label = 'Terminal (PowerShell)'; x = @'
+# 1. Activate the environment (the key is read from .env)
+.venv\Scripts\Activate.ps1
+
+# 2. Each script makes one call
+python course_code\s04_structured_output\p056_model_output.py
+python course_code\s04_structured_output\p057_typed_result.py
+'@ }
+                @{ t = 'table'; widths = @(4000, 5026); rows = @(
+                    ,@('If you see', 'Do this')
+                    ,@('A different book or trip from the book', 'That is expected: the content changes, the shape does not.')
+                    ,@('`ValidationError` when you build the model yourself', 'You passed a wrong type. The agent retries for you; your own code does not.')
+                ) }
+
+                @{ t = 'callout'; kind = 'tip'; title = 'Try it yourself'; lines = @(
+                    '**1.** Add `genres: list[str]` to `Book` and run Prompt #56 again.'
+                    '**2.** In Prompt #57, print the most expensive day as well.'
+                    '**3.** Ask for a 5-day trip and check `len(trip.days)`.'
+                ) }
+                @{ t = 'h2'; x = 'Key takeaways' }
+                @{ t = 'bullets'; items = @(
+                    'A `BaseModel` describes an answer with several typed parts.'
+                    'The result is a normal Pydantic object: attributes, `model_dump()` and `model_dump_json()`.'
+                    'Validation guarantees the shape, not that the facts are right.'
+                ) }
+            )
+        }
+
+        @{
+            n = 29
+            blocks = @(
+                @{ t = 'callout'; kind = 'idea'; title = 'The idea'; lines = @(
+                    'Field names and types tell the model **what** to return; descriptions tell it **how**. A `Field(description=...)` is copied into the JSON schema next to its field, so the model reads it right where it fills in the value. A docstring on the model becomes the description of the output as a whole.'
+                ) }
+
+                @{ t = 'h2'; x = 'Video outline' }
+                @{ t = 'steps'; items = @(
+                    'Prompt #58: the same model with and without field descriptions.'
+                    'Prompt #59: a rule in the docstring versus the same rule on the field.'
+                    'Descriptions guide the model; they do not enforce anything.'
+                ) }
+
+                @{ t = 'prompt'; k = 1
+                   learn = 'How do Field descriptions in a Pydantic output model change what a Pydantic AI agent returns? Show units and date formats.'
+                   label = 'course_code/s04_structured_output/p058_field_descriptions.py'
+                   code = @'
+from pydantic import BaseModel, Field
+from pydantic_ai import Agent
+
+text = "Trail shoes, waterproof, 129.90 dollars, on sale from 1 March 2027"
+
+
+class Plain(BaseModel):
+    price: float
+    start: str
+
+
+class Described(BaseModel):
+    price: int = Field(description="Price in euro cents (1 USD = 0.92 EUR)")
+    start: str = Field(description="Sale start date in ISO format YYYY-MM-DD")
+
+
+for model in (Plain, Described):
+    out = Agent("anthropic:claude-haiku-5-5", output_type=model).run_sync(text).output
+    print(f"{model.__name__:<9}", out)
+'@
+                   run = 'Trail shoes, waterproof, 129.90 dollars, on sale from 1 March 2027'
+                   output = @'
+Plain     price=129.9 start='2027-03-01'
+Described price=11951 start='2027-03-01'
+'@ }
+                @{ t = 'p'; x = 'Without a description the model copies the price as it is, in dollars. With one, it converts to euros and to cents: 129.90 × 0.92 = 119.51 EUR, which is 11951 cents. The date came back in ISO format both times here, but only `Described` asks for it, so only `Described` can rely on it.' }
+
+                @{ t = 'prompt'; k = 2
+                   learn = 'In Pydantic AI, where does the docstring of an output model go, and how is that different from a Field description? Which one does the model follow better?'
+                   label = 'course_code/s04_structured_output/p059_model_docstring.py'
+                   code = @'
+from pydantic import BaseModel, Field
+from pydantic_ai import Agent
+
+
+class DocOnly(BaseModel):
+    """A newspaper headline: at most 6 words, present tense."""
+
+    text: str
+
+
+class OnField(BaseModel):
+    """A newspaper headline."""
+
+    text: str = Field(description="At most 6 words, present tense")
+
+
+news = "The city council voted 7-2 to close Main Street to cars on Sundays."
+for model in (DocOnly, OnField):
+    out = Agent("anthropic:claude-haiku-5-5", output_type=model).run_sync(
+        f"Write a headline for: {news}").output
+    print(f"{model.__name__:<8} {len(out.text.split()):>2} words: {out.text}")
+'@
+                   run = 'Write a headline for: The city council voted 7-2 to close Main Street to cars on Sundays.'
+                   output = @'
+DocOnly  12 words: City Council Votes 7-2 to Close Main Street to Cars on Sundays
+OnField   8 words: City Council Closes Main Street to Cars Sundays
+'@ }
+                @{ t = 'table'; widths = @(2600, 6426); rows = @(
+                    ,@('Where the rule is', 'Where the model sees it')
+                    ,@('Class docstring', 'The description of the whole output, away from the field it is about.')
+                    ,@('`Field(description=...)`', 'Inside the schema, right next to `text`, where the model writes the value.')
+                ) }
+                @{ t = 'p'; x = 'We ran this twice and got the same pattern both times. With the rule only in the docstring, the model ignored it and wrote 12 words. With the rule on the field, it wrote 8: much closer, but still not 6. Use the docstring to say what the object is, put rules about a value on its field, and when a rule **must** hold, check it in code with an output validator (lecture 32).' }
+
+                @{ t = 'h2'; x = 'How to run this lesson' }
+                @{ t = 'code'; label = 'Terminal (PowerShell)'; x = @'
+# 1. Activate the environment (the key is read from .env)
+.venv\Scripts\Activate.ps1
+
+# 2. Each script compares two output models
+python course_code\s04_structured_output\p058_field_descriptions.py
+python course_code\s04_structured_output\p059_model_docstring.py
+'@ }
+                @{ t = 'table'; widths = @(4000, 5026); rows = @(
+                    ,@('If you see', 'Do this')
+                    ,@('A rule in a description is ignored', 'Move it from the docstring to the field, make it more specific, or enforce it with an output validator.')
+                    ,@('The price is a float when you wanted cents', 'Make the field `int`: the type is a stronger signal than the description.')
+                ) }
+
+                @{ t = 'callout'; kind = 'tip'; title = 'Try it yourself'; lines = @(
+                    '**1.** In Prompt #58, print `Described.model_json_schema()` and find the descriptions.'
+                    '**2.** In Prompt #59, add `max_length=40` to the `Field` and run it. What happens when the model writes a longer headline?'
+                    '**3.** Add a `currency: str` field to `Described` with the description "ISO 4217 code".'
+                ) }
+                @{ t = 'h2'; x = 'Key takeaways' }
+                @{ t = 'bullets'; items = @(
+                    '`Field(description=...)` sets units, formats and rules for one value.'
+                    'The class docstring describes the output as a whole.'
+                    'Descriptions are guidance; types and validators are guarantees.'
+                ) }
+            )
+        }
+
+        @{
+            n = 30
+            blocks = @(
+                @{ t = 'callout'; kind = 'idea'; title = 'The idea'; lines = @(
+                    'Real data is rarely one flat record. Use `list[Model]` when the text holds several items of the same kind, and put models inside models when one item has parts of its own. Pydantic validates the whole tree in one go.'
+                ) }
+
+                @{ t = 'h2'; x = 'Video outline' }
+                @{ t = 'steps'; items = @(
+                    'Prompt #60: every meeting in a note, as a `list[Meeting]`.'
+                    'Prompt #61: a recipe with a list of `Ingredient` models inside it.'
+                    'Optional fields for data the text may not contain.'
+                ) }
+
+                @{ t = 'prompt'; k = 1
+                   learn = 'How do I extract a list of Pydantic objects with a Pydantic AI agent? How do optional fields handle data that is missing from the text?'
+                   label = 'course_code/s04_structured_output/p060_list_of_models.py'
+                   code = @'
+from pydantic import BaseModel
+from pydantic_ai import Agent
+
+
+class Meeting(BaseModel):
+    title: str
+    day: str
+    time: str
+    minutes: int | None = None  # only when the text says how long
+
+
+agent = Agent("anthropic:claude-haiku-5-5", output_type=list[Meeting])
+notes = "Standup Mon 9:30, design review Wed 14:00 (1 h), 1:1 with Sam Fri 11:00"
+for m in agent.run_sync(f"Extract every meeting: {notes!r}").output:
+    print(m)
+'@
+                   run = 'Extract every meeting: ''Standup Mon 9:30, design review Wed 14:00 (1 h), 1:1 with Sam Fri 11:00'''
+                   output = @'
+title='Standup' day='Mon' time='9:30' minutes=None
+title='design review' day='Wed' time='14:00' minutes=60
+title='1:1 with Sam' day='Fri' time='11:00' minutes=None
+'@ }
+                @{ t = 'p'; x = 'Only the design review has a length, so only it gets `minutes=60` (the model turned "1 h" into minutes). The other two get `None` instead of an invented value. Making a field optional is how you tell the model "leave this empty if you do not know".' }
+
+                @{ t = 'prompt'; k = 2
+                   learn = 'How do I return nested Pydantic models from a Pydantic AI agent, for example a recipe that contains a list of ingredient models?'
+                   label = 'course_code/s04_structured_output/p061_nested_output.py'
+                   code = @'
+from pydantic import BaseModel
+from pydantic_ai import Agent
+
+
+class Ingredient(BaseModel):
+    name: str
+    amount: float
+    unit: str
+
+
+class Recipe(BaseModel):
+    title: str
+    servings: int
+    ingredients: list[Ingredient]  # a list of models inside a model
+    steps: list[str]
+
+
+agent = Agent("anthropic:claude-haiku-5-5", output_type=Recipe)
+recipe = agent.run_sync("Create a recipe card for pancakes for 2 people.").output
+
+print(f"{recipe.title} (serves {recipe.servings})")
+for ing in recipe.ingredients:
+    print(f"  {ing.amount:g} {ing.unit} {ing.name}")
+print(f"{len(recipe.steps)} steps, first: {recipe.steps[0]}")
+'@
+                   run = 'Create a recipe card for pancakes for 2 people.'
+                   output = @'
+Classic Fluffy Pancakes (serves 2)
+  1 cup all-purpose flour
+  1.5 teaspoon baking powder
+  1 tablespoon sugar
+  0.25 teaspoon salt
+  0.75 cup milk
+  1 whole egg
+  2 tablespoon melted butter
+  0.5 teaspoon vanilla extract
+  1 tablespoon neutral oil or butter for greasing
+7 steps, first: In a large bowl, whisk together the flour, baking powder, sugar, and salt.
+'@ }
+                @{ t = 'p'; x = 'Every amount is a `float`, so scaling the recipe is one line: `ing.amount * 2`. Splitting amount, unit and name into separate fields is what makes that possible; "1 cup flour" as a single string could not be scaled.' }
+                @{ t = 'callout'; kind = 'tip'; title = 'Keep nesting shallow'; lines = @(
+                    'Two or three levels are easy for the model to fill in. Very deep or very large schemas cost more input tokens on every request and give the model more ways to go wrong. If a schema keeps growing, split the job into two agents.'
+                ) }
+
+                @{ t = 'h2'; x = 'How to run this lesson' }
+                @{ t = 'code'; label = 'Terminal (PowerShell)'; x = @'
+# 1. Activate the environment (the key is read from .env)
+.venv\Scripts\Activate.ps1
+
+# 2. Each script makes one call
+python course_code\s04_structured_output\p060_list_of_models.py
+python course_code\s04_structured_output\p061_nested_output.py
+'@ }
+                @{ t = 'table'; widths = @(4000, 5026); rows = @(
+                    ,@('If you see', 'Do this')
+                    ,@('An optional field filled with a made-up value', 'Say when to leave it empty in a `Field(description=...)`, for example "None unless the text gives a length".')
+                    ,@('An item missing from the list', 'Number the items in the prompt, or ask the model to return them in the order they appear.')
+                ) }
+
+                @{ t = 'callout'; kind = 'tip'; title = 'Try it yourself'; lines = @(
+                    '**1.** Add `attendees: list[str] = []` to `Meeting`. Who does the model list for the 1:1?'
+                    '**2.** In Prompt #61, print the recipe scaled for 6 people.'
+                    '**3.** Add a `Nutrition` model with `calories: int` and nest it in `Recipe`.'
+                ) }
+                @{ t = 'h2'; x = 'Key takeaways' }
+                @{ t = 'bullets'; items = @(
+                    '`list[Model]` extracts many items of the same kind in one call.'
+                    'Models can contain other models; Pydantic validates the whole tree.'
+                    'Optional fields (`X | None = None`) stop the model inventing missing data.'
+                ) }
+            )
+        }
+
+        @{
+            n = 31
+            blocks = @(
+                @{ t = 'callout'; kind = 'idea'; title = 'The idea'; lines = @(
+                    'Real input is mixed: a support inbox gets refund requests **and** bug reports, and some questions simply have no answer. Give `output_type` a **list** of types and the model picks the one that fits each message. Your code then checks which type came back with `isinstance`, and every branch gets fully typed data.'
+                ) }
+
+                @{ t = 'h2'; x = 'Video outline' }
+                @{ t = 'steps'; items = @(
+                    'Prompt #62: `[Refund, BugReport]` sorts support messages into two shapes.'
+                    'Prompt #63: a `CannotAnswer` type gives the model an honest way out.'
+                    'Prompt #64: `[Booking, str]` lets the model chat when no booking is asked for.'
+                ) }
+
+                @{ t = 'prompt'; k = 1
+                   learn = 'How do I give a Pydantic AI agent several possible output models, so it picks the right one for each input? How do I find out which one it returned?'
+                   label = 'course_code/s04_structured_output/p062_union_of_models.py'
+                   code = @'
+from pydantic import BaseModel
+from pydantic_ai import Agent
+
+
+class Refund(BaseModel):
+    order_id: str
+    reason: str
+
+
+class BugReport(BaseModel):
+    feature: str
+    steps: list[str]
+
+
+# A list of types: the model picks the one that fits each message
+agent = Agent("anthropic:claude-haiku-5-5", output_type=[Refund, BugReport])
+
+messages = [
+    "Order A-1042 arrived broken, I want my money back.",
+    "When I click Export, then pick PDF, the app freezes.",
+]
+for msg in messages:
+    out = agent.run_sync(msg).output
+    print(type(out).__name__, "->", out)
+'@
+                   run = 'Two support messages, one about money and one about a bug'
+                   output = @'
+Refund -> order_id='A-1042' reason='Order arrived broken; customer requests a refund.'
+BugReport -> feature='Export to PDF' steps=['Click Export', 'Select PDF', 'App freezes']
+'@ }
+                @{ t = 'p'; x = 'One agent, two different results. Pydantic AI turns each type into its own output tool, and the model calls the one that matches the message. The bug report even came back with the steps split into a list, ready to paste into an issue tracker.' }
+
+                @{ t = 'prompt'; k = 2
+                   learn = 'How can a Pydantic AI agent say "I cannot answer this" in a structured way instead of making something up? Show a failure output type.'
+                   label = 'course_code/s04_structured_output/p063_failure_type.py'
+                   code = @'
+from pydantic import BaseModel
+from pydantic_ai import Agent
+
+
+class Answer(BaseModel):
+    answer: str
+    confidence: float  # 0 to 1
+
+
+class CannotAnswer(BaseModel):
+    """Use this when the question cannot be answered reliably."""
+
+    reason: str
+
+
+agent = Agent("anthropic:claude-haiku-5-5", output_type=[Answer, CannotAnswer])
+
+for q in ["What is the capital of Australia?", "What did my neighbour eat for breakfast?"]:
+    out = agent.run_sync(q).output
+    if isinstance(out, CannotAnswer):
+        print(f"{q}\n  -> cannot answer: {out.reason}")
+    else:
+        print(f"{q}\n  -> {out.answer} (confidence {out.confidence})")
+'@
+                   run = 'One question the agent can answer, one it cannot'
+                   output = @'
+What is the capital of Australia?
+  -> Canberra (confidence 0.99)
+What did my neighbour eat for breakfast?
+  -> cannot answer: I have no way of knowing what your neighbour ate for breakfast. I don't have access to their private information, and nothing in our conversation tells me about it. If you know them, you could ask them directly.
+'@ }
+                @{ t = 'p'; x = 'With only `Answer` available, the model would have to fill in `answer` for the breakfast question too, and might invent something. `CannotAnswer` gives it an honest way out. Its docstring becomes the description of that output tool (lecture 29), which tells the model **when** to use it.' }
+
+                @{ t = 'prompt'; k = 3
+                   learn = 'In Pydantic AI, what happens if I put str in the output_type list next to a model? When does the agent return text and when does it return the model?'
+                   label = 'course_code/s04_structured_output/p064_text_or_data.py'
+                   code = @'
+from pydantic import BaseModel
+from pydantic_ai import Agent
+
+
+class Booking(BaseModel):
+    destination: str
+    date: str  # YYYY-MM-DD
+    passengers: int
+
+
+# str in the list lets the model answer in plain text when no booking is asked for
+agent = Agent("anthropic:claude-haiku-5-5", output_type=[Booking, str],
+              instructions="You are a travel desk. Today is 2027-04-20.")
+
+for msg in ["Two seats to Rome on 3 May, please.", "Hi! What can you help me with?"]:
+    out = agent.run_sync(msg).output
+    if isinstance(out, Booking):
+        print("BOOK:", out)
+    else:
+        print("TEXT:", out[:90])
+'@
+                   run = 'A booking request, then small talk'
+                   output = @'
+BOOK: destination='Rome' date='2027-05-03' passengers=2
+TEXT: I'm a travel desk assistant, so I can help you plan and book trips. To get started, I'll n
+'@ }
+                @{ t = 'p'; x = 'The booking request became a `Booking`, with "3 May" turned into `2027-05-03` thanks to the date in the instructions. The greeting became plain text. Without `str` in the list, the model would have to return a `Booking` for "Hi!" as well, with made-up values.' }
+                @{ t = 'table'; widths = @(3000, 6026); rows = @(
+                    ,@('output_type', 'Use it when')
+                    ,@('`[A, B]`', 'The input can be one of several kinds of thing.')
+                    ,@('`[Answer, CannotAnswer]`', 'Some inputs have no valid answer and you want to know.')
+                    ,@('`[Model, str]`', 'The agent also chats, and only sometimes produces data.')
+                ) }
+
+                @{ t = 'h2'; x = 'How to run this lesson' }
+                @{ t = 'code'; label = 'Terminal (PowerShell)'; x = @'
+# 1. Activate the environment (the key is read from .env)
+.venv\Scripts\Activate.ps1
+
+# 2. Each script makes two calls
+python course_code\s04_structured_output\p062_union_of_models.py
+python course_code\s04_structured_output\p063_failure_type.py
+python course_code\s04_structured_output\p064_text_or_data.py
+'@ }
+                @{ t = 'table'; widths = @(4000, 5026); rows = @(
+                    ,@('If you see', 'Do this')
+                    ,@('The model picks the wrong type', 'Add a docstring to each model that says when to use it.')
+                    ,@('Your editor complains about `out.order_id`', 'Check the type first with `isinstance`; until then `out` could be either model.')
+                ) }
+
+                @{ t = 'callout'; kind = 'tip'; title = 'Try it yourself'; lines = @(
+                    '**1.** Add a `Question` model to Prompt #62 and send "Do you ship to Canada?".'
+                    '**2.** In Prompt #63, ask "Who will win the next World Cup?". Which type comes back?'
+                    '**3.** Remove `str` from Prompt #64 and send "Hi!" again. What booking does the model invent?'
+                ) }
+                @{ t = 'h2'; x = 'Key takeaways' }
+                @{ t = 'bullets'; items = @(
+                    'A list of types in `output_type` lets the model choose the right shape.'
+                    'A failure type is better than a model forced to invent an answer.'
+                    'Add `str` to the list when the agent should also be able to just talk.'
+                ) }
+            )
+        }
+
+        @{
+            n = 32
+            blocks = @(
+                @{ t = 'callout'; kind = 'idea'; title = 'The idea'; lines = @(
+                    'Pydantic checks types; your business has more rules than that. An **output validator** is a function that runs after Pydantic has built the object. It can clean the data up, or it can raise `ModelRetry` with a message, which is sent back to the model so it can try again. This is how you turn "the model usually follows the rule" into "the rule always holds".'
+                ) }
+
+                @{ t = 'h2'; x = 'Video outline' }
+                @{ t = 'steps'; items = @(
+                    'Prompt #65: an output validator that cleans tags up.'
+                    'Prompt #66: `ModelRetry` enforces the 6-word headline from lecture 29.'
+                    'What happens when the model runs out of retries.'
+                ) }
+
+                @{ t = 'prompt'; k = 1
+                   learn = 'What is @agent.output_validator in Pydantic AI? When does it run, and can it change the output before I get it?'
+                   label = 'course_code/s04_structured_output/p065_output_validator.py'
+                   code = @'
+from pydantic import BaseModel
+from pydantic_ai import Agent
+
+
+class Tags(BaseModel):
+    tags: list[str]
+
+
+agent = Agent("anthropic:claude-haiku-5-5", output_type=Tags)
+
+
+@agent.output_validator
+def clean_tags(tags: Tags) -> Tags:
+    # Runs after Pydantic validation; whatever it returns becomes result.output
+    print("model sent:", tags.tags)
+    cleaned = {t.strip().lower().replace(" ", "-") for t in tags.tags}
+    return Tags(tags=sorted(cleaned))
+
+
+result = agent.run_sync("Suggest 5 tags for a blog post about cooking pasta in Italy.")
+print("you get:   ", result.output.tags)
+'@
+                   run = 'Suggest 5 tags for a blog post about cooking pasta in Italy.'
+                   output = @'
+model sent: ['Italian cuisine', 'pasta cooking', 'Italy travel', 'authentic recipes', 'food culture']
+you get:    ['authentic-recipes', 'food-culture', 'italian-cuisine', 'italy-travel', 'pasta-cooking']
+'@ }
+                @{ t = 'p'; x = 'The model wrote tags the way people do, with capitals and spaces. The validator turned them into URL-friendly slugs, removed duplicates (the `set`) and sorted them. Your code only ever sees the cleaned version, so the format is guaranteed whatever the model writes.' }
+
+                @{ t = 'prompt'; k = 2
+                   learn = 'How does raising ModelRetry in a Pydantic AI output validator work? What does the model receive, and what does the retries setting control?'
+                   label = 'course_code/s04_structured_output/p066_model_retry.py'
+                   code = @'
+from pydantic import BaseModel, Field
+from pydantic_ai import Agent, ModelRetry
+
+
+class Headline(BaseModel):
+    text: str = Field(description="At most 6 words, present tense")
+
+
+agent = Agent("anthropic:claude-haiku-5-5", output_type=Headline, retries=3)
+
+
+@agent.output_validator
+def at_most_six_words(h: Headline) -> Headline:
+    words = len(h.text.split())
+    print(f"  checking: {h.text!r} ({words} words)")
+    if words > 6:
+        # The message goes back to the model, which tries again
+        raise ModelRetry(f"{words} words is too long: remove {words - 6} word(s).")
+    return h
+
+
+news = "The city council voted 7-2 to close Main Street to cars on Sundays."
+result = agent.run_sync(f"Write a headline for: {news}")
+print("final:", result.output.text)
+print("requests:", result.usage.requests)
+'@
+                   run = 'Write a headline for: The city council voted 7-2 to close Main Street to cars on Sundays.'
+                   output = @'
+  checking: 'Council Votes 7-2 to Close Main Street Sundays' (8 words)
+  checking: 'Council Closes Main Street to Cars Sundays' (7 words)
+  checking: 'Council Closes Main Street to Cars Sundays' (7 words)
+  checking: 'Council Closes Main Street to Cars' (6 words)
+final: Council Closes Main Street to Cars
+requests: 4
+'@ }
+                @{ t = 'p'; x = 'In lecture 29 the field description alone got the model down to 8 words. Here the validator makes the rule hold. Look at attempts 2 and 3: the model sent the same 7-word headline twice before it finally dropped "Sundays". That is why the message in `ModelRetry` should say exactly what to fix, and why we raised `retries` to 3. The run took 4 requests, and you pay for each of them.' }
+                @{ t = 'callout'; kind = 'warn'; title = 'When the retries run out'; lines = @(
+                    '`retries` defaults to 1. With the default, this run would have stopped after the second attempt and raised `UnexpectedModelBehavior`. Catch that exception where a failure is acceptable, and send the input to a person instead (lecture 35 does exactly that).'
+                ) }
+                @{ t = 'table'; widths = @(3000, 6026); rows = @(
+                    ,@('In the validator', 'What happens')
+                    ,@('`return` the object', 'It becomes `result.output`, changed or not.')
+                    ,@('`raise ModelRetry(msg)`', '`msg` goes back to the model, which sends a new answer.')
+                    ,@('Retries used up', 'The run raises `UnexpectedModelBehavior`.')
+                ) }
+
+                @{ t = 'h2'; x = 'How to run this lesson' }
+                @{ t = 'code'; label = 'Terminal (PowerShell)'; x = @'
+# 1. Activate the environment (the key is read from .env)
+.venv\Scripts\Activate.ps1
+
+# 2. Run the two validators
+python course_code\s04_structured_output\p065_output_validator.py
+python course_code\s04_structured_output\p066_model_retry.py
+'@ }
+                @{ t = 'table'; widths = @(4000, 5026); rows = @(
+                    ,@('If you see', 'Do this')
+                    ,@('`UnexpectedModelBehavior: Exceeded maximum retries`', 'Raise `retries`, or make the `ModelRetry` message more precise.')
+                    ,@('Fewer "checking" lines than in the book', 'The model got it right sooner this time. The number of attempts changes between runs.')
+                ) }
+
+                @{ t = 'callout'; kind = 'tip'; title = 'Try it yourself'; lines = @(
+                    '**1.** In Prompt #65, keep only tags of 3 words or fewer before they are slugged.'
+                    '**2.** In Prompt #66, set `retries=1` and run it a few times. How often does it fail?'
+                    '**3.** Add a second rule to Prompt #66: the headline must not end with a full stop.'
+                ) }
+                @{ t = 'h2'; x = 'Key takeaways' }
+                @{ t = 'bullets'; items = @(
+                    'An output validator runs after Pydantic and can change the result.'
+                    '`ModelRetry` sends your message to the model and asks it to try again.'
+                    'Every retry is one more request: set `retries` and write precise messages.'
+                ) }
+            )
+        }
+
+        @{
+            n = 33
+            blocks = @(
+                @{ t = 'callout'; kind = 'idea'; title = 'The idea'; lines = @(
+                    'There are three ways to get structured data out of a model, and Pydantic AI supports all of them. **Tool output** (the default) lets the model "call a tool" whose arguments are the answer. **Native output** asks the provider to force the reply to match the JSON schema. **Prompted output** writes the schema into the instructions and parses the reply text. Your code gets the same object in every case; what changes is how the model is asked.'
+                ) }
+
+                @{ t = 'h2'; x = 'Video outline' }
+                @{ t = 'steps'; items = @(
+                    'Prompt #67: `ToolOutput`, with a named output tool.'
+                    'Prompt #68: `NativeOutput`, with the reply forced into JSON by the provider.'
+                    'Prompt #69: `PromptedOutput`, which works with any model.'
+                ) }
+
+                @{ t = 'prompt'; k = 1
+                   learn = 'What is ToolOutput in Pydantic AI? How does tool output mode work, and why would I give the output tool a name and description?'
+                   label = 'course_code/s04_structured_output/p067_tool_output.py'
+                   code = @'
+from pydantic import BaseModel
+from pydantic_ai import Agent, ToolOutput
+from pydantic_ai.messages import ModelResponse
+
+
+class City(BaseModel):
+    name: str
+    country: str
+    population_millions: float
+
+
+# Tool output: the model "calls a tool" whose arguments are the answer
+agent = Agent(
+    "anthropic:claude-haiku-5-5",
+    output_type=ToolOutput(City, name="save_city", description="Save facts about a city"),
+)
+result = agent.run_sync("Lisbon")
+print(result.output)
+
+last = [m for m in result.all_messages() if isinstance(m, ModelResponse)][-1]
+for part in last.parts:
+    print(type(part).__name__, getattr(part, "tool_name", ""))
+'@
+                   run = 'Lisbon'
+                   output = @'
+name='Lisbon' country='Portugal' population_millions=0.546
+ThinkingPart
+ToolCallPart save_city
+'@ }
+                @{ t = 'p'; x = 'The last response has two parts: the model''s thinking (lecture 22), then a call to `save_city`. The arguments of that call are the `City`. A plain `output_type=City` works the same way, with a default tool name; `ToolOutput` only lets you choose the name and description, which helps the model when it also has other tools (section 5).' }
+
+                @{ t = 'prompt'; k = 2
+                   learn = 'What is NativeOutput in Pydantic AI and how is it different from tool output? Which providers support it?'
+                   label = 'course_code/s04_structured_output/p068_native_output.py'
+                   code = @'
+from pydantic import BaseModel
+from pydantic_ai import Agent, NativeOutput
+from pydantic_ai.messages import ModelResponse
+
+
+class City(BaseModel):
+    name: str
+    country: str
+    population_millions: float
+
+
+# Native output: the provider itself forces the reply to match the JSON schema
+agent = Agent("anthropic:claude-haiku-5-5", output_type=NativeOutput(City))
+result = agent.run_sync("Lisbon")
+print(result.output)
+
+last = [m for m in result.all_messages() if isinstance(m, ModelResponse)][-1]
+for part in last.parts:
+    print(type(part).__name__, getattr(part, "content", "")[:70])
+'@
+                   run = 'Lisbon'
+                   output = @'
+name='Lisbon' country='Portugal' population_millions=0.55
+TextPart {"name": "Lisbon", "country": "Portugal", "population_millions": 0.55}
+'@ }
+                @{ t = 'p'; x = 'No tool call this time: the reply is a single `TextPart` containing JSON. The provider constrained the model while it was writing, so the text matches the schema. Not every provider and model supports native output; if yours does not, Pydantic AI raises an error when the run starts.' }
+
+                @{ t = 'prompt'; k = 3
+                   learn = 'What is PromptedOutput in Pydantic AI? When would I use it instead of tool or native output, and how do I change the prompt template?'
+                   label = 'course_code/s04_structured_output/p069_prompted_output.py'
+                   code = @'
+from pydantic import BaseModel
+from pydantic_ai import Agent, PromptedOutput
+from pydantic_ai.messages import ModelResponse
+
+
+class City(BaseModel):
+    name: str
+    country: str
+    population_millions: float
+
+
+# Prompted output: the schema is written into the instructions and the reply
+# text is parsed. Works with any model, even one without tools or native output.
+agent = Agent(
+    "anthropic:claude-haiku-5-5",
+    output_type=PromptedOutput(City, template="Reply only with JSON for this schema: {schema}"),
+)
+result = agent.run_sync("Lisbon")
+print(result.output)
+
+last = [m for m in result.all_messages() if isinstance(m, ModelResponse)][-1]
+for part in last.parts:
+    print(type(part).__name__, getattr(part, "content", "")[:70])
+'@
+                   run = 'Lisbon'
+                   output = @'
+name='Lisbon' country='Portugal' population_millions=0.55
+ThinkingPart
+TextPart {"name": "Lisbon", "country": "Portugal", "population_millions": 0.55}
+'@ }
+                @{ t = 'p'; x = 'The reply looks like the native one, but nothing forced it: the model followed the instruction in `template`, where `{schema}` was replaced by the JSON schema. If the text is not valid JSON, validation fails and the model is asked to retry, as with any other output.' }
+                @{ t = 'table'; widths = @(1900, 3563, 3563); rows = @(
+                    ,@('Mode', 'How the model answers', 'Use it when')
+                    ,@('Tool (default)', 'Calls an output tool with the data as arguments', 'Almost always: it is reliable and supports several output types.')
+                    ,@('`NativeOutput`', 'Writes JSON that the provider forces to match the schema', 'The provider supports it and you want the strictest guarantee.')
+                    ,@('`PromptedOutput`', 'Writes JSON because the instructions ask for it', 'The model has no tool calling and no native output, for example some local models.')
+                ) }
+
+                @{ t = 'h2'; x = 'How to run this lesson' }
+                @{ t = 'code'; label = 'Terminal (PowerShell)'; x = @'
+# 1. Activate the environment (the key is read from .env)
+.venv\Scripts\Activate.ps1
+
+# 2. The same question in each of the three modes
+python course_code\s04_structured_output\p067_tool_output.py
+python course_code\s04_structured_output\p068_native_output.py
+python course_code\s04_structured_output\p069_prompted_output.py
+'@ }
+                @{ t = 'table'; widths = @(4000, 5026); rows = @(
+                    ,@('If you see', 'Do this')
+                    ,@('An error that the model does not support native output', 'Use tool output (the default) or `PromptedOutput` with that model.')
+                    ,@('No `ThinkingPart` in your output', 'That is normal: the model decides on each request whether to think first.')
+                ) }
+
+                @{ t = 'callout'; kind = 'tip'; title = 'Try it yourself'; lines = @(
+                    '**1.** Compare `result.usage` across the three scripts. Which mode uses the most input tokens?'
+                    '**2.** In Prompt #69, write your own template in another language and keep `{schema}` in it.'
+                    '**3.** Pass `[City, Country]` to `NativeOutput` with a new `Country` model and ask about "Portugal".'
+                ) }
+                @{ t = 'h2'; x = 'Key takeaways' }
+                @{ t = 'bullets'; items = @(
+                    'Tool output is the default and the right choice most of the time.'
+                    '`NativeOutput` lets the provider enforce the schema, where it is supported.'
+                    '`PromptedOutput` works with any model that can write JSON.'
+                ) }
+            )
+        }
+
+        @{
+            n = 34
+            blocks = @(
+                @{ t = 'callout'; kind = 'idea'; title = 'The idea'; lines = @(
+                    '`output_type` can also be a **function**. The model fills in the function''s arguments, Pydantic AI validates them and calls your function, and the return value becomes `result.output`. The model decides **what** to do; your code does it, so calculations and side effects are exact and under your control.'
+                ) }
+
+                @{ t = 'h2'; x = 'Video outline' }
+                @{ t = 'steps'; items = @(
+                    'Prompt #70: a currency converter where the model only picks the arguments.'
+                    'Prompt #71: an output function that reads `ctx.deps` and raises `ModelRetry`.'
+                ) }
+
+                @{ t = 'prompt'; k = 1
+                   learn = 'How do I use a Python function as the output_type of a Pydantic AI agent? Who calls the function, and what becomes result.output?'
+                   label = 'course_code/s04_structured_output/p070_output_function.py'
+                   code = @'
+from typing import Literal
+
+from pydantic_ai import Agent
+
+RATES = {"USD": 1.0, "EUR": 0.92, "GBP": 0.79}  # fixed rates keep the example short
+
+
+def convert(amount: float, source: Literal["USD", "EUR", "GBP"],
+            target: Literal["USD", "EUR", "GBP"]) -> str:
+    """Convert an amount between currencies."""
+    print(f"  convert({amount}, {source!r}, {target!r})")
+    value = amount / RATES[source] * RATES[target]
+    return f"{amount:.2f} {source} = {value:.2f} {target}"
+
+
+# The model only picks the arguments; your function computes the final output
+agent = Agent("anthropic:claude-haiku-5-5", output_type=convert)
+print(agent.run_sync("How much is 250 dollars in euros?").output)
+print(agent.run_sync("Convert 80 quid to US money").output)
+'@
+                   run = 'How much is 250 dollars in euros?  /  Convert 80 quid to US money'
+                   output = @'
+  convert(250.0, 'USD', 'EUR')
+250.00 USD = 230.00 EUR
+  convert(80.0, 'GBP', 'USD')
+80.00 GBP = 101.27 USD
+'@ }
+                @{ t = 'p'; x = 'The model understood "dollars", "quid" and "US money" and turned them into the codes that `Literal` allows. The arithmetic was done by Python, not by the model: 80 / 0.79 = 101.27. The function''s signature becomes the schema and its docstring the description, just like a model class.' }
+
+                @{ t = 'prompt'; k = 2
+                   learn = 'Can a Pydantic AI output function take RunContext to use deps? What happens if it raises ModelRetry?'
+                   label = 'course_code/s04_structured_output/p071_output_function_ctx.py'
+                   code = @'
+from pydantic_ai import Agent, ModelRetry, RunContext
+
+
+def reserve(ctx: RunContext[dict[str, int]], item: str, qty: int) -> str:
+    """Reserve items from the shop's stock."""
+    stock = ctx.deps  # the inventory passed in with deps=
+    print(f"  reserve({item!r}, {qty})")
+    if item not in stock:
+        raise ModelRetry(f"Unknown item {item!r}. Items in stock: {', '.join(stock)}")
+    if qty > stock[item]:
+        return f"Only {stock[item]} {item} left, nothing reserved."
+    stock[item] -= qty
+    return f"Reserved {qty} {item}; {stock[item]} left."
+
+
+agent = Agent("anthropic:claude-haiku-5-5", deps_type=dict[str, int], output_type=reserve)
+inventory = {"bicycle": 5, "helmet": 2}
+print(agent.run_sync("Reserve 2 bikes for me.", deps=inventory).output)
+print(agent.run_sync("And 3 helmets.", deps=inventory).output)
+'@
+                   run = 'Reserve 2 bikes for me.  /  And 3 helmets.'
+                   output = @'
+  reserve('bike', 2)
+  reserve('bicycle', 2)
+Reserved 2 bicycle; 3 left.
+  reserve('helmets', 3)
+  reserve('helmet', 3)
+Only 2 helmet left, nothing reserved.
+'@ }
+                @{ t = 'p'; x = 'The model first guessed `''bike''` and `''helmets''`, the words the user wrote. Each time, `ModelRetry` sent back the list of real item names and the model corrected itself. The two problems are handled differently on purpose: a wrong name is the **model''s** mistake, so it retries; too few helmets is a real **business** outcome, so the function returns a message.' }
+                @{ t = 'callout'; kind = 'tip'; title = 'deps, in short'; lines = @(
+                    '`deps=` passes your own data into the run, and `ctx.deps` reads it back, with the type you set in `deps_type`. Here it is a plain dict; in section 6 it will be database connections and API clients.'
+                ) }
+
+                @{ t = 'h2'; x = 'How to run this lesson' }
+                @{ t = 'code'; label = 'Terminal (PowerShell)'; x = @'
+# 1. Activate the environment (the key is read from .env)
+.venv\Scripts\Activate.ps1
+
+# 2. Each script makes two runs
+python course_code\s04_structured_output\p070_output_function.py
+python course_code\s04_structured_output\p071_output_function_ctx.py
+'@ }
+                @{ t = 'table'; widths = @(4000, 5026); rows = @(
+                    ,@('If you see', 'Do this')
+                    ,@('Only one `reserve(...)` line per run', 'The model used the right name at once. The retry only shows when it guesses wrong.')
+                    ,@('A `Literal` value the model keeps getting wrong', 'Add a docstring line that maps common words to codes, for example "quid = GBP".')
+                ) }
+
+                @{ t = 'callout'; kind = 'tip'; title = 'Try it yourself'; lines = @(
+                    '**1.** Add `"JPY": 155.0` to `RATES` and to the `Literal`s, then convert 10 euros to yen.'
+                    '**2.** In Prompt #71, print `inventory` after both runs. What changed?'
+                    '**3.** Send "Reserve a skateboard" and see what the model does after the retry.'
+                ) }
+                @{ t = 'h2'; x = 'Key takeaways' }
+                @{ t = 'bullets'; items = @(
+                    'An output function turns the model''s answer into a call to your code.'
+                    'Its return value is `result.output`; the model picks only the arguments.'
+                    'Output functions can use `RunContext` and raise `ModelRetry`, like validators.'
+                ) }
+            )
+        }
+
+        @{
+            n = 35
+            blocks = @(
+                @{ t = 'callout'; kind = 'idea'; title = 'The idea'; lines = @(
+                    'The section project puts everything together: an agent that reads an invoice and returns data an accounting system can trust. We build it in three steps: the header (dates, names, codes), the line items (money as `Decimal`), and a validator that checks the totals and sends anything that does not add up to a person.'
+                ) }
+
+                @{ t = 'h2'; x = 'Video outline' }
+                @{ t = 'steps'; items = @(
+                    'The input: `invoice.txt`, a plain-text invoice.'
+                    'Prompt #72: the header, with a real `date` and described fields.'
+                    'Prompt #73: the line items, as `list[LineItem]` with `Decimal` amounts.'
+                    'Prompt #74: the whole invoice, with an output validator for the totals.'
+                ) }
+
+                @{ t = 'code'; label = 'course_code/s04_structured_output/invoice.txt'; x = @'
+NORTHWIND OFFICE SUPPLY S.L.
+Calle Mayor 12, 28013 Madrid - VAT ES-B12345678
+
+INVOICE No. NW-2027-0419            Date: 19 April 2027
+Bill to: Atlas Robotics GmbH, Berlin
+
+  Item                         Qty   Unit price    Amount
+  Ergonomic office chair         4       189.00    756.00
+  Standing desk 160x80           2       420.00    840.00
+  USB-C docking station          6        74.50    447.00
+  Cable trays (pack of 10)       3        12.90     38.70
+
+                                     Subtotal    2,081.70
+                                     VAT 21%       437.16
+                                     TOTAL EUR   2,518.86
+
+Payment within 30 days to IBAN ES91 2100 0418 4502 0005 1332
+'@ }
+
+                @{ t = 'prompt'; k = 1
+                   learn = 'How do I extract header data from an invoice with a Pydantic AI agent, so that the date comes back as a real date and the currency as an ISO code?'
+                   label = 'course_code/s04_structured_output/p072_invoice_header.py'
+                   code = @'
+from datetime import date
+from pathlib import Path
+
+from pydantic import BaseModel, Field
+from pydantic_ai import Agent
+
+
+class InvoiceHeader(BaseModel):
+    number: str
+    issued: date  # Pydantic turns "2027-04-19" into a real date
+    seller: str
+    buyer: str
+    currency: str = Field(description="ISO 4217 code, for example EUR")
+    due_days: int = Field(description="Days allowed for payment")
+
+
+agent = Agent("anthropic:claude-haiku-5-5", output_type=InvoiceHeader,
+              instructions="Extract data from the invoice. Copy names exactly.")
+
+text = Path(__file__).with_name("invoice.txt").read_text(encoding="utf-8")
+header = agent.run_sync(text).output
+for name, value in header:
+    print(f"{name:<9} {value!r}")
+'@
+                   run = 'The text of invoice.txt'
+                   output = @'
+number    'NW-2027-0419'
+issued    datetime.date(2027, 4, 19)
+seller    'NORTHWIND OFFICE SUPPLY S.L.'
+buyer     'Atlas Robotics GmbH'
+currency  'EUR'
+due_days  30
+'@ }
+                @{ t = 'p'; x = '"19 April 2027" became a `datetime.date`, so you can add `due_days` to it to get the due date. "Payment within 30 days" became the integer 30, and "TOTAL EUR" became the code `EUR`. The seller keeps its capital letters because the instructions say to copy names exactly.' }
+
+                @{ t = 'prompt'; k = 2
+                   learn = 'How do I extract the line items of an invoice as a list of Pydantic models? Why should money fields use Decimal instead of float?'
+                   label = 'course_code/s04_structured_output/p073_invoice_items.py'
+                   code = @'
+from decimal import Decimal
+from pathlib import Path
+
+from pydantic import BaseModel
+from pydantic_ai import Agent
+
+
+class LineItem(BaseModel):
+    description: str
+    quantity: int
+    unit_price: Decimal  # Decimal, not float: money must add up exactly
+    amount: Decimal
+
+
+agent = Agent("anthropic:claude-haiku-5-5", output_type=list[LineItem],
+              instructions="Extract every line item from the invoice.")
+
+text = Path(__file__).with_name("invoice.txt").read_text(encoding="utf-8")
+items = agent.run_sync(text).output
+for it in items:
+    ok = "ok" if it.quantity * it.unit_price == it.amount else "MISMATCH"
+    print(f"{it.description:<26} {it.quantity:>2} x {it.unit_price:>6.2f} = {it.amount:>6.2f}  {ok}")
+print(f"sum of amounts: {sum(it.amount for it in items):.2f}")
+'@
+                   run = 'The text of invoice.txt'
+                   output = @'
+Ergonomic office chair      4 x 189.00 = 756.00  ok
+Standing desk 160x80        2 x 420.00 = 840.00  ok
+USB-C docking station       6 x  74.50 = 447.00  ok
+Cable trays (pack of 10)    3 x  12.90 =  38.70  ok
+sum of amounts: 2081.70
+'@ }
+                @{ t = 'p'; x = 'All four lines were found, and each one checks out: quantity × unit price equals the amount. The sum, 2081.70, matches the printed subtotal. With `Decimal` these comparisons are exact. With `float` they are not always: in Python `0.1 + 0.2 == 0.3` is `False`, so an exact check on money could fail on a correct invoice.' }
+
+                @{ t = 'prompt'; k = 3
+                   learn = 'How do I use an output validator and ModelRetry in Pydantic AI to check that an extracted invoice adds up, and send it to a person when it does not?'
+                   label = 'course_code/s04_structured_output/p074_invoice_totals.py'
+                   code = @'
+from decimal import Decimal
+from pathlib import Path
+
+from pydantic import BaseModel
+from pydantic_ai import Agent, ModelRetry
+from pydantic_ai.exceptions import UnexpectedModelBehavior
+
+
+class LineItem(BaseModel):
+    description: str
+    quantity: int
+    unit_price: Decimal
+    amount: Decimal
+
+
+class Invoice(BaseModel):
+    number: str
+    items: list[LineItem]
+    subtotal: Decimal
+    tax: Decimal
+    total: Decimal
+
+
+agent = Agent("anthropic:claude-haiku-5-5", output_type=Invoice, retries=1,
+              instructions="Extract the invoice exactly as printed.")
+
+
+@agent.output_validator
+def totals_add_up(inv: Invoice) -> Invoice:
+    if sum(i.amount for i in inv.items) != inv.subtotal:
+        raise ModelRetry("The line amounts do not add up to the subtotal. Re-read them.")
+    if inv.subtotal + inv.tax != inv.total:
+        raise ModelRetry("subtotal + tax is not the total. Re-read the totals.")
+    return inv
+
+
+good = Path(__file__).with_name("invoice.txt").read_text(encoding="utf-8")
+bad = good.replace("2,518.86", "2,581.86")  # a typo on the printed total
+
+for name, text in [("good", good), ("bad", bad)]:
+    try:
+        inv = agent.run_sync(text).output
+        print(f"{name}: {inv.number} checked, total {inv.total}")
+    except UnexpectedModelBehavior:
+        print(f"{name}: totals do not add up -> send to a person for review")
+'@
+                   run = 'invoice.txt, then the same invoice with a wrong total'
+                   output = @'
+good: NW-2027-0419 checked, total 2518.86
+bad: totals do not add up -> send to a person for review
+'@ }
+                @{ t = 'p'; x = 'The good invoice passed both checks. In the bad copy, two digits of the total are swapped (2,581.86 instead of 2,518.86). The model copied it as printed, the validator saw that 2,081.70 + 437.16 is not 2,581.86 and asked for a retry. No honest reading of that invoice can add up, so after the one retry allowed the run raised `UnexpectedModelBehavior`. The program caught it and flagged the invoice for review instead of saving wrong data.' }
+                @{ t = 'callout'; kind = 'warn'; title = 'Do not let the model fix the numbers'; lines = @(
+                    'A retry is meant to correct a **reading** mistake. If the document itself is wrong, a model asked to "make it add up" may change a number until the check passes. That is why the instructions say "exactly as printed", `retries` is low, and the failure goes to a person.'
+                ) }
+                @{ t = 'table'; widths = @(3000, 6026); rows = @(
+                    ,@('Section 4 feature', 'Where it is used in the project')
+                    ,@('`BaseModel` output (lecture 28)', '`InvoiceHeader` and `Invoice`')
+                    ,@('Field descriptions (lecture 29)', '`currency` and `due_days`')
+                    ,@('Lists and nesting (lecture 30)', '`list[LineItem]` inside `Invoice`')
+                    ,@('Output validator and `ModelRetry` (lecture 32)', '`totals_add_up`')
+                ) }
+
+                @{ t = 'h2'; x = 'How to run this lesson' }
+                @{ t = 'code'; label = 'Terminal (PowerShell)'; x = @'
+# 1. Activate the environment (the key is read from .env)
+.venv\Scripts\Activate.ps1
+
+# 2. The three steps of the project (invoice.txt is in the same folder)
+python course_code\s04_structured_output\p072_invoice_header.py
+python course_code\s04_structured_output\p073_invoice_items.py
+python course_code\s04_structured_output\p074_invoice_totals.py
+'@ }
+                @{ t = 'table'; widths = @(4000, 5026); rows = @(
+                    ,@('If you see', 'Do this')
+                    ,@('`FileNotFoundError: invoice.txt`', 'Keep `invoice.txt` next to the scripts; they look for it in their own folder.')
+                    ,@('A `MISMATCH` on a correct line', 'Check the field types: money fields must be `Decimal`, quantities `int`.')
+                    ,@('"good" is sent for review', 'The model misread a number twice. Run it again, or raise `retries` to 2.')
+                ) }
+
+                @{ t = 'callout'; kind = 'tip'; title = 'Try it yourself'; lines = @(
+                    '**1.** Add a `due` property to `InvoiceHeader` that returns `issued + timedelta(days=due_days)`.'
+                    '**2.** Add `vat_rate: Decimal` to `Invoice` and check that `tax` equals `subtotal * vat_rate`, rounded to cents.'
+                    '**3.** Write your own invoice in a new text file, with a mistake in one line amount, and run Prompt #74 on it.'
+                ) }
+                @{ t = 'h2'; x = 'Key takeaways' }
+                @{ t = 'bullets'; items = @(
+                    'Use the right types for the job: `date` for dates, `Decimal` for money.'
+                    'An output validator turns business rules into checks that always run.'
+                    'When the data cannot be trusted, fail loudly and send it to a person.'
+                ) }
+            )
+        }
     )
 }

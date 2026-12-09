@@ -1,0 +1,17 @@
+NORTHWIND OFFICE SUPPLY S.L.
+Calle Mayor 12, 28013 Madrid - VAT ES-B12345678
+
+INVOICE No. NW-2027-0419            Date: 19 April 2027
+Bill to: Atlas Robotics GmbH, Berlin
+
+  Item                         Qty   Unit price    Amount
+  Ergonomic office chair         4       189.00    756.00
+  Standing desk 160x80           2       420.00    840.00
+  USB-C docking station          6        74.50    447.00
+  Cable trays (pack of 10)       3        12.90     38.70
+
+                                     Subtotal    2,081.70
+                                     VAT 21%       437.16
+                                     TOTAL EUR   2,518.86
+
+Payment within 30 days to IBAN ES91 2100 0418 4502 0005 1332
