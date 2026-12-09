@@ -2945,6 +2945,146 @@ python course_code\s03_first_agents\p044_settings_per_run.py
         }
 
         @{
+            n = 23
+            blocks = @(
+                @{ t = 'callout'; kind = 'idea'; title = 'The idea'; lines = @(
+                    'Pydantic AI talks to many providers through one interface. The model string has the form `provider:model-name`, so moving an agent from Claude to GPT or Gemini is a one-line change: tools, instructions and output types stay as they are. When you need more control, such as your own API key in code or a different server, you build the model from a **model object** and a **provider object** instead.'
+                ) }
+
+                @{ t = 'h2'; x = 'Video outline' }
+                @{ t = 'steps'; items = @(
+                    'Prompt #45: the same agent answers with Claude and with GPT, switched per run.'
+                    'Prompt #46: a Gemini model string and the key it needs.'
+                    'Prompt #47: `AnthropicModel` and `OpenAIChatModel` built with provider objects.'
+                ) }
+
+                @{ t = 'prompt'; k = 1
+                   learn = 'How do I switch a Pydantic AI agent from Claude to an OpenAI model? Can I change the model for a single run without creating a new agent?'
+                   label = 'course_code/s03_first_agents/p045_openai_model_string.py'
+                   code = @'
+from pydantic_ai import Agent
+
+agent = Agent("anthropic:claude-haiku-5-5", instructions="Answer in plain English.")
+question = "Explain what an API is to a 10-year-old, in two sentences."
+
+# Same agent, same question: model= swaps the model for one run
+for model in ["anthropic:claude-haiku-5-5", "openai:gpt-5.6-luna"]:
+    result = agent.run_sync(question, model=model)
+    u = result.usage
+    print(f"--- {model}: {u.input_tokens} in / {u.output_tokens} out, ${u.cost:.6f}")
+    print(result.output)
+'@
+                   run = 'Explain what an API is to a 10-year-old, in two sentences.'
+                   output = @'
+--- anthropic:claude-haiku-5-5: 39 in / 95 out, $0.000051
+An API is like a waiter at a restaurant: you tell the waiter what you want from the kitchen, and the waiter brings it back to you without you needing to go into the kitchen yourself. It's a helper that lets two computer programs ask each other for things and share information in a set, agreed-upon way.
+--- openai:gpt-5.6-luna: 31 in / 49 out, $0.000065
+An API is like a waiter who takes your request to a computer program and brings back the information or service you asked for. It lets different apps and websites talk to each other without needing to know how each one works inside.
+'@ }
+                @{ t = 'p'; x = 'Both models used the same waiter picture, but in different words and lengths. The token counts differ even for the same question, because each provider splits text into tokens its own way, and the prices per token differ too. `result.usage.cost` gives you the real cost of each run, so you can compare models on your own prompts instead of on price lists.' }
+                @{ t = 'callout'; kind = 'tip'; title = 'Each provider reads its own key'; lines = @(
+                    '`openai:` models read `OPENAI_API_KEY` and `anthropic:` models read `ANTHROPIC_API_KEY`. Put both in your `.env` file. A model string with no key behind it fails only when you run it, with an error that names the variable to set.'
+                ) }
+
+                @{ t = 'prompt'; k = 2
+                   learn = 'How do I use a Google Gemini model in Pydantic AI? Which model string and which environment variable do I need?'
+                   label = 'course_code/s03_first_agents/p046_gemini_model_string.py'
+                   code = @'
+from pydantic_ai import Agent
+
+# "google:" uses the Gemini API with an API key
+agent = Agent("google:gemini-3.8-flash", instructions="Answer in plain English.")
+
+result = agent.run_sync("Explain what an API is to a 10-year-old, in two sentences.")
+print(result.output)
+print(result.usage)
+'@
+                   run = 'Explain what an API is to a 10-year-old, in two sentences.' }
+                @{ t = 'p'; x = 'The code is the same as before; only the model string changed. You need a `GOOGLE_API_KEY` in your `.env` file (free from Google AI Studio). We show no output here because the answer will look like the two above; run it with your own key and compare the tokens and the cost with Prompt #45.' }
+                @{ t = 'table'; widths = @(3000, 3600, 2426); rows = @(
+                    ,@('Provider', 'Model string example', 'Key variable')
+                    ,@('Anthropic', '`anthropic:claude-haiku-5-5`', '`ANTHROPIC_API_KEY`')
+                    ,@('OpenAI', '`openai:gpt-5.6-luna`', '`OPENAI_API_KEY`')
+                    ,@('Google Gemini', '`google:gemini-3.8-flash`', '`GOOGLE_API_KEY`')
+                ) }
+
+                @{ t = 'prompt'; k = 3
+                   learn = 'What are model and provider objects in Pydantic AI, such as OpenAIChatModel and OpenAIProvider? When should I use them instead of a model string?'
+                   label = 'course_code/s03_first_agents/p047_model_provider_objects.py'
+                   code = @'
+import os
+
+from pydantic_ai import Agent
+from pydantic_ai.models.anthropic import AnthropicModel
+from pydantic_ai.models.openai import OpenAIChatModel
+from pydantic_ai.providers.anthropic import AnthropicProvider
+from pydantic_ai.providers.openai import OpenAIProvider
+
+# The model object says which API format to use; the provider says where and with which key
+claude = AnthropicModel("claude-haiku-5-5",
+                        provider=AnthropicProvider(api_key=os.environ["ANTHROPIC_API_KEY"]))
+gpt = OpenAIChatModel("gpt-5.6-luna",
+                      provider=OpenAIProvider(api_key=os.environ["OPENAI_API_KEY"]))
+
+for model in (claude, gpt):
+    result = Agent(model).run_sync("Name one famous bridge. One word.")
+    response = result.all_messages()[-1]
+    print(f"{type(model).__name__:<16} {response.provider_name:<10} {response.model_name:<18} -> {result.output}")
+'@
+                   run = 'Name one famous bridge. One word.'
+                   output = @'
+AnthropicModel   anthropic  claude-haiku-5-5   -> Brooklyn
+OpenAIChatModel  openai     gpt-5.6-luna       -> Brooklyn
+'@ }
+                @{ t = 'p'; x = 'This does exactly what the strings `anthropic:claude-haiku-5-5` and `openai:gpt-5.6-luna` do, written out in full. The **model** class decides the API format (Anthropic Messages or OpenAI Chat Completions); the **provider** decides where requests go and with which credentials. Every response records which provider and model produced it, which is useful when an app uses several.' }
+                @{ t = 'table'; widths = @(4200, 4826); rows = @(
+                    ,@('Use a model string when', 'Use model and provider objects when')
+                    ,@('The key is in the usual environment variable', 'The key comes from a secrets manager or a user setting')
+                    ,@('You use the provider''s normal servers', 'You need another address: a proxy, Azure, or a local server')
+                    ,@('You want the shortest code', 'You need options that only the constructors accept')
+                ) }
+                @{ t = 'callout'; kind = 'tip'; title = 'One provider, many servers'; lines = @(
+                    'Many services and local tools speak the OpenAI API format. `OpenAIChatModel` with `OpenAIProvider(base_url=...)` reaches any of them. That is how the next lecture connects Pydantic AI to a model running on your own computer with Ollama.'
+                ) }
+
+                @{ t = 'h2'; x = 'How to run this lesson' }
+                @{ t = 'code'; label = 'Terminal (PowerShell)'; x = @'
+# 1. Add your keys to .env (one per line)
+#    ANTHROPIC_API_KEY=sk-ant-...
+#    OPENAI_API_KEY=sk-proj-...
+#    GOOGLE_API_KEY=...            (only for Prompt #46)
+
+# 2. Activate the environment
+.venv\Scripts\Activate.ps1
+
+# 3. Run the scripts
+python course_code\s03_first_agents\p045_openai_model_string.py
+python course_code\s03_first_agents\p046_gemini_model_string.py
+python course_code\s03_first_agents\p047_model_provider_objects.py
+'@ }
+                @{ t = 'table'; widths = @(4000, 5026); rows = @(
+                    ,@('If you see', 'Do this')
+                    ,@('`UserError: Set the GOOGLE_API_KEY environment variable`', 'Add the key to `.env`. The same kind of error appears for any provider whose key is missing.')
+                    ,@('`KeyError: ''OPENAI_API_KEY''` in Prompt #47', '`os.environ[...]` needs the key in `.env` and `load_dotenv()` at the top of the script.')
+                    ,@('`model_not_found` from OpenAI', 'Your account cannot use that model. Pick another one from your OpenAI dashboard.')
+                    ,@('A `DeprecatedModelWarning`', 'The provider is retiring that model. Switch to the replacement the warning names.')
+                ) }
+
+                @{ t = 'callout'; kind = 'tip'; title = 'Try it yourself'; lines = @(
+                    '**1.** Add `output_type=int` to the agent in Prompt #45 and ask "How many legs does a spider have?" with both models.'
+                    '**2.** Time each run in Prompt #45 with `time.perf_counter()`. Which model is faster for you?'
+                    '**3.** In Prompt #47, print `result.usage` for each model and compare the costs.'
+                ) }
+                @{ t = 'h2'; x = 'Key takeaways' }
+                @{ t = 'bullets'; items = @(
+                    'Model strings have the form `provider:model-name`; changing provider is one line.'
+                    '`run_sync(..., model=...)` changes the model for a single run.'
+                    'Model and provider objects give full control over the key and the server.'
+                ) }
+            )
+        }
+
+        @{
             n = 25
             blocks = @(
                 @{ t = 'callout'; kind = 'idea'; title = 'The idea'; lines = @(
