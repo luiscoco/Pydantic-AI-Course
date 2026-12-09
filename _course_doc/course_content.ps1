@@ -3085,6 +3085,149 @@ python course_code\s03_first_agents\p047_model_provider_objects.py
         }
 
         @{
+            n = 24
+            blocks = @(
+                @{ t = 'callout'; kind = 'idea'; title = 'The idea'; lines = @(
+                    '**Ollama** runs open models on your own computer. There is no API key, no cost per token, and your prompts never leave the machine, which matters for private data. The trade-off is that small local models are slower and less capable than the large hosted ones. Ollama speaks the OpenAI API format, so Pydantic AI connects to it the way lecture 23 connected to OpenAI, just with a different address.'
+                ) }
+
+                @{ t = 'h2'; x = 'Video outline' }
+                @{ t = 'steps'; items = @(
+                    'Install Ollama and download `llama3.2`.'
+                    'Prompt #48: list the local models and ask one a question through Ollama''s own API.'
+                    'Prompt #49: the same model as a Pydantic AI agent, with structured output.'
+                ) }
+
+                @{ t = 'code'; label = 'Terminal (PowerShell): install Ollama and a model, once'; x = @'
+# 1. Install Ollama (or download it from ollama.com)
+winget install Ollama.Ollama
+
+# 2. Download a small model (about 2 GB) and check it is there
+ollama pull llama3.2
+ollama list
+
+# 3. Optional: chat with it in the terminal (type /bye to leave)
+ollama run llama3.2
+'@ }
+
+                @{ t = 'prompt'; k = 1
+                   learn = 'What is Ollama and how do I run a local model with it? How can I call the local model from Python without any framework?'
+                   label = 'course_code/s03_first_agents/p048_ollama_local_model.py'
+                   code = @'
+import time
+
+import httpx
+
+OLLAMA = "http://localhost:11434"  # Ollama's local server: nothing leaves your computer
+
+# 1. Which models are downloaded?
+models = httpx.get(f"{OLLAMA}/api/tags").json()["models"]
+for m in models:
+    print(f"installed: {m['name']} ({m['size'] / 1e9:.1f} GB)")
+
+# 2. Ask one of them a question with Ollama's own API (no Pydantic AI yet)
+start = time.perf_counter()
+reply = httpx.post(f"{OLLAMA}/api/generate", timeout=120, json={
+    "model": "llama3.2",
+    "prompt": "Explain what an API is to a 10-year-old, in two sentences.",
+    "stream": False,
+}).json()
+print(f"answer ({time.perf_counter() - start:.1f} s, {reply['eval_count']} tokens):")
+print(reply["response"])
+'@
+                   run = 'Explain what an API is to a 10-year-old, in two sentences.'
+                   output = @'
+installed: llama3.2:latest (2.0 GB)
+answer (18.4 s, 67 tokens):
+An API, or Application Programming Interface, is like a messenger that helps different computers talk to each other and share information, kind of like a secret language that only they understand. It's like a bridge that connects different websites, apps, or services, allowing them to work together and share data, like sending a message between friends!
+'@ }
+                @{ t = 'p'; x = 'It is the same question as in lecture 23. The answer is fine for a child, but it took 18 seconds, much longer than the hosted models. We ran it on a laptop with no graphics card: `ollama ps` showed the model running on `100% CPU`. With a supported GPU, the same model is many times faster. Notice there is no key and no cost: the server is on `localhost`.' }
+
+                @{ t = 'prompt'; k = 2
+                   learn = 'How do I connect Pydantic AI to a model running in Ollama? Does structured output work with local models?'
+                   label = 'course_code/s03_first_agents/p049_pydantic_ai_ollama.py'
+                   code = @'
+import time
+
+from pydantic import BaseModel
+from pydantic_ai import Agent
+from pydantic_ai.models.openai import OpenAIChatModel
+from pydantic_ai.providers.ollama import OllamaProvider
+
+# Ollama speaks the OpenAI API format at /v1, so we use OpenAIChatModel with an Ollama provider
+local = OpenAIChatModel("llama3.2", provider=OllamaProvider(base_url="http://localhost:11434/v1"))
+
+
+class City(BaseModel):
+    name: str
+    country: str
+    population_millions: float
+
+
+agent = Agent(local, output_type=City)  # structured output works locally too
+
+start = time.perf_counter()
+result = agent.run_sync("Lisbon")
+print(result.output)
+print(f"{time.perf_counter() - start:.1f} s, {result.usage.requests} request(s), "
+      f"{result.usage.total_tokens} tokens, cost: {result.usage.cost}")
+'@
+                   run = 'Lisbon'
+                   output = @'
+name='Lisbon' country='Portugal' population_millions=0.0
+7.7 s, 1 request(s), 199 tokens, cost: None
+'@ }
+                @{ t = 'p'; x = 'Pydantic AI, the output model and the code are exactly what you would use with Claude; only the model object changed. The local model returned a valid `City`, but look at the population: **0.0**. The schema was respected, the fact was not. Claude Haiku answered 0.55 million for the same prompt in lecture 33. Small local models are good for simple, private tasks; check their answers before you rely on them. `cost: None` means no price is known, because there is none.' }
+                @{ t = 'table'; widths = @(2600, 3213, 3213); rows = @(
+                    ,@('', 'Hosted model (Claude, GPT)', 'Local model (Ollama)')
+                    ,@('Cost', 'Per token', 'Free after the download')
+                    ,@('Privacy', 'Prompts go to the provider', 'Prompts stay on your computer')
+                    ,@('Speed', 'Fast, on any laptop', 'Depends on your hardware')
+                    ,@('Quality', 'High', 'Lower for small models')
+                    ,@('Needs', 'An API key and internet', 'Disk space, memory, ideally a GPU')
+                ) }
+                @{ t = 'callout'; kind = 'tip'; title = 'The short model string'; lines = @(
+                    'Put `OLLAMA_BASE_URL=http://localhost:11434/v1` in your `.env` file and you can write `Agent("ollama:llama3.2")`, like any other model string. The provider object in Prompt #49 does the same thing without the environment variable.'
+                ) }
+
+                @{ t = 'h2'; x = 'How to run this lesson' }
+                @{ t = 'code'; label = 'Terminal (PowerShell)'; x = @'
+# 1. Check that Ollama is running and the model is downloaded
+ollama list
+
+# 2. Activate the environment
+.venv\Scripts\Activate.ps1
+
+# 3. Run the scripts (no API key needed)
+python course_code\s03_first_agents\p048_ollama_local_model.py
+python course_code\s03_first_agents\p049_pydantic_ai_ollama.py
+
+# 4. See where the model runs (CPU or GPU)
+ollama ps
+'@ }
+                @{ t = 'table'; widths = @(4000, 5026); rows = @(
+                    ,@('If you see', 'Do this')
+                    ,@('`httpx.ConnectError` or connection refused', 'Ollama is not running. Start the Ollama app, or run `ollama serve` in another terminal.')
+                    ,@('`model "llama3.2" not found`', 'Run `ollama pull llama3.2` first.')
+                    ,@('`ReadTimeout` on the first run', 'Loading the model can be slow. Run it again, or raise the timeout.')
+                    ,@('`UserError: Set the OLLAMA_BASE_URL environment variable`', 'You used `ollama:llama3.2` without the variable. Add it to `.env`, or use the provider object.')
+                ) }
+
+                @{ t = 'callout'; kind = 'tip'; title = 'Try it yourself'; lines = @(
+                    '**1.** Run Prompt #49 three times. Does the population change?'
+                    '**2.** Add `Field(description="In millions, for example 0.55")` to `population_millions` and run it again.'
+                    '**3.** Download a larger model with `ollama pull`, change the name in Prompt #49 and compare speed and quality.'
+                ) }
+                @{ t = 'h2'; x = 'Key takeaways' }
+                @{ t = 'bullets'; items = @(
+                    'Ollama runs open models locally: no key, no token cost, full privacy.'
+                    'Pydantic AI connects with `OllamaProvider`, or `ollama:` plus `OLLAMA_BASE_URL`.'
+                    'Small local models are slower and less accurate: check what they return.'
+                ) }
+            )
+        }
+
+        @{
             n = 25
             blocks = @(
                 @{ t = 'callout'; kind = 'idea'; title = 'The idea'; lines = @(
