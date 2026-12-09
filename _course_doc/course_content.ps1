@@ -6103,5 +6103,1038 @@ python course_code\s05_tools\p100_travel_assistant.py
                 ) }
             )
         }
+
+        @{
+            n = 48
+            blocks = @(
+                @{ t = 'callout'; kind = 'idea'; title = 'The idea'; lines = @(
+                    'Tools need data that belongs to the current request: who the user is, which database to use, which API client. The quick fix is a global variable. It works in a script with one user and breaks as soon as two requests run at the same time, because a global holds **one** value for the whole program. This lecture shows the bug; the rest of the section fixes it.'
+                ) }
+
+                @{ t = 'h2'; x = 'Video outline' }
+                @{ t = 'steps'; items = @(
+                    'Prompt #101: two users ask for their orders at the same time, and one sees the other''s.'
+                    'Why it happened, and what we need instead.'
+                ) }
+
+                @{ t = 'prompt'; k = 1
+                   learn = 'Why is it a bad idea for a Pydantic AI tool to read the current user from a global variable? Show what goes wrong when two requests run at the same time.'
+                   label = 'course_code/s06_dependencies/p101_global_variable_problem.py'
+                   code = @'
+import asyncio
+
+from pydantic_ai import Agent
+
+ORDERS = {"ana": ["A-1001", "A-1007"], "ben": ["B-2003"]}
+current_user = ""  # a global: ONE value shared by every request in this process
+
+agent = Agent("anthropic:claude-haiku-5-5", instructions="Answer in one short sentence.")
+
+
+@agent.tool_plain
+def my_orders() -> list[str]:
+    """List the order IDs of the user who is chatting."""
+    print(f"  [tool] reading the orders of {current_user!r}")
+    return ORDERS[current_user]
+
+
+async def handle_request(user: str) -> None:
+    global current_user
+    current_user = user  # set the user for this request...
+    result = await agent.run("What are my order IDs?")  # ...but other requests run meanwhile
+    print(f"{user} asked -> {result.output}")
+
+
+async def main() -> None:
+    # A web server handles many users at once; gather() does the same here
+    await asyncio.gather(handle_request("ana"), handle_request("ben"))
+
+
+asyncio.run(main())
+'@
+                   run = 'What are my order IDs? (Ana and Ben at the same time)'
+                   output = @'
+  [tool] reading the orders of 'ben'
+  [tool] reading the orders of 'ben'
+ben asked -> Your only order ID is B-2003.
+ana asked -> Your order ID is B-2003.
+'@ }
+                @{ t = 'p'; x = 'Ana was told Ben''s order. Here is the order of events: Ana''s request set `current_user = "ana"` and waited for the model; while it waited, Ben''s request set `current_user = "ben"`. When the model asked for Ana''s orders, the tool read the global, which by then said "ben". Nothing crashed and no error was raised, which is what makes this bug dangerous in a real app.' }
+                @{ t = 'table'; widths = @(3000, 6026); rows = @(
+                    ,@('A global variable', 'What we need instead')
+                    ,@('One value for the whole program', 'One value per run')
+                    ,@('Any code can change it at any time', 'Set once, when the run starts')
+                    ,@('Hard to replace in tests', 'Easy to swap for a fake (lecture 53)')
+                ) }
+                @{ t = 'callout'; kind = 'warn'; title = 'Not only users'; lines = @(
+                    'The same problem hits anything stored globally for "this request": the language, the tenant, a database transaction, an API token. If it changes per request, it must travel with the request.'
+                ) }
+
+                @{ t = 'h2'; x = 'How to run this lesson' }
+                @{ t = 'code'; label = 'Terminal (PowerShell)'; x = @'
+# 1. Activate the environment (the key is read from .env)
+.venv\Scripts\Activate.ps1
+
+# 2. Run it a few times: the mix-up can change, but it is never safe
+python course_code\s06_dependencies\p101_global_variable_problem.py
+'@ }
+                @{ t = 'table'; widths = @(4000, 5026); rows = @(
+                    ,@('If you see', 'Do this')
+                    ,@('Both users get the right orders', 'The timing was lucky this time. Run it again; the bug is still there.')
+                    ,@('`RuntimeError: asyncio.run() cannot be called from a running event loop`', 'You are in Jupyter. Use `await main()` instead of `asyncio.run(main())`.')
+                ) }
+
+                @{ t = 'callout'; kind = 'tip'; title = 'Try it yourself'; lines = @(
+                    '**1.** Add a third user, `"cleo"`, with her own orders. Who gets whose orders now?'
+                    '**2.** Replace `asyncio.gather(...)` with two `await` lines one after the other. Does the bug disappear? Why?'
+                ) }
+                @{ t = 'h2'; x = 'Key takeaways' }
+                @{ t = 'bullets'; items = @(
+                    'Global variables hold one value for every request at once.'
+                    'With concurrent requests, a tool can read another user''s data without any error.'
+                    'Per-request data must be passed with the run: that is what dependencies are for.'
+                ) }
+            )
+        }
+
+        @{
+            n = 49
+            blocks = @(
+                @{ t = 'callout'; kind = 'idea'; title = 'The idea'; lines = @(
+                    'Pydantic AI''s answer is **dependencies**. `deps_type` declares the type of the data every run needs; `deps=` passes the value when you start a run; and every tool, instruction and validator reads it as `ctx.deps`. The value belongs to that run alone, so concurrent runs can never see each other''s data.'
+                ) }
+
+                @{ t = 'h2'; x = 'Video outline' }
+                @{ t = 'steps'; items = @(
+                    'Prompt #102: the bug from lecture 48, fixed with `deps_type=str`.'
+                    'Prompt #103: a service object in `ctx.deps`, used by a tool.'
+                    'Prompt #104: one agent, two shops, a different `deps=` on each run.'
+                ) }
+
+                @{ t = 'prompt'; k = 1
+                   learn = 'What does deps_type do in a Pydantic AI Agent? How does it fix the problem of sharing the current user through a global variable?'
+                   label = 'course_code/s06_dependencies/p102_deps_type.py'
+                   code = @'
+import asyncio
+
+from pydantic_ai import Agent, RunContext
+
+ORDERS = {"ana": ["A-1001", "A-1007"], "ben": ["B-2003"]}
+
+# deps_type=str: every run carries its own user name, of type str
+agent = Agent("anthropic:claude-haiku-5-5", deps_type=str,
+              instructions="Answer in one short sentence.")
+
+
+@agent.tool
+def my_orders(ctx: RunContext[str]) -> list[str]:
+    """List the order IDs of the user who is chatting."""
+    print(f"  [tool] reading the orders of {ctx.deps!r}")
+    return ORDERS[ctx.deps]
+
+
+async def handle_request(user: str) -> None:
+    result = await agent.run("What are my order IDs?", deps=user)  # the user travels with the run
+    print(f"{user} asked -> {result.output}")
+
+
+async def main() -> None:
+    await asyncio.gather(handle_request("ana"), handle_request("ben"))
+
+
+asyncio.run(main())
+'@
+                   run = 'What are my order IDs? (Ana and Ben at the same time)'
+                   output = @'
+  [tool] reading the orders of 'ana'
+  [tool] reading the orders of 'ben'
+ben asked -> Your only order ID is B-2003.
+ana asked -> Your order IDs are A-1001 and A-1007.
+'@ }
+                @{ t = 'p'; x = 'Same concurrency, correct answers. Three small changes made the difference: `deps_type=str` on the agent, `@agent.tool` with `ctx: RunContext[str]` instead of `tool_plain`, and `deps=user` on each run. The global is gone, so there is nothing left for the two requests to share.' }
+
+                @{ t = 'prompt'; k = 2
+                   learn = 'Can ctx.deps in a Pydantic AI tool be an object with methods, such as a service class? How does the tool use it?'
+                   label = 'course_code/s06_dependencies/p103_ctx_deps_in_tool.py'
+                   code = @'
+from pydantic_ai import Agent, RunContext
+
+
+class Library:
+    """A small service object: in a real app it would wrap a database."""
+
+    def __init__(self, books: list[dict]):
+        self.books = books
+
+    def search(self, word: str) -> list[dict]:
+        return [b for b in self.books if word.lower() in b["title"].lower()]
+
+
+agent = Agent("anthropic:claude-haiku-5-5", deps_type=Library, instructions="Be brief.")
+
+
+@agent.tool
+def find_books(ctx: RunContext[Library], word: str) -> list[dict]:
+    """Search the library catalogue by a word in the title."""
+    print(f"  [tool] find_books({word!r})")
+    return ctx.deps.search(word)  # ctx.deps is the Library object passed to the run
+
+
+library = Library([
+    {"title": "Python Crash Course", "available": False, "back_on": "2027-05-02"},
+    {"title": "Fluent Python", "available": True},
+    {"title": "The Pragmatic Programmer", "available": True},
+])
+print(agent.run_sync("Do you have any books about Python I can borrow today?", deps=library).output)
+'@
+                   run = 'Do you have any books about Python I can borrow today?'
+                   output = @'
+  [tool] find_books('Python')
+Yes, one is available today:
+
+- **Fluent Python**: available to borrow now.
+- **Python Crash Course**: currently checked out, due back May 2, 2027.
+'@ }
+                @{ t = 'p'; x = 'The tool stays tiny: it calls `ctx.deps.search()` and returns the result. All the logic lives in `Library`, a normal class you can test without any model. The model filled in only `word`; the catalogue itself came from your code. `deps` can be any Python object: a string, a dict, a class instance, a client.' }
+
+                @{ t = 'prompt'; k = 3
+                   learn = 'How do I reuse one Pydantic AI agent with different deps on each run? Is it OK to create the agent only once?'
+                   label = 'course_code/s06_dependencies/p104_passing_deps_to_run.py'
+                   code = @'
+from pydantic_ai import Agent, RunContext
+
+EU_SHOP = {"currency": "EUR", "rain jacket": 89.00, "trail shoes": 129.90, "shipping": 4.95}
+UK_SHOP = {"currency": "GBP", "rain jacket": 79.00, "trail shoes": 115.00, "shipping": 3.50}
+
+# One agent, created once at start-up; the shop changes with every run
+agent = Agent("anthropic:claude-haiku-5-5", deps_type=dict, instructions="Answer in one sentence.")
+
+
+@agent.tool
+def price_list(ctx: RunContext[dict]) -> dict:
+    """Prices of this shop, with its currency and shipping cost."""
+    return ctx.deps
+
+
+for name, shop in [("EU shop", EU_SHOP), ("UK shop", UK_SHOP)]:
+    result = agent.run_sync("How much is the rain jacket, with shipping?", deps=shop)
+    print(f"{name}: {result.output}")
+'@
+                   run = 'How much is the rain jacket, with shipping? (EU shop, then UK shop)'
+                   output = @'
+EU shop: The rain jacket costs €89.00, and with the €4.95 shipping the total comes to €93.95.
+UK shop: The rain jacket costs £79.00, plus £3.50 shipping, for a total of £82.50.
+'@ }
+                @{ t = 'p'; x = 'An agent holds no per-request state, so create it **once**, usually at module level, and reuse it everywhere. What changes between runs goes in `deps=`. That is the usual shape of a web app: one agent object, and each incoming request runs it with that request''s user, shop or tenant.' }
+
+                @{ t = 'h2'; x = 'How to run this lesson' }
+                @{ t = 'code'; label = 'Terminal (PowerShell)'; x = @'
+# 1. Activate the environment (the key is read from .env)
+.venv\Scripts\Activate.ps1
+
+# 2. Run the three scripts
+python course_code\s06_dependencies\p102_deps_type.py
+python course_code\s06_dependencies\p103_ctx_deps_in_tool.py
+python course_code\s06_dependencies\p104_passing_deps_to_run.py
+'@ }
+                @{ t = 'table'; widths = @(4000, 5026); rows = @(
+                    ,@('If you see', 'Do this')
+                    ,@('`ctx.deps` is `None` in a tool', 'You forgot `deps=...` on that run.')
+                    ,@('`AttributeError` on `ctx.deps`', 'The object you passed is not the type in `deps_type`. A type checker catches this before you run (lecture 50).')
+                ) }
+
+                @{ t = 'callout'; kind = 'tip'; title = 'Try it yourself'; lines = @(
+                    '**1.** Run Prompt #102 several times. Is the answer ever wrong now?'
+                    '**2.** Add a `reserve(title)` method to `Library` and a tool that calls it.'
+                    '**3.** Add a US shop to Prompt #104 with prices in dollars.'
+                ) }
+                @{ t = 'h2'; x = 'Key takeaways' }
+                @{ t = 'bullets'; items = @(
+                    '`deps_type` declares what each run needs; `deps=` passes it.'
+                    'Tools read it with `ctx.deps`; each run has its own value.'
+                    'Create the agent once and change only `deps=` between runs.'
+                ) }
+            )
+        }
+
+        @{
+            n = 50
+            blocks = @(
+                @{ t = 'callout'; kind = 'idea'; title = 'The idea'; lines = @(
+                    'Real tools need several things at once: the user, a database, today''s date, a client. Put them in one **dataclass** and pass that as `deps`. Each field has a type, so your editor knows what `ctx.deps` contains: it autocompletes the fields and a type checker flags mistakes before you run anything.'
+                ) }
+
+                @{ t = 'h2'; x = 'Video outline' }
+                @{ t = 'steps'; items = @(
+                    'Prompt #105: a `Deps` dataclass with a user, a data store and the date.'
+                    'Prompt #106: mypy finds two mistakes in a script without running it.'
+                ) }
+
+                @{ t = 'prompt'; k = 1
+                   learn = 'How do I pass several dependencies to a Pydantic AI agent with a dataclass? Why pass values like today''s date as a dependency?'
+                   label = 'course_code/s06_dependencies/p105_dataclass_deps.py'
+                   code = @'
+from dataclasses import dataclass
+from datetime import date
+
+from pydantic_ai import Agent, RunContext
+
+
+@dataclass
+class Deps:
+    user_id: str
+    orders: dict[str, list[dict]]  # a stand-in for a database
+    today: date  # passed in, so tests can choose the date
+
+
+agent = Agent("anthropic:claude-haiku-5-5", deps_type=Deps, instructions="Be brief.")
+
+
+@agent.tool
+def late_orders(ctx: RunContext[Deps]) -> list[dict]:
+    """Orders of the current user that are past their delivery date and not delivered."""
+    d = ctx.deps
+    late = [o for o in d.orders[d.user_id] if not o["delivered"] and o["due"] < d.today]
+    print(f"  [tool] {len(late)} late order(s) for {d.user_id} on {d.today}")
+    return late
+
+
+ORDERS = {"ana": [
+    {"id": "A-1001", "item": "Desk lamp", "due": date(2027, 4, 10), "delivered": True},
+    {"id": "A-1007", "item": "Office chair", "due": date(2027, 4, 18), "delivered": False},
+    {"id": "A-1012", "item": "Monitor arm", "due": date(2027, 4, 30), "delivered": False},
+]}
+deps = Deps(user_id="ana", orders=ORDERS, today=date(2027, 4, 21))
+print(agent.run_sync("Are any of my orders late?", deps=deps).output)
+'@
+                   run = 'Are any of my orders late?'
+                   output = @'
+  [tool] 1 late order(s) for ana on 2027-04-21
+Yes, one order is late: order A-1007 (office chair), due April 18, 2027, and not yet delivered.
+'@ }
+                @{ t = 'p'; x = 'On 21 April, only the chair is late: the lamp was delivered and the monitor arm is not due yet. The date comes from `deps`, not from `date.today()` inside the tool. That makes the result predictable: a test can pass any date and know exactly which orders count as late.' }
+
+                @{ t = 'prompt'; k = 2
+                   learn = 'How does a type checker like mypy or Pyright help me use deps correctly in Pydantic AI? Which mistakes can it find before I run the code?'
+                   label = 'course_code/s06_dependencies/p106_type_checking_deps.py'
+                   code = @'
+from dataclasses import dataclass
+
+from pydantic_ai import Agent, RunContext
+
+
+@dataclass
+class Deps:
+    user_id: str
+    max_results: int
+
+
+agent = Agent("anthropic:claude-haiku-5-5", deps_type=Deps)
+
+
+@agent.tool
+def recent_orders(ctx: RunContext[Deps]) -> list[str]:
+    """The user's most recent orders."""
+    return [f"order {i} of {ctx.deps.userid}" for i in range(ctx.deps.max_results)]  # typo: userid
+
+
+result = agent.run_sync("Show my recent orders.", deps="ana")  # wrong type: a str, not Deps
+'@
+                   run = 'No model call: python -m mypy course_code\s06_dependencies\p106_type_checking_deps.py'
+                   output = @'
+p106_type_checking_deps.py:22: error: "Deps" has no attribute "userid"; maybe "user_id"?  [attr-defined]
+p106_type_checking_deps.py:25: error: No overload variant of "run_sync" of "AbstractAgent" matches argument types "str", "str"  [call-overload]
+p106_type_checking_deps.py:25: note: Possible overload variants:
+    (a long list of run_sync signatures, cut here; it shows "deps: Deps = ...")
+Found 2 errors in 1 file (checked 1 source file)
+'@ }
+                @{ t = 'p'; x = 'mypy found both mistakes without calling the model or running a line. The first is a typo, and mypy even suggests the right name. The second says `run_sync` has no version that accepts a `str` as `deps`, and in the long list of signatures (cut here) you can find `deps: Deps`. Both come from `deps_type=Deps` and `RunContext[Deps]`: those type hints are what make the checks possible. Editors such as VS Code with Pylance show the same errors as red underlines while you type.' }
+                @{ t = 'table'; widths = @(3600, 5426); rows = @(
+                    ,@('Mistake', 'Without a type checker')
+                    ,@('`ctx.deps.userid`', '`AttributeError`, only when the model calls that tool')
+                    ,@('`deps="ana"`', 'A crash inside a tool, maybe minutes into a run')
+                    ,@('Forgetting a field in `Deps(...)`', '`TypeError` when the dataclass is created')
+                ) }
+
+                @{ t = 'h2'; x = 'How to run this lesson' }
+                @{ t = 'code'; label = 'Terminal (PowerShell)'; x = @'
+# 1. Activate the environment (the key is read from .env)
+.venv\Scripts\Activate.ps1
+
+# 2. Prompt #105 calls the model
+python course_code\s06_dependencies\p105_dataclass_deps.py
+
+# 3. Prompt #106 is checked, not run: install mypy once, then check the file
+pip install mypy
+python -m mypy course_code\s06_dependencies\p106_type_checking_deps.py
+'@ }
+                @{ t = 'table'; widths = @(4000, 5026); rows = @(
+                    ,@('If you see', 'Do this')
+                    ,@('`No module named mypy`', 'Run `pip install mypy` in the activated environment.')
+                    ,@('`Success: no issues found`', 'You fixed the mistakes (or checked another file). Put them back to see the errors.')
+                ) }
+
+                @{ t = 'callout'; kind = 'tip'; title = 'Try it yourself'; lines = @(
+                    '**1.** In Prompt #105, change `today` to `date(2027, 5, 1)`. Which orders are late now?'
+                    '**2.** Fix both mistakes in Prompt #106 and run mypy again.'
+                    '**3.** Add `frozen=True` to `@dataclass` and try to change `ctx.deps.user_id` inside the tool.'
+                ) }
+                @{ t = 'h2'; x = 'Key takeaways' }
+                @{ t = 'bullets'; items = @(
+                    'A dataclass groups every dependency of a run in one typed object.'
+                    'Pass values like "today" as deps, so results are predictable and testable.'
+                    '`deps_type` plus `RunContext[Deps]` let type checkers catch mistakes before you run.'
+                ) }
+            )
+        }
+
+        @{
+            n = 51
+            blocks = @(
+                @{ t = 'callout'; kind = 'idea'; title = 'The idea'; lines = @(
+                    'Tools are not the only place that can read `deps`. An `@agent.instructions` function (lecture 21) also receives `RunContext`, so the instructions themselves can change per user: their name, their language, their plan. The model then gets the facts it needs from the start, without having to call a tool for them.'
+                ) }
+
+                @{ t = 'h2'; x = 'Video outline' }
+                @{ t = 'steps'; items = @(
+                    'Prompt #107: the same greeting in Spanish and in Japanese, chosen by `deps`.'
+                    'Prompt #108: a support answer that depends on the member''s plan and usage.'
+                ) }
+
+                @{ t = 'prompt'; k = 1
+                   learn = 'How can @agent.instructions in Pydantic AI read ctx.deps to build different instructions for each user?'
+                   label = 'course_code/s06_dependencies/p107_instructions_from_deps.py'
+                   code = @'
+from dataclasses import dataclass
+
+from pydantic_ai import Agent, RunContext
+
+
+@dataclass
+class User:
+    name: str
+    language: str
+
+
+agent = Agent("anthropic:claude-haiku-5-5", deps_type=User)
+
+
+@agent.instructions
+def about_the_user(ctx: RunContext[User]) -> str:
+    # Runs at the start of every run, with that run's deps
+    return (f"You are the assistant of a travel app. The user's name is {ctx.deps.name}. "
+            f"Always answer in {ctx.deps.language}, in at most 25 words.")
+
+
+for user in [User("Lucía", "Spanish"), User("Kenji", "Japanese")]:
+    print(f"{user.name}: {agent.run_sync('Hi! What can you do for me?', deps=user).output}")
+'@
+                   run = 'Hi! What can you do for me? (as Lucía, then as Kenji)'
+                   output = @'
+Lucía: ¡Hola, Lucía! Puedo ayudarte a planear viajes: destinos, itinerarios, vuelos, hoteles y consejos prácticos. ¿A dónde quieres ir?
+Kenji: こんにちは、ケンジさん！旅行の計画、おすすめの観光地、移動手段やホテル探しなど、旅のことなら何でもお手伝いします。
+'@ }
+                @{ t = 'p'; x = 'The question was in English both times, but each user got an answer in their own language, addressed by name. The function runs at the start of every run, so the instructions are rebuilt for each user. Nothing about Lucía can leak into Kenji''s run, because each run has its own `ctx.deps`.' }
+
+                @{ t = 'prompt'; k = 2
+                   learn = 'How do I give a Pydantic AI agent facts about the current user, such as their plan and usage, so that its answers are personalized and correct?'
+                   label = 'course_code/s06_dependencies/p108_personalized_answers.py'
+                   code = @'
+from dataclasses import dataclass
+from typing import Literal
+
+from pydantic_ai import Agent, RunContext
+
+PLANS = {
+    "free": {"workouts_per_month": 20, "export": False},
+    "pro": {"workouts_per_month": None, "export": True},  # None = unlimited
+}
+
+
+@dataclass
+class Member:
+    name: str
+    plan: Literal["free", "pro"]
+    workouts_this_month: int
+
+
+agent = Agent("anthropic:claude-haiku-5-5", deps_type=Member,
+              instructions="You are the support bot of a fitness app. Answer in at most 2 sentences.")
+
+
+@agent.instructions
+def member_facts(ctx: RunContext[Member]) -> str:
+    m = ctx.deps
+    return (f"Member: {m.name}, plan {m.plan!r} with features {PLANS[m.plan]} "
+            f"(None means unlimited). Workouts logged this month: {m.workouts_this_month}.")
+
+
+question = "Can I export my workouts to Excel, and how many can I still log this month?"
+for member in [Member("Ana", "free", 17), Member("Ben", "pro", 42)]:
+    print(f"{member.name} ({member.plan}): {agent.run_sync(question, deps=member).output}")
+'@
+                   run = 'Can I export my workouts to Excel, and how many can I still log this month?'
+                   output = @'
+Ana (free): Exporting isn't available on your free plan, so you can't export your workouts to Excel. You've logged 17 of your 20 monthly workouts, so you have 3 left this month.
+Ben (pro): Yes, your Pro plan includes export, so you can export your workouts to Excel. Your plan has unlimited workouts per month, so you can keep logging as many as you like beyond your 42 so far this month.
+'@ }
+                @{ t = 'p'; x = 'Same question, two correct and different answers. Ana''s "3 left" is 20 minus 17, worked out from facts in the instructions. Static instructions (`instructions="..."`) and dynamic ones (`@agent.instructions`) are combined: the first says what the bot is, the second says who it is talking to.' }
+                @{ t = 'table'; widths = @(3400, 5626); rows = @(
+                    ,@('Put it in instructions when', 'Put it in a tool when')
+                    ,@('Almost every answer needs it (name, language, plan)', 'Only some questions need it (order history)')
+                    ,@('It is small', 'It is large, or costly to fetch')
+                    ,@('It does not change during the run', 'It may change, or needs arguments from the model')
+                ) }
+
+                @{ t = 'h2'; x = 'How to run this lesson' }
+                @{ t = 'code'; label = 'Terminal (PowerShell)'; x = @'
+# 1. Activate the environment (the key is read from .env)
+.venv\Scripts\Activate.ps1
+
+# 2. Each script runs the agent for two users
+python course_code\s06_dependencies\p107_instructions_from_deps.py
+python course_code\s06_dependencies\p108_personalized_answers.py
+'@ }
+                @{ t = 'table'; widths = @(4000, 5026); rows = @(
+                    ,@('If you see', 'Do this')
+                    ,@('Strange characters instead of Japanese', 'Your terminal is not using UTF-8. Run `$env:PYTHONIOENCODING = "utf-8"` first.')
+                    ,@('The bot invents a feature or limit', 'Give it the full facts in the instructions, as `PLANS` does here, and tell it to use only those.')
+                ) }
+
+                @{ t = 'callout'; kind = 'tip'; title = 'Try it yourself'; lines = @(
+                    '**1.** Add a `User("Amélie", "French")` to Prompt #107.'
+                    '**2.** Add a `"team"` plan to `PLANS` in Prompt #108 and a member on it.'
+                    '**3.** Print `result.all_messages()[0].instructions` to see the instructions the model received.'
+                ) }
+                @{ t = 'h2'; x = 'Key takeaways' }
+                @{ t = 'bullets'; items = @(
+                    '`@agent.instructions` functions can read `ctx.deps`.'
+                    'Small, always-needed user facts belong in the instructions.'
+                    'Static and dynamic instructions are combined for each run.'
+                ) }
+            )
+        }
+
+        @{
+            n = 52
+            blocks = @(
+                @{ t = 'callout'; kind = 'idea'; title = 'The idea'; lines = @(
+                    'Dependencies shine with resources that are expensive to create or must be shared: an HTTP client with its connection pool, or a database connection. Your application creates them **once** and passes them in `deps`; the tools just use them. The tools never open connections or read settings themselves, so they stay short and easy to test.'
+                ) }
+
+                @{ t = 'h2'; x = 'Video outline' }
+                @{ t = 'steps'; items = @(
+                    'Prompt #109: an `httpx.AsyncClient` for the GitHub API, shared by two tool calls.'
+                    'Prompt #110: a SQLite connection, with the customer fixed by your code, not by the model.'
+                ) }
+
+                @{ t = 'prompt'; k = 1
+                   learn = 'How do I inject an httpx.AsyncClient into Pydantic AI tools through deps? Why is that better than creating a client inside each tool call?'
+                   label = 'course_code/s06_dependencies/p109_httpx_client.py'
+                   code = @'
+import asyncio
+from dataclasses import dataclass
+
+import httpx
+from pydantic_ai import Agent, ModelRetry, RunContext
+
+
+@dataclass
+class Deps:
+    github: httpx.AsyncClient  # one client, created by the app, shared by every tool call
+
+
+agent = Agent("anthropic:claude-haiku-5-5", deps_type=Deps, instructions="Be brief.")
+
+
+@agent.tool
+async def repo_info(ctx: RunContext[Deps], repo: str) -> dict:
+    """Stars, open issues and description of a public GitHub repository, given as owner/name."""
+    print(f"  [tool] GET /repos/{repo}")
+    r = await ctx.deps.github.get(f"/repos/{repo}")  # base_url and timeout come from the client
+    if r.status_code == 404:
+        raise ModelRetry(f"Repository {repo!r} not found. Use the form owner/name.")
+    data = r.json()
+    return {k: data[k] for k in ("full_name", "description", "stargazers_count", "open_issues_count")}
+
+
+async def main() -> None:
+    async with httpx.AsyncClient(base_url="https://api.github.com", timeout=10) as github:
+        result = await agent.run(
+            "Which repository has more stars, pydantic/pydantic-ai or pydantic/pydantic, and by how many?",
+            deps=Deps(github=github),
+        )
+    print(result.output)
+
+
+asyncio.run(main())
+'@
+                   run = 'Which repository has more stars, pydantic/pydantic-ai or pydantic/pydantic, and by how many?'
+                   output = @'
+  [tool] GET /repos/pydantic/pydantic-ai
+  [tool] GET /repos/pydantic/pydantic
+pydantic/pydantic has more stars: 29,929 versus 21,611 for pydantic/pydantic-ai, a difference of 8,318.
+'@ }
+                @{ t = 'p'; x = 'Both tool calls went through the same client, reusing its connection to GitHub. The base URL and timeout were set in one place, `main()`, and the tool only adds the path. `async with` closes the client cleanly when the work is done. To call a staging server instead, or add an auth header, you change `main()` and leave the tool alone.' }
+
+                @{ t = 'prompt'; k = 2
+                   learn = 'How do I give Pydantic AI tools access to a database connection through deps, and make sure the model can only read the current customer''s rows?'
+                   label = 'course_code/s06_dependencies/p110_database_connection.py'
+                   code = @'
+import sqlite3
+from dataclasses import dataclass
+
+from pydantic_ai import Agent, RunContext
+
+# check_same_thread=False: sync tools run in a worker thread, not the thread that opened the db
+db = sqlite3.connect(":memory:", check_same_thread=False)
+db.row_factory = sqlite3.Row
+db.executescript("""
+CREATE TABLE orders (id TEXT, customer TEXT, product TEXT, total REAL, status TEXT);
+INSERT INTO orders VALUES
+  ('A-1001', 'ana', 'Desk lamp',     39.90, 'delivered'),
+  ('A-1007', 'ana', 'Office chair', 189.00, 'shipped'),
+  ('A-1012', 'ana', 'Monitor arm',   64.50, 'pending'),
+  ('B-2003', 'ben', 'Standing desk',420.00, 'pending');
+""")
+
+
+@dataclass
+class Deps:
+    db: sqlite3.Connection
+    customer: str  # set by your login code, never by the model
+
+
+agent = Agent("anthropic:claude-haiku-5-5", deps_type=Deps, instructions="Be brief.")
+
+
+@agent.tool
+def my_orders(ctx: RunContext[Deps], status: str | None = None) -> list[dict]:
+    """The current customer's orders. status filters them: pending, shipped or delivered."""
+    sql, params = "SELECT id, product, total, status FROM orders WHERE customer = ?", [ctx.deps.customer]
+    if status:
+        sql += " AND status = ?"
+        params.append(status)
+    print(f"  [sql] {sql}  {params}")
+    return [dict(row) for row in ctx.deps.db.execute(sql, params)]  # ? placeholders: no SQL injection
+
+
+result = agent.run_sync("How much have I spent on orders that have not been delivered yet?",
+                        deps=Deps(db=db, customer="ana"))
+print(result.output)
+'@
+                   run = 'How much have I spent on orders that have not been delivered yet?'
+                   output = @'
+  [sql] SELECT id, product, total, status FROM orders WHERE customer = ? AND status = ?  ['ana', 'pending']
+  [sql] SELECT id, product, total, status FROM orders WHERE customer = ? AND status = ?  ['ana', 'shipped']
+You've spent **$253.50** on orders that haven't been delivered yet:
+
+- A-1012, Monitor arm (pending): $64.50
+- A-1007, Office chair (shipped): $189.00
+'@ }
+                @{ t = 'p'; x = 'The model asked for "pending" and "shipped" orders and added them up: 64.50 + 189.00 = 253.50. It could choose the `status`, but never the customer: `customer = ?` always gets `ctx.deps.customer`, so Ben''s 420.00 desk could not appear. Notice the dollar sign: the table has no currency, so the model guessed one. Give data a currency column, or say it in the instructions.' }
+                @{ t = 'callout'; kind = 'warn'; title = 'Two SQLite details'; lines = @(
+                    '**Threads:** Pydantic AI runs sync tools in a worker thread, and SQLite refuses by default to use a connection from another thread (`ProgrammingError: SQLite objects created in a thread can only be used in that same thread`). `check_same_thread=False` allows it; for real servers, use one connection per request or an async driver.'
+                    '**Placeholders:** always pass values with `?` and a parameter list, never with f-strings. The model writes the arguments, so treat them like any user input.'
+                ) }
+
+                @{ t = 'h2'; x = 'How to run this lesson' }
+                @{ t = 'code'; label = 'Terminal (PowerShell)'; x = @'
+# 1. Activate the environment (the key is read from .env)
+.venv\Scripts\Activate.ps1
+
+# 2. Prompt #109 calls the GitHub API (no key needed); #110 uses an in-memory database
+python course_code\s06_dependencies\p109_httpx_client.py
+python course_code\s06_dependencies\p110_database_connection.py
+'@ }
+                @{ t = 'table'; widths = @(4000, 5026); rows = @(
+                    ,@('If you see', 'Do this')
+                    ,@('`403` from GitHub', 'You hit the limit of 60 requests per hour without a token. Wait, or add an `Authorization` header to the client.')
+                    ,@('`ProgrammingError` about threads', 'Open the connection with `check_same_thread=False`.')
+                    ,@('Different star counts', 'Correct: they are live numbers.')
+                ) }
+
+                @{ t = 'callout'; kind = 'tip'; title = 'Try it yourself'; lines = @(
+                    '**1.** In Prompt #109, ask about a repository that does not exist and watch the `ModelRetry`.'
+                    '**2.** In Prompt #110, run as `customer="ben"` and ask the same question.'
+                    '**3.** Ask "Show me Ben''s orders" while running as Ana. What does the model get?'
+                ) }
+                @{ t = 'h2'; x = 'Key takeaways' }
+                @{ t = 'bullets'; items = @(
+                    'Create clients and connections once in your app; pass them in `deps`.'
+                    'Values that control access, like the customer, come from `deps`, not from the model.'
+                    'Use query placeholders: model arguments are untrusted input.'
+                ) }
+            )
+        }
+
+        @{
+            n = 53
+            blocks = @(
+                @{ t = 'callout'; kind = 'idea'; title = 'The idea'; lines = @(
+                    'Your application code passes the real dependencies: the real weather service, the real database. In a test you want fakes, without changing the application. `agent.override(deps=...)` does that: inside a `with` block, every run of the agent uses the deps you give it, whatever the calling code passes.'
+                ) }
+
+                @{ t = 'h2'; x = 'Video outline' }
+                @{ t = 'steps'; items = @(
+                    'Prompt #111: the same `ask()` function with the real weather service, then with a fake one.'
+                    'Where `override` is used: tests, demos and local development.'
+                ) }
+
+                @{ t = 'prompt'; k = 1
+                   learn = 'How does agent.override(deps=...) work in Pydantic AI? How do I use it to replace real services with fakes in tests?'
+                   label = 'course_code/s06_dependencies/p111_override_deps.py'
+                   code = @'
+import httpx
+from pydantic_ai import Agent, RunContext
+
+
+class WeatherService:
+    """The real service: calls the Open-Meteo API."""
+
+    def temperature(self, lat: float, lon: float) -> float:
+        r = httpx.get("https://api.open-meteo.com/v1/forecast", timeout=10,
+                      params={"latitude": lat, "longitude": lon, "current": "temperature_2m"})
+        r.raise_for_status()
+        return r.json()["current"]["temperature_2m"]
+
+
+class FakeWeather:
+    """A stand-in for tests: no network, always the same answer."""
+
+    def temperature(self, lat: float, lon: float) -> float:
+        return 41.0
+
+
+agent = Agent("anthropic:claude-haiku-5-5", deps_type=WeatherService,
+              instructions="Answer in one sentence and give the temperature.")
+
+
+@agent.tool
+def temperature(ctx: RunContext[WeatherService], lat: float, lon: float) -> float:
+    """Current temperature in °C at a location."""
+    value = ctx.deps.temperature(lat, lon)
+    print(f"  [tool] {type(ctx.deps).__name__} -> {value} °C")
+    return value
+
+
+def ask(question: str) -> str:
+    """Application code: it always passes the real service."""
+    return agent.run_sync(question, deps=WeatherService()).output
+
+
+print("real:", ask("Do I need a coat in Madrid right now?"))
+
+with agent.override(deps=FakeWeather()):  # replaces the deps without touching ask()
+    print("fake:", ask("Do I need a coat in Madrid right now?"))
+'@
+                   run = 'Do I need a coat in Madrid right now? (real service, then fake)'
+                   output = @'
+  [tool] WeatherService -> 3.4 °C
+real: It's currently 3.4°C in Madrid, so yes, you'll want a coat.
+  [tool] FakeWeather -> 41.0 °C
+fake: No, you don't need a coat in Madrid right now: it's 41.0°C there.
+'@ }
+                @{ t = 'p'; x = '`ask()` was not changed and still passes `deps=WeatherService()`, yet inside the `with` block the tool received the `FakeWeather`. The fake returns an extreme value on purpose, 41 °C in December, so you can see at a glance that it was used. A test can now check the "no coat" branch without the network, and without waiting for a heatwave.' }
+                @{ t = 'table'; widths = @(3600, 5426); rows = @(
+                    ,@('agent.override(...)', 'Replaces, inside the `with` block')
+                    ,@('`deps=...`', 'The dependencies of every run')
+                    ,@('`model=...`', 'The model, for example a free test model (section 14)')
+                    ,@('`tools=[...]`', 'The tools')
+                    ,@('`instructions=...`', 'The instructions')
+                ) }
+                @{ t = 'callout'; kind = 'tip'; title = 'Fakes need the same shape'; lines = @(
+                    '`FakeWeather` has the same `temperature(lat, lon)` method as the real service, so the tool works with either. To make that formal, and checked by mypy, describe the method once in a `typing.Protocol` and use the protocol as `deps_type`.'
+                ) }
+
+                @{ t = 'h2'; x = 'How to run this lesson' }
+                @{ t = 'code'; label = 'Terminal (PowerShell)'; x = @'
+# 1. Activate the environment (the key is read from .env)
+.venv\Scripts\Activate.ps1
+
+# 2. One run with the real API, one with the fake
+python course_code\s06_dependencies\p111_override_deps.py
+'@ }
+                @{ t = 'table'; widths = @(4000, 5026); rows = @(
+                    ,@('If you see', 'Do this')
+                    ,@('`HTTPStatusError` from Open-Meteo', 'The model sent coordinates the API rejected, or the API is down. Run it again.')
+                    ,@('The fake was not used', 'The run must happen **inside** the `with` block.')
+                ) }
+
+                @{ t = 'callout'; kind = 'tip'; title = 'Try it yourself'; lines = @(
+                    '**1.** Make `FakeWeather` return `-15.0` and run it again.'
+                    '**2.** Write a `test_hot_day()` function that uses `override` and checks that "coat" is not in the answer.'
+                    '**3.** Combine it with `override(model=...)` from lecture 23 to run the fake on GPT.'
+                ) }
+                @{ t = 'h2'; x = 'Key takeaways' }
+                @{ t = 'bullets'; items = @(
+                    '`agent.override(deps=...)` replaces dependencies inside a `with` block.'
+                    'Application code stays unchanged; tests decide what the agent uses.'
+                    'Fakes must offer the same methods as the real dependency.'
+                ) }
+            )
+        }
+
+        @{
+            n = 54
+            blocks = @(
+                @{ t = 'callout'; kind = 'idea'; title = 'The idea'; lines = @(
+                    'The section project is a customer support agent for an office furniture shop, backed by a real SQLite database. It looks customers up with a tool that uses the database from `deps`, answers as a structured `SupportReply` your app can route and log, and hands difficult cases to a human by writing a ticket. Every piece comes from sections 4, 5 and 6.'
+                ) }
+
+                @{ t = 'h2'; x = 'Video outline' }
+                @{ t = 'steps'; items = @(
+                    'The sample database: customers, orders and tickets.'
+                    'Prompt #112: a `find_customer` tool on the database from `deps`.'
+                    'Prompt #113: every answer as a `SupportReply` with category and sentiment.'
+                    'Prompt #114: an `escalate` tool that opens a ticket for a person.'
+                ) }
+
+                @{ t = 'code'; label = 'course_code/s06_dependencies/support_db.py'; x = @'
+import sqlite3
+
+
+def create_db() -> sqlite3.Connection:
+    db = sqlite3.connect(":memory:", check_same_thread=False)  # tools run in worker threads
+    db.row_factory = sqlite3.Row  # rows behave like dicts
+    db.executescript("""
+    CREATE TABLE customers (id INTEGER PRIMARY KEY, name TEXT, email TEXT UNIQUE, plan TEXT);
+    CREATE TABLE orders (id TEXT PRIMARY KEY, customer_id INTEGER, product TEXT,
+                         total REAL, status TEXT, eta TEXT);
+    CREATE TABLE tickets (id INTEGER PRIMARY KEY AUTOINCREMENT, customer_id INTEGER,
+                          priority TEXT, reason TEXT);
+
+    INSERT INTO customers VALUES
+      (1, 'Maria Lopez', 'maria@example.com', 'premium'),
+      (2, 'Tom Becker',  'tom@example.com',   'basic');
+    INSERT INTO orders VALUES
+      ('A-1042', 1, 'Standing desk', 420.00, 'shipped',   '2027-04-24'),
+      ('A-1043', 1, 'Desk lamp',      39.90, 'delivered', NULL),
+      ('B-2001', 2, 'Office chair',  189.00, 'delayed',   '2027-05-09');
+    """)
+    return db
+'@ }
+
+                @{ t = 'prompt'; k = 1
+                   learn = 'How do I build a Pydantic AI support agent that looks up a customer in a SQLite database passed through deps?'
+                   label = 'course_code/s06_dependencies/p112_lookup_customer.py'
+                   code = @'
+import sqlite3
+from dataclasses import dataclass
+
+from pydantic_ai import Agent, ModelRetry, RunContext
+
+from support_db import create_db
+
+
+@dataclass
+class SupportDeps:
+    db: sqlite3.Connection
+
+
+agent = Agent("anthropic:claude-haiku-5-5", deps_type=SupportDeps,
+              instructions="You are the support agent of an office furniture shop. "
+                           "Look the customer up before answering. Be brief and friendly.")
+
+
+@agent.tool
+def find_customer(ctx: RunContext[SupportDeps], email: str) -> dict:
+    """Find a customer by email, with all their orders."""
+    print(f"  [db] find_customer({email!r})")
+    db = ctx.deps.db
+    customer = db.execute("SELECT * FROM customers WHERE email = ?", [email]).fetchone()
+    if customer is None:
+        raise ModelRetry(f"No customer with email {email!r}. Ask the user to check it.")
+    orders = db.execute("SELECT id, product, total, status, eta FROM orders WHERE customer_id = ?",
+                        [customer["id"]]).fetchall()
+    return {**dict(customer), "orders": [dict(o) for o in orders]}
+
+
+deps = SupportDeps(db=create_db())
+print(agent.run_sync("Hi, this is maria@example.com. Where is my standing desk?", deps=deps).output)
+'@
+                   run = 'Hi, this is maria@example.com. Where is my standing desk?'
+                   output = @'
+  [db] find_customer('maria@example.com')
+Hi Maria! Your standing desk (order A-1042) has shipped and is currently on its way. The estimated delivery date is April 24, 2027.
+
+Is there anything else I can help you with?
+'@ }
+                @{ t = 'p'; x = 'One tool call returned Maria and all her orders; the model picked the desk out of them and used her name, status and delivery date. Returning the customer and their orders in one call saves a round trip to the model. An unknown email raises `ModelRetry` with a hint, so the model asks the user to check it instead of inventing an order.' }
+
+                @{ t = 'prompt'; k = 2
+                   learn = 'How do I make a Pydantic AI support agent return a structured reply with a category, the order ID and the customer''s sentiment?'
+                   label = 'course_code/s06_dependencies/p113_structured_reply.py'
+                   code = @'
+import sqlite3
+from dataclasses import dataclass
+from typing import Literal
+
+from pydantic import BaseModel, Field
+from pydantic_ai import Agent, ModelRetry, RunContext
+
+from support_db import create_db
+
+
+@dataclass
+class SupportDeps:
+    db: sqlite3.Connection
+
+
+class SupportReply(BaseModel):
+    reply: str = Field(description="The message to send to the customer, at most 2 sentences")
+    category: Literal["delivery", "billing", "product", "other"]
+    order_id: str | None = Field(description="The order the message is about, if any")
+    sentiment: Literal["happy", "neutral", "upset"]
+
+
+agent = Agent("anthropic:claude-haiku-5-5", deps_type=SupportDeps, output_type=SupportReply,
+              instructions="You are the support agent of an office furniture shop. "
+                           "Look the customer up before answering.")
+
+
+@agent.tool
+def find_customer(ctx: RunContext[SupportDeps], email: str) -> dict:
+    """Find a customer by email, with all their orders."""
+    db = ctx.deps.db
+    customer = db.execute("SELECT * FROM customers WHERE email = ?", [email]).fetchone()
+    if customer is None:
+        raise ModelRetry(f"No customer with email {email!r}. Ask the user to check it.")
+    orders = db.execute("SELECT id, product, total, status, eta FROM orders WHERE customer_id = ?",
+                        [customer["id"]]).fetchall()
+    return {**dict(customer), "orders": [dict(o) for o in orders]}
+
+
+deps = SupportDeps(db=create_db())
+messages = [
+    "maria@example.com here. Thanks, the desk lamp is lovely! Could I get an invoice for it?",
+    "This is tom@example.com. My chair is STILL not here. This is ridiculous.",
+]
+for msg in messages:
+    out = agent.run_sync(msg, deps=deps).output
+    print(f"[{out.category} | {out.sentiment} | {out.order_id}] {out.reply}")
+'@
+                   run = 'Two customer messages: a happy one about an invoice, an upset one about a late chair'
+                   output = @'
+[billing | happy | A-1043] Hi Maria, so glad you like the desk lamp! I found your order A-1043 for the desk lamp ($39.90, delivered), but I can't issue invoices from this chat, so please contact our billing team with that order number to get one.
+[delivery | upset | B-2001] I'm sorry for the frustration, Tom. Your office chair (order B-2001) is currently delayed, with an estimated arrival of May 9, 2027, which is much later than it should be, and I apologize for the wait.
+'@ }
+                @{ t = 'p'; x = 'Each answer now carries data your app can act on: `billing` messages can go to the billing queue, `upset` customers can be counted on a dashboard, and `order_id` links the chat to the order. The model found the order IDs in the database even though neither customer typed one. Notice "$39.90" again: as in lecture 52, the data has no currency, so add it to the table or the instructions.' }
+
+                @{ t = 'prompt'; k = 3
+                   learn = 'How do I let a Pydantic AI support agent escalate a conversation to a human by writing a ticket to the database? How do I make sure it only escalates for the right reasons?'
+                   label = 'course_code/s06_dependencies/p114_escalate_to_human.py'
+                   code = @'
+import sqlite3
+from dataclasses import dataclass
+from typing import Literal
+
+from pydantic import BaseModel
+from pydantic_ai import Agent, ModelRetry, RunContext
+
+from support_db import create_db
+
+
+@dataclass
+class SupportDeps:
+    db: sqlite3.Connection
+    customer_id: int | None = None  # filled in by find_customer during the run
+
+
+class SupportReply(BaseModel):
+    reply: str
+    escalated: bool
+
+
+agent = Agent(
+    "anthropic:claude-haiku-5-5", deps_type=SupportDeps, output_type=SupportReply,
+    instructions="You are the support agent of an office furniture shop. Look the customer up "
+                 "first. Escalate to a human for refunds over 100 EUR, legal threats, or when "
+                 "you cannot solve the problem. Otherwise answer yourself. At most 2 sentences.",
+)
+
+
+@agent.tool
+def find_customer(ctx: RunContext[SupportDeps], email: str) -> dict:
+    """Find a customer by email, with all their orders."""
+    db = ctx.deps.db
+    customer = db.execute("SELECT * FROM customers WHERE email = ?", [email]).fetchone()
+    if customer is None:
+        raise ModelRetry(f"No customer with email {email!r}. Ask the user to check it.")
+    ctx.deps.customer_id = customer["id"]  # remember who we are talking to
+    orders = db.execute("SELECT id, product, total, status, eta FROM orders WHERE customer_id = ?",
+                        [customer["id"]]).fetchall()
+    return {**dict(customer), "orders": [dict(o) for o in orders]}
+
+
+@agent.tool
+def escalate(ctx: RunContext[SupportDeps], priority: Literal["normal", "urgent"], reason: str) -> str:
+    """Open a ticket so a human agent takes over this conversation."""
+    if ctx.deps.customer_id is None:
+        raise ModelRetry("Look the customer up with find_customer before escalating.")
+    cur = ctx.deps.db.execute("INSERT INTO tickets (customer_id, priority, reason) VALUES (?, ?, ?)",
+                              [ctx.deps.customer_id, priority, reason])
+    return f"Ticket #{cur.lastrowid} opened; a human will reply within 4 hours."
+
+
+db = create_db()
+messages = [
+    "tom@example.com: when will my office chair arrive?",
+    "tom@example.com: the chair is late again. I want my 189 EUR back or I call my lawyer.",
+]
+for msg in messages:
+    out = agent.run_sync(msg, deps=SupportDeps(db=db)).output
+    print(f"{'ESCALATED' if out.escalated else 'answered '} | {out.reply}")
+
+print("tickets:", [dict(t) for t in db.execute("SELECT * FROM tickets")])
+'@
+                   run = 'Two messages from Tom: a simple question, then a refund demand with a legal threat'
+                   output = @'
+answered  | Your office chair order (B-2001) is currently delayed, with an estimated arrival date of May 9, 2027. I'm sorry for the wait, and if you'd like more detail on the delay, I can look into it further.
+ESCALATED | Hi Tom, I'm sorry your office chair (order B-2001) is delayed again. Because your refund request is over 100 EUR and involves a legal threat, I've passed your case to a human agent, who will reply within 4 hours.
+tickets: [{'id': 1, 'customer_id': 2, 'priority': 'urgent', 'reason': 'Customer Tom Becker (tom@example.com) reports repeated late delivery of office chair order B-2001 (189 EUR, status delayed, ETA 2027-05-09). He demands a refund of 189 EUR, which exceeds the 100 EUR limit, and threatens legal action. Human agent needed.'}]
+'@ }
+                @{ t = 'p'; x = 'The simple question was answered directly. The second message met two escalation rules, and the model gave both reasons, opened an `urgent` ticket, and told Tom what happens next. The ticket in the database has a full summary, so the human agent does not have to read the chat. The `customer_id` was stored in `deps` by `find_customer`, so the model could not open a ticket for the wrong customer, or for no customer at all.' }
+                @{ t = 'table'; widths = @(3600, 5426); rows = @(
+                    ,@('Feature', 'Where it is used in the project')
+                    ,@('A dataclass in `deps` (lecture 50)', '`SupportDeps` with the database and the customer')
+                    ,@('A database in `deps` (lecture 52)', 'Every query uses `ctx.deps.db` with placeholders')
+                    ,@('Structured output (section 4)', '`SupportReply` with `Literal` fields')
+                    ,@('`ModelRetry` in a tool (lecture 42)', 'Unknown email; escalating before the lookup')
+                ) }
+                @{ t = 'callout'; kind = 'warn'; title = 'Deps can change during a run'; lines = @(
+                    '`find_customer` writes `ctx.deps.customer_id`, and `escalate` reads it later in the same run. That works because each run gets its own `SupportDeps(db=db)`. Never reuse one mutable deps object for two runs that can overlap: you would be back to the global-variable bug of lecture 48.'
+                ) }
+
+                @{ t = 'h2'; x = 'How to run this lesson' }
+                @{ t = 'code'; label = 'Terminal (PowerShell)'; x = @'
+# 1. Activate the environment (the key is read from .env)
+.venv\Scripts\Activate.ps1
+
+# 2. The three steps of the project (support_db.py is in the same folder)
+python course_code\s06_dependencies\p112_lookup_customer.py
+python course_code\s06_dependencies\p113_structured_reply.py
+python course_code\s06_dependencies\p114_escalate_to_human.py
+'@ }
+                @{ t = 'table'; widths = @(4000, 5026); rows = @(
+                    ,@('If you see', 'Do this')
+                    ,@('`ModuleNotFoundError: support_db`', 'Keep `support_db.py` next to the scripts and run them as shown.')
+                    ,@('The first message is escalated too', 'Make the rules in the instructions more precise, for example "only for the reasons listed".')
+                    ,@('`tickets: []` after the second message', 'The model answered instead of escalating. Run it again and read its reply; tighten the instructions if needed.')
+                ) }
+
+                @{ t = 'callout'; kind = 'tip'; title = 'Try it yourself'; lines = @(
+                    '**1.** Send a message from `nobody@example.com` and see how the agent handles the unknown email.'
+                    '**2.** Add a `refund(order_id)` tool that only works for orders under 100 EUR.'
+                    '**3.** Combine Prompts #113 and #114: one `SupportReply` with `category`, `sentiment` and `escalated`.'
+                ) }
+                @{ t = 'h2'; x = 'Key takeaways' }
+                @{ t = 'bullets'; items = @(
+                    'Real resources, like a database, go in `deps`; tools use them through `ctx`.'
+                    'Structured replies turn chat answers into data your app can route.'
+                    'Escalation is just another tool, with rules in the instructions and checks in the code.'
+                ) }
+            )
+        }
     )
 }
