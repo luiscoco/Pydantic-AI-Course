@@ -4350,5 +4350,1475 @@ python course_code\s04_structured_output\p074_invoice_totals.py
                 ) }
             )
         }
+
+        @{
+            n = 36
+            blocks = @(
+                @{ t = 'callout'; kind = 'idea'; title = 'The idea'; lines = @(
+                    'A model cannot run code, read your database or check the time. A **tool** is a Python function you allow it to ask for. The model does not call it directly: it sends back a **tool call** (a name and arguments), Pydantic AI runs your function, sends the result back as a **tool return**, and the model writes its answer from that. One question therefore becomes two or more requests.'
+                ) }
+
+                @{ t = 'h2'; x = 'Video outline' }
+                @{ t = 'steps'; items = @(
+                    'Prompt #75: a dice tool, and every message of the run printed.'
+                    'The four steps: question, tool call, tool return, answer.'
+                ) }
+
+                @{ t = 'prompt'; k = 1
+                   learn = 'How does tool calling work in Pydantic AI? Which messages go back and forth between my program and the model when the model uses a tool?'
+                   label = 'course_code/s05_tools/p075_tool_call_messages.py'
+                   code = @'
+import random
+
+from pydantic_ai import Agent
+from pydantic_ai.messages import ToolCallPart, ToolReturnPart
+
+agent = Agent("anthropic:claude-haiku-5-5")
+
+
+@agent.tool_plain
+def roll_die(sides: int) -> int:
+    """Roll one die with the given number of sides."""
+    return random.randint(1, sides)
+
+
+result = agent.run_sync("Roll a 20-sided die for me.")
+
+for msg in result.all_messages():
+    for part in msg.parts:
+        if isinstance(part, ToolCallPart):
+            print(f"{msg.kind:<8} tool call   -> {part.tool_name}({part.args_as_dict()})")
+        elif isinstance(part, ToolReturnPart):
+            print(f"{msg.kind:<8} tool return -> {part.content}")
+        else:
+            print(f"{msg.kind:<8} {type(part).__name__}")
+print("answer:", result.output)
+print("requests:", result.usage.requests)
+'@
+                   run = 'Roll a 20-sided die for me.'
+                   output = @'
+request  UserPromptPart
+response tool call   -> roll_die({'sides': 20})
+request  tool return -> 12
+response TextPart
+answer: I rolled a 20-sided die and got a **12**.
+requests: 2
+'@ }
+                @{ t = 'table'; widths = @(1500, 2300, 5226); rows = @(
+                    ,@('Step', 'Message', 'What happens')
+                    ,@('1', 'request', 'Your question goes to the model, with the description of `roll_die`.')
+                    ,@('2', 'response', 'The model answers with a tool call: `roll_die(sides=20)`. It picked 20 from "20-sided".')
+                    ,@('3', 'request', 'Pydantic AI ran the function and sends its result, 12, back to the model.')
+                    ,@('4', 'response', 'The model writes the final answer from the result.')
+                ) }
+                @{ t = 'p'; x = 'The number 12 came from Python''s `random`, not from the model, which cannot produce real randomness. That is the point of tools: the model decides **when** a function is needed and **with which arguments**; your code does the work. Two requests means you pay for two calls, so `result.usage.requests` is worth watching.' }
+
+                @{ t = 'h2'; x = 'How to run this lesson' }
+                @{ t = 'code'; label = 'Terminal (PowerShell)'; x = @'
+# 1. Activate the environment (the key is read from .env)
+.venv\Scripts\Activate.ps1
+
+# 2. Run the dice agent and see every message
+python course_code\s05_tools\p075_tool_call_messages.py
+'@ }
+                @{ t = 'table'; widths = @(4000, 5026); rows = @(
+                    ,@('If you see', 'Do this')
+                    ,@('A `ThinkingPart` in the response', 'That is the model thinking before it calls the tool (lecture 22). It is normal.')
+                    ,@('No tool call, just an answer', 'The model decided it did not need the tool. Make the question clearly need it.')
+                ) }
+
+                @{ t = 'callout'; kind = 'tip'; title = 'Try it yourself'; lines = @(
+                    '**1.** Ask "Roll two 6-sided dice". How many tool calls are there, and in how many requests?'
+                    '**2.** Print `result.usage` and compare the input tokens with a run without tools.'
+                    '**3.** Ask "What is 2 + 2?". Does the model use the tool?'
+                ) }
+                @{ t = 'h2'; x = 'Key takeaways' }
+                @{ t = 'bullets'; items = @(
+                    'A tool is a Python function the model can ask you to run.'
+                    'The model sends a tool call; Pydantic AI runs the function and returns the result.'
+                    'Each round trip is another request, with its own tokens and cost.'
+                ) }
+            )
+        }
+
+        @{
+            n = 37
+            blocks = @(
+                @{ t = 'callout'; kind = 'idea'; title = 'The idea'; lines = @(
+                    '`@agent.tool_plain` turns a normal function into a tool. The function name becomes the tool name, the type hints become the parameters and the docstring becomes the description. The model only calls it when the question needs it, and the function can return anything that can be turned into JSON: a string, a number, a list or a dict.'
+                ) }
+
+                @{ t = 'h2'; x = 'Video outline' }
+                @{ t = 'steps'; items = @(
+                    'Prompt #76: a `today()` tool, used for one question and skipped for another.'
+                    'Prompt #77: two tools that return data from a product catalogue.'
+                ) }
+
+                @{ t = 'prompt'; k = 1
+                   learn = 'How do I add a simple tool to a Pydantic AI agent with @agent.tool_plain? How does the model decide whether to call it?'
+                   label = 'course_code/s05_tools/p076_tool_plain.py'
+                   code = @'
+from datetime import date
+
+from pydantic_ai import Agent
+
+agent = Agent("anthropic:claude-haiku-5-5", instructions="Answer in one short sentence.")
+
+
+@agent.tool_plain
+def today() -> str:
+    """Return today's date in ISO format (YYYY-MM-DD)."""
+    print("  [tool] today() was called")
+    return date.today().isoformat()
+
+
+for question in ["What day of the week is it today?", "What is the capital of Japan?"]:
+    print(question)
+    print("  ->", agent.run_sync(question).output)
+'@
+                   run = 'What day of the week is it today?  /  What is the capital of Japan?'
+                   output = @'
+What day of the week is it today?
+  [tool] today() was called
+  -> Today, December 9, 2026, is a Wednesday.
+What is the capital of Japan?
+  -> The capital of Japan is Tokyo.
+'@ }
+                @{ t = 'p'; x = 'The model does not know today''s date, so for the first question it called `today()`. For the second it already knew the answer and did not call the tool at all. You never write "if the question is about dates": the model reads the tool description and decides.' }
+
+                @{ t = 'prompt'; k = 2
+                   learn = 'How can a Pydantic AI tool return structured data such as a dict or a list? How does the model use several tools to answer one question?'
+                   label = 'course_code/s05_tools/p077_tool_returns_data.py'
+                   code = @'
+from pydantic_ai import Agent
+
+PRODUCTS = {
+    "P-100": {"name": "Trail shoes", "price_eur": 129.90, "stock": 4},
+    "P-200": {"name": "Rain jacket", "price_eur": 89.00, "stock": 0},
+    "P-300": {"name": "Hiking socks (3 pairs)", "price_eur": 19.50, "stock": 37},
+}
+
+agent = Agent("anthropic:claude-haiku-5-5", instructions="You are a shop assistant. Be brief.")
+
+
+@agent.tool_plain
+def list_products() -> dict[str, str]:
+    """List every product ID with its name."""
+    print("  [tool] list_products()")
+    return {pid: p["name"] for pid, p in PRODUCTS.items()}
+
+
+@agent.tool_plain
+def get_product(product_id: str) -> dict:
+    """Get price and stock for one product ID, for example P-100."""
+    print(f"  [tool] get_product({product_id!r})")
+    return PRODUCTS.get(product_id, {"error": f"No product {product_id}"})
+
+
+result = agent.run_sync("Is the rain jacket in stock? And how much are the trail shoes?")
+print(result.output)
+'@
+                   run = 'Is the rain jacket in stock? And how much are the trail shoes?'
+                   output = @'
+  [tool] list_products()
+  [tool] get_product('P-200')
+  [tool] get_product('P-100')
+The rain jacket is out of stock. The trail shoes cost €129.90, and there are 4 pairs in stock.
+'@ }
+                @{ t = 'p'; x = 'The question uses product names, but `get_product` needs IDs. The model worked that out by itself: it called `list_products()` to find the IDs, then `get_product()` once for each item. Returning a `dict` with an `error` key, instead of raising an exception, lets the model explain the problem to the user.' }
+
+                @{ t = 'h2'; x = 'How to run this lesson' }
+                @{ t = 'code'; label = 'Terminal (PowerShell)'; x = @'
+# 1. Activate the environment (the key is read from .env)
+.venv\Scripts\Activate.ps1
+
+# 2. The [tool] lines show when each tool runs
+python course_code\s05_tools\p076_tool_plain.py
+python course_code\s05_tools\p077_tool_returns_data.py
+'@ }
+                @{ t = 'table'; widths = @(4000, 5026); rows = @(
+                    ,@('If you see', 'Do this')
+                    ,@('`UserError` about a tool name that is already used', 'Two tools have the same name. Rename one of the functions.')
+                    ,@('The model guesses instead of calling the tool', 'Say what the tool is for in its docstring (lecture 38), or tell it in the instructions to use the tools.')
+                ) }
+
+                @{ t = 'callout'; kind = 'tip'; title = 'Try it yourself'; lines = @(
+                    '**1.** Add a `now()` tool that returns the time and ask "How many minutes until midnight?".'
+                    '**2.** In Prompt #77, ask about a product that does not exist, such as a tent.'
+                    '**3.** Remove `list_products` and ask the same question. What does the model do?'
+                ) }
+                @{ t = 'h2'; x = 'Key takeaways' }
+                @{ t = 'bullets'; items = @(
+                    '`@agent.tool_plain` registers a function that does not need run context.'
+                    'The model calls a tool only when it needs it, and can chain several calls.'
+                    'Tools can return strings, numbers, lists, dicts or Pydantic models.'
+                ) }
+            )
+        }
+
+        @{
+            n = 38
+            blocks = @(
+                @{ t = 'callout'; kind = 'idea'; title = 'The idea'; lines = @(
+                    'The model never sees your function''s code. It only sees a **tool definition**: a name, a description and a JSON schema for the parameters. Pydantic AI builds that definition from the function itself: the docstring becomes the description, the type hints become the schema, and an `Args:` section in the docstring adds a description to each parameter.'
+                ) }
+
+                @{ t = 'h2'; x = 'Video outline' }
+                @{ t = 'steps'; items = @(
+                    'Prompt #78: the same tool with and without a docstring.'
+                    'Prompt #79: parameter descriptions that fix units.'
+                    'Prompt #80: printing the tool definition the model receives.'
+                ) }
+
+                @{ t = 'prompt'; k = 1
+                   learn = 'In Pydantic AI, what happens to the docstring of a tool function? Why does a tool without a docstring confuse the model?'
+                   label = 'course_code/s05_tools/p078_docstring_description.py'
+                   code = @'
+from pydantic_ai import Agent, Tool
+
+
+def check(code: str) -> str:
+    print(f"  [tool] check({code!r})")
+    return "IB3170: delayed 45 min, new departure 10:35, gate K82"
+
+
+def check_documented(code: str) -> str:
+    """Get the live departure status of a flight from its flight number, for example IB3170."""
+    return check(code)
+
+
+for fn in (check, check_documented):
+    tool = Tool(fn, name="check")  # same name, only the description differs
+    print(f"description: {tool.tool_def.description!r}")
+    agent = Agent("anthropic:claude-haiku-5-5", tools=[tool],
+                  instructions="Answer in one sentence.")
+    print("  ->", agent.run_sync("Is flight IB3170 on time?").output)
+'@
+                   run = 'Is flight IB3170 on time?'
+                   output = @'
+description: None
+  [tool] check('print(get_flight_status("IB3170"))')
+  -> Flight IB3170 is not on time: it's delayed 45 minutes, with a new departure time of 10:35 from gate K82.
+description: 'Get the live departure status of a flight from its flight number, for example IB3170.'
+  [tool] check('IB3170')
+  -> Flight IB3170 is not on time: it's delayed 45 minutes, with a new departure time of 10:35 from gate K82.
+'@ }
+                @{ t = 'p'; x = 'Look at the first tool call. With no description, all the model knew was a tool called `check` with a parameter called `code`, and it guessed that "code" meant Python code: it sent `print(get_flight_status("IB3170"))`. Our demo function ignores its input, so the answer still looked right. A real flight API would have failed. With the docstring, the model sent exactly `IB3170`.' }
+
+                @{ t = 'prompt'; k = 2
+                   learn = 'How do I describe each parameter of a Pydantic AI tool in its docstring? Show how units in the description change the arguments the model sends.'
+                   label = 'course_code/s05_tools/p079_param_descriptions.py'
+                   code = @'
+from pydantic_ai import Agent
+
+agent = Agent("anthropic:claude-haiku-5-5", instructions="Answer in one sentence.")
+
+
+@agent.tool_plain
+def shipping_cost(weight: float, distance: float) -> str:
+    """Price of shipping one parcel.
+
+    Args:
+        weight: Parcel weight in grams.
+        distance: Distance in kilometres.
+    """
+    print(f"  [tool] shipping_cost(weight={weight}, distance={distance})")
+    return f"{2.0 + weight / 1000 * 0.8 + distance * 0.01:.2f} EUR"
+
+
+print(agent.run_sync("How much does it cost to ship a 2.5 kg parcel 300 miles?").output)
+'@
+                   run = 'How much does it cost to ship a 2.5 kg parcel 300 miles?'
+                   output = @'
+  [tool] shipping_cost(weight=2500.0, distance=482.8032)
+Shipping a 2.5 kg parcel 300 miles (about 482.8 km) costs 8.83 EUR.
+'@ }
+                @{ t = 'p'; x = 'The user said kilograms and miles; the function wants grams and kilometres. Because each parameter says its unit, the model converted before calling: 2.5 kg became 2500 g and 300 miles became 482.8 km. Without the `Args:` section it would have had to guess, and `weight=2.5` would have been a silent bug.' }
+
+                @{ t = 'prompt'; k = 3
+                   learn = 'How can I see the exact tool definition, with the JSON schema, that Pydantic AI sends to the model for one of my functions?'
+                   label = 'course_code/s05_tools/p080_view_tool_schema.py'
+                   code = @'
+import json
+from typing import Literal
+
+from pydantic_ai import Tool
+
+
+def shipping_cost(weight: float, distance: float,
+                  speed: Literal["standard", "express"] = "standard") -> str:
+    """Price of shipping one parcel.
+
+    Args:
+        weight: Parcel weight in grams.
+        distance: Distance in kilometres.
+        speed: Delivery speed.
+    """
+    return "..."
+
+
+tool_def = Tool(shipping_cost).tool_def
+print("name:       ", tool_def.name)
+print("description:", tool_def.description)
+print(json.dumps(tool_def.parameters_json_schema, indent=2))
+'@
+                   run = 'No model call: the script only prints the definition'
+                   output = @'
+name:        shipping_cost
+description: Price of shipping one parcel.
+{
+  "additionalProperties": false,
+  "properties": {
+    "weight": {
+      "description": "Parcel weight in grams.",
+      "type": "number"
+    },
+    "distance": {
+      "description": "Distance in kilometres.",
+      "type": "number"
+    },
+    "speed": {
+      "default": "standard",
+      "description": "Delivery speed.",
+      "enum": [
+        "standard",
+        "express"
+      ],
+      "type": "string"
+    }
+  },
+  "required": [
+    "weight",
+    "distance"
+  ],
+  "type": "object"
+}
+'@ }
+                @{ t = 'table'; widths = @(3200, 5826); rows = @(
+                    ,@('In your function', 'In the tool definition')
+                    ,@('Function name', '`name`')
+                    ,@('First part of the docstring', '`description`')
+                    ,@('`Args:` lines', 'A `description` on each parameter')
+                    ,@('`float`, `Literal[...]`', '`"type": "number"`, `"enum": [...]`')
+                    ,@('A default value', 'A `default`, and the parameter is not `required`')
+                ) }
+                @{ t = 'callout'; kind = 'tip'; title = 'Make missing descriptions an error'; lines = @(
+                    'Pass `require_parameter_descriptions=True` to `@agent.tool_plain(...)` and Pydantic AI raises an error when a parameter has no description. It is a cheap way to keep a team''s tools well documented.'
+                ) }
+
+                @{ t = 'h2'; x = 'How to run this lesson' }
+                @{ t = 'code'; label = 'Terminal (PowerShell)'; x = @'
+# 1. Activate the environment (the key is read from .env)
+.venv\Scripts\Activate.ps1
+
+# 2. Prompts #78 and #79 call the model; #80 does not
+python course_code\s05_tools\p078_docstring_description.py
+python course_code\s05_tools\p079_param_descriptions.py
+python course_code\s05_tools\p080_view_tool_schema.py
+'@ }
+                @{ t = 'table'; widths = @(4000, 5026); rows = @(
+                    ,@('If you see', 'Do this')
+                    ,@('The parameter descriptions are missing from the schema', 'Check the docstring format: `Args:` on its own line, then `name: text` indented below it.')
+                    ,@('The undocumented tool works in your run', 'The model guessed right this time. Guessing is not reliable; document the tool anyway.')
+                ) }
+
+                @{ t = 'callout'; kind = 'tip'; title = 'Try it yourself'; lines = @(
+                    '**1.** Rename the parameter in Prompt #78 from `code` to `flight_number` and remove the docstring. Does the model still guess wrong?'
+                    '**2.** In Prompt #79, ask about "5 pounds and 20 km". What does the model send?'
+                    '**3.** In Prompt #80, add `insured: bool = False` and look at the new schema.'
+                ) }
+                @{ t = 'h2'; x = 'Key takeaways' }
+                @{ t = 'bullets'; items = @(
+                    'The model sees only the name, the description and the parameter schema.'
+                    'Docstrings and `Args:` descriptions are the instructions for using a tool.'
+                    '`Tool(fn).tool_def` shows exactly what the model receives.'
+                ) }
+            )
+        }
+
+        @{
+            n = 39
+            blocks = @(
+                @{ t = 'callout'; kind = 'idea'; title = 'The idea'; lines = @(
+                    'Some tools need to know about the run: who the user is, how many requests have been made, or whether this is a retry. `@agent.tool` gives your function a first parameter, `ctx: RunContext`, which carries that information. The model never sees `ctx`: it is not part of the tool schema, so the model cannot change it.'
+                ) }
+
+                @{ t = 'h2'; x = 'Video outline' }
+                @{ t = 'steps'; items = @(
+                    'Prompt #81: a tool that reads the current user from `ctx.deps`.'
+                    'Prompt #82: a tool that reads `ctx.retry` and `ctx.usage`.'
+                ) }
+
+                @{ t = 'prompt'; k = 1
+                   learn = 'What is the difference between @agent.tool and @agent.tool_plain in Pydantic AI? How does a tool read deps from RunContext?'
+                   label = 'course_code/s05_tools/p081_agent_tool_ctx.py'
+                   code = @'
+from pydantic_ai import Agent, RunContext
+
+ORDERS = {"ana": ["A-1001", "A-1007", "A-1012"], "ben": ["B-2003"]}
+
+# deps_type says what kind of value every run receives in deps=
+agent = Agent("anthropic:claude-haiku-5-5", deps_type=str, instructions="Be brief.")
+
+
+@agent.tool
+def my_orders(ctx: RunContext[str]) -> list[str]:
+    """List the order IDs of the user who is chatting."""
+    print(f"  [tool] my_orders() for user {ctx.deps!r}")
+    return ORDERS.get(ctx.deps, [])
+
+
+for user in ["ana", "ben"]:
+    result = agent.run_sync("How many orders do I have, and what are their IDs?", deps=user)
+    print(f"{user}: {result.output}")
+'@
+                   run = 'How many orders do I have, and what are their IDs? (as ana, then as ben)'
+                   output = @'
+  [tool] my_orders() for user 'ana'
+ana: You have **3 orders**: A-1001, A-1007, and A-1012.
+  [tool] my_orders() for user 'ben'
+ben: You have one order: **B-2003**.
+'@ }
+                @{ t = 'p'; x = 'The same question gave each user their own orders. The user name came from `deps=` in your code, not from the model: `my_orders` has no parameters the model can fill in. That matters for security. If the user name were a tool parameter, a user could simply ask "show me ben''s orders".' }
+
+                @{ t = 'prompt'; k = 2
+                   learn = 'What do ctx.retry, ctx.max_retries and ctx.usage contain inside a Pydantic AI tool? When are they useful?'
+                   label = 'course_code/s05_tools/p082_ctx_retry_usage.py'
+                   code = @'
+from pydantic_ai import Agent, ModelRetry, RunContext
+
+agent = Agent("anthropic:claude-haiku-5-5", instructions="Answer in one sentence.")
+
+
+@agent.tool
+def population(ctx: RunContext, city: str) -> str:
+    """Get the population of a city from the city database."""
+    print(f"  [tool] retry={ctx.retry} of {ctx.max_retries}, "
+          f"requests so far={ctx.usage.requests}, tokens so far={ctx.usage.total_tokens}")
+    if ctx.retry == 0:  # pretend the database times out the first time
+        raise ModelRetry("The database timed out. Please call the tool again.")
+    return f"{city}: 567,131 inhabitants (2021 census)"
+
+
+result = agent.run_sync("What is the population of Lisbon?")
+print(result.output)
+print("requests:", result.usage.requests)
+'@
+                   run = 'What is the population of Lisbon?'
+                   output = @'
+  [tool] retry=0 of 1, requests so far=1, tokens so far=445
+  [tool] retry=1 of 1, requests so far=2, tokens so far=964
+The population of Lisbon is 567,131 inhabitants, according to the 2021 census.
+requests: 3
+'@ }
+                @{ t = 'p'; x = 'The first call failed on purpose with `ModelRetry` (lecture 42 covers it in detail). The model called the tool again, and this time `ctx.retry` was 1, so it succeeded. `ctx.usage` grows during the run: a tool can use it to refuse expensive work when a run has already used too many tokens.' }
+                @{ t = 'table'; widths = @(3000, 6026); rows = @(
+                    ,@('RunContext attribute', 'What it holds')
+                    ,@('`ctx.deps`', 'The value passed with `deps=` (section 6).')
+                    ,@('`ctx.retry` / `ctx.max_retries`', 'Which retry of this tool this is, and the limit.')
+                    ,@('`ctx.usage`', 'Requests and tokens used so far in this run.')
+                    ,@('`ctx.messages`', 'The conversation so far.')
+                    ,@('`ctx.model`', 'The model running the agent.')
+                ) }
+
+                @{ t = 'h2'; x = 'How to run this lesson' }
+                @{ t = 'code'; label = 'Terminal (PowerShell)'; x = @'
+# 1. Activate the environment (the key is read from .env)
+.venv\Scripts\Activate.ps1
+
+# 2. Run both scripts
+python course_code\s05_tools\p081_agent_tool_ctx.py
+python course_code\s05_tools\p082_ctx_retry_usage.py
+'@ }
+                @{ t = 'table'; widths = @(4000, 5026); rows = @(
+                    ,@('If you see', 'Do this')
+                    ,@('`UserError` that the first parameter must be RunContext', 'Use `@agent.tool` only for functions that take `ctx` first; use `@agent.tool_plain` for the others.')
+                    ,@('`ctx.deps` is `None`', 'Pass `deps=...` to `run_sync`.')
+                ) }
+
+                @{ t = 'callout'; kind = 'tip'; title = 'Try it yourself'; lines = @(
+                    '**1.** Run Prompt #81 as a user who is not in `ORDERS`.'
+                    '**2.** In Prompt #82, print `len(ctx.messages)` inside the tool.'
+                    '**3.** Make the tool refuse to run when `ctx.usage.total_tokens` is over 800.'
+                ) }
+                @{ t = 'h2'; x = 'Key takeaways' }
+                @{ t = 'bullets'; items = @(
+                    '`@agent.tool` functions receive `RunContext` as their first argument.'
+                    'Data in `ctx` comes from your code, not from the model, so it can be trusted.'
+                    '`ctx.retry` and `ctx.usage` let a tool react to retries and cost.'
+                ) }
+            )
+        }
+
+        @{
+            n = 40
+            blocks = @(
+                @{ t = 'callout'; kind = 'idea'; title = 'The idea'; lines = @(
+                    'Tools often need several inputs. Every parameter becomes a field in the schema: types, `Literal` choices and default values all help the model fill them in correctly. When the input is a whole object, use a Pydantic model as the parameter type: the model fills it in, and Pydantic validates it before your function runs.'
+                ) }
+
+                @{ t = 'h2'; x = 'Video outline' }
+                @{ t = 'steps'; items = @(
+                    'Prompt #83: a room booking tool with five parameters and two defaults.'
+                    'Prompt #84: a `Ticket` model as the argument of a tool.'
+                ) }
+
+                @{ t = 'prompt'; k = 1
+                   learn = 'How does a Pydantic AI tool with several parameters, Literal choices and default values work? How does the model fill them in from a natural sentence?'
+                   label = 'course_code/s05_tools/p083_several_params.py'
+                   code = @'
+from typing import Literal
+
+from pydantic_ai import Agent
+
+agent = Agent("anthropic:claude-haiku-5-5",
+              instructions="You book meeting rooms. Today is Wednesday 2027-04-21. Be brief.")
+
+
+@agent.tool_plain
+def book_room(room: Literal["Atlas", "Borealis", "Cosmos"], day: str, start: str,
+              hours: int = 1, people: int = 2) -> str:
+    """Book a meeting room.
+
+    Args:
+        room: Room name.
+        day: Date in YYYY-MM-DD format.
+        start: Start time in 24-hour HH:MM format.
+        hours: Length of the booking in hours.
+        people: Number of attendees.
+    """
+    print(f"  [tool] book_room({room!r}, {day!r}, {start!r}, hours={hours}, people={people})")
+    return f"Booked {room} on {day} at {start} for {hours} h, {people} people. Ref R-5521."
+
+
+print(agent.run_sync("Book Cosmos next Tuesday at 3pm for two hours, we are six people.").output)
+'@
+                   run = 'Book Cosmos next Tuesday at 3pm for two hours, we are six people.'
+                   output = @'
+  [tool] book_room('Cosmos', '2027-04-27', '15:00', hours=2, people=6)
+Cosmos is booked for Tuesday, April 27, 2027, from 3:00 to 5:00 PM for 6 people. Reference: R-5521.
+'@ }
+                @{ t = 'p'; x = 'One sentence filled five parameters. "Next Tuesday" became `2027-04-27` thanks to the date in the instructions, "3pm" became `15:00` as the description asks, and "two hours" and "six people" replaced the defaults. `Literal` limits `room` to three real rooms: if the model sent another name, validation would fail and the model would be asked to try again.' }
+
+                @{ t = 'prompt'; k = 2
+                   learn = 'Can a Pydantic AI tool take a Pydantic model as its argument? What does the model send, and what does my function receive?'
+                   label = 'course_code/s05_tools/p084_model_argument.py'
+                   code = @'
+from typing import Literal
+
+from pydantic import BaseModel, Field
+from pydantic_ai import Agent
+
+
+class Ticket(BaseModel):
+    title: str = Field(description="Short summary, at most 8 words")
+    priority: Literal["low", "medium", "high"]
+    component: str
+    tags: list[str]
+
+
+agent = Agent("anthropic:claude-haiku-5-5", instructions="You are a helpdesk bot. Be brief.")
+
+
+@agent.tool_plain
+def create_ticket(ticket: Ticket) -> str:
+    """Open a ticket in the issue tracker."""
+    print("  [tool] got", repr(ticket))  # already validated by Pydantic
+    return "Created ticket #4812"
+
+
+print(agent.run_sync(
+    "The checkout page crashes for every customer since this morning! Please open a ticket."
+).output)
+'@
+                   run = 'The checkout page crashes for every customer since this morning! Please open a ticket.'
+                   output = @'
+  [tool] got Ticket(title='Checkout page crashing for all customers', priority='high', component='checkout', tags=['bug', 'crash', 'checkout', 'production'])
+Ticket #4812 is open: "Checkout page crashing for all customers," high priority, tagged to checkout.
+'@ }
+                @{ t = 'p'; x = 'The function received a real `Ticket` object, not a dict. The model judged that "every customer" means `high` priority, and filled in the component and tags. Everything you learned about models in section 4, such as `Field` descriptions and `Literal` choices, works the same way inside tool arguments.' }
+
+                @{ t = 'h2'; x = 'How to run this lesson' }
+                @{ t = 'code'; label = 'Terminal (PowerShell)'; x = @'
+# 1. Activate the environment (the key is read from .env)
+.venv\Scripts\Activate.ps1
+
+# 2. Run both scripts
+python course_code\s05_tools\p083_several_params.py
+python course_code\s05_tools\p084_model_argument.py
+'@ }
+                @{ t = 'table'; widths = @(4000, 5026); rows = @(
+                    ,@('If you see', 'Do this')
+                    ,@('A wrong date for "next Tuesday"', 'Give today''s date in the instructions, or use a dynamic instruction (lecture 21).')
+                    ,@('The model asks a question instead of booking', 'A required parameter was missing from the prompt. That is good behaviour; answer it.')
+                ) }
+
+                @{ t = 'callout'; kind = 'tip'; title = 'Try it yourself'; lines = @(
+                    '**1.** In Prompt #83, ask for the "Galaxy" room. What happens?'
+                    '**2.** Change `day: str` to `day: date` (from `datetime`) and print its type inside the tool.'
+                    '**3.** In Prompt #84, report a typo on the About page. Which priority does the model choose?'
+                ) }
+                @{ t = 'h2'; x = 'Key takeaways' }
+                @{ t = 'bullets'; items = @(
+                    'Each parameter is a schema field: use types, `Literal` and defaults.'
+                    'A Pydantic model as a parameter groups related inputs and validates them.'
+                    'Invalid arguments are sent back to the model to fix, before your code runs.'
+                ) }
+            )
+        }
+
+        @{
+            n = 41
+            blocks = @(
+                @{ t = 'callout'; kind = 'idea'; title = 'The idea'; lines = @(
+                    'Decorators tie a tool to one agent. In a real project, tools live in their own modules and are shared. Pass plain functions with `tools=[...]` when you create the agent. When a function''s name or docstring is not right for the model, wrap it in `Tool(...)` and give it a better name and description, without touching the function.'
+                ) }
+
+                @{ t = 'h2'; x = 'Video outline' }
+                @{ t = 'steps'; items = @(
+                    'Prompt #85: two plain functions passed with `tools=[...]`.'
+                    'Prompt #86: `Tool()` renames and describes an existing helper.'
+                ) }
+
+                @{ t = 'prompt'; k = 1
+                   learn = 'How do I register plain Python functions as tools with the tools= argument of a Pydantic AI Agent, instead of using decorators?'
+                   label = 'course_code/s05_tools/p085_tools_list.py'
+                   code = @'
+from pydantic_ai import Agent
+
+
+# Plain functions, no decorator: they could live in any module of your project
+def celsius_to_fahrenheit(celsius: float) -> float:
+    """Convert a temperature from Celsius to Fahrenheit."""
+    print(f"  [tool] celsius_to_fahrenheit({celsius})")
+    return round(celsius * 9 / 5 + 32, 1)
+
+
+def km_to_miles(km: float) -> float:
+    """Convert a distance from kilometres to miles."""
+    print(f"  [tool] km_to_miles({km})")
+    return round(km * 0.621371, 2)
+
+
+agent = Agent("anthropic:claude-haiku-5-5", tools=[celsius_to_fahrenheit, km_to_miles],
+              instructions="Use the tools for every conversion. Be brief.")
+print(agent.run_sync("It's 30°C and I just ran 10 km. Give me both in US units.").output)
+'@
+                   run = 'It''s 30°C and I just ran 10 km. Give me both in US units.'
+                   output = @'
+  [tool] celsius_to_fahrenheit(30.0)
+  [tool] km_to_miles(10.0)
+It's 86°F, and your run was 6.21 miles.
+'@ }
+                @{ t = 'p'; x = 'One question used both tools. The functions are normal Python and know nothing about Pydantic AI, so you can test them on their own and reuse them in other agents. Pydantic AI detects whether a function takes `RunContext` as its first parameter, so the same list can mix both kinds of tool.' }
+
+                @{ t = 'prompt'; k = 2
+                   learn = 'How do I use the Tool class in Pydantic AI to give an existing function a different tool name and description?'
+                   label = 'course_code/s05_tools/p086_tool_class.py'
+                   code = @'
+from pydantic_ai import Agent, Tool
+
+
+def _fx_v2(c: str) -> float:  # an existing helper with an unhelpful name and no docstring
+    print(f"  [tool] _fx_v2({c!r})")
+    return {"USD": 1.087, "GBP": 0.858, "CHF": 0.941}[c]
+
+
+rate_tool = Tool(
+    _fx_v2,
+    name="euro_exchange_rate",
+    description="How many units of currency c one euro buys. c is a code: USD, GBP or CHF.",
+)
+print("the model sees:", rate_tool.tool_def.name, "-", rate_tool.tool_def.description)
+
+agent = Agent("anthropic:claude-haiku-5-5", tools=[rate_tool], instructions="Be brief.")
+print(agent.run_sync("How many euros do I get for 300 Swiss francs?").output)
+'@
+                   run = 'How many euros do I get for 300 Swiss francs?'
+                   output = @'
+the model sees: euro_exchange_rate - How many units of currency c one euro buys. c is a code: USD, GBP or CHF.
+  [tool] _fx_v2('CHF')
+You get about **€318.81** for 300 Swiss francs, at a rate of 1 EUR = 0.941 CHF. Exchange providers' rates and fees will vary.
+'@ }
+                @{ t = 'p'; x = 'The model never saw the name `_fx_v2`: it saw `euro_exchange_rate` and a clear description. It turned "Swiss francs" into `CHF`, got 0.941 and divided correctly: 300 / 0.941 = 318.81 euros. `Tool()` also accepts `max_retries`, `prepare` and the other options of the decorators.' }
+
+                @{ t = 'h2'; x = 'How to run this lesson' }
+                @{ t = 'code'; label = 'Terminal (PowerShell)'; x = @'
+# 1. Activate the environment (the key is read from .env)
+.venv\Scripts\Activate.ps1
+
+# 2. Run both scripts
+python course_code\s05_tools\p085_tools_list.py
+python course_code\s05_tools\p086_tool_class.py
+'@ }
+                @{ t = 'table'; widths = @(4000, 5026); rows = @(
+                    ,@('If you see', 'Do this')
+                    ,@('`KeyError` from `_fx_v2`', 'The model sent a currency the helper does not know. Use `Literal` or raise `ModelRetry` (lecture 42).')
+                    ,@('The model does the maths itself', 'Tell it in the instructions to use the tools for every calculation.')
+                ) }
+
+                @{ t = 'callout'; kind = 'tip'; title = 'Try it yourself'; lines = @(
+                    '**1.** Add a `kg_to_pounds` function to the list in Prompt #85 and ask about your weight.'
+                    '**2.** In Prompt #86, ask about Japanese yen. What does the model do?'
+                    '**3.** Pass the same `rate_tool` to a second agent with different instructions.'
+                ) }
+                @{ t = 'h2'; x = 'Key takeaways' }
+                @{ t = 'bullets'; items = @(
+                    '`tools=[...]` registers plain functions without decorators.'
+                    '`Tool(fn, name=..., description=...)` changes what the model sees.'
+                    'Keeping tools as plain functions makes them easy to test and reuse.'
+                ) }
+            )
+        }
+
+        @{
+            n = 42
+            blocks = @(
+                @{ t = 'callout'; kind = 'idea'; title = 'The idea'; lines = @(
+                    'Models make mistakes with arguments: a nickname instead of a username, a city that does not exist. Raise `ModelRetry` inside the tool and your message goes back to the model, which can call the tool again with better arguments. The **retries** setting limits how many times that can happen before the run fails.'
+                ) }
+
+                @{ t = 'h2'; x = 'Video outline' }
+                @{ t = 'steps'; items = @(
+                    'Prompt #87: `ModelRetry` lists the valid usernames, and the model fixes its call.'
+                    'Prompt #88: a tool that always fails, with `max_retries` set to 1 and then 3.'
+                ) }
+
+                @{ t = 'prompt'; k = 1
+                   learn = 'How do I raise ModelRetry inside a Pydantic AI tool so the model can correct its arguments? What should the retry message contain?'
+                   label = 'course_code/s05_tools/p087_modelretry_in_tool.py'
+                   code = @'
+from pydantic_ai import Agent, ModelRetry
+
+EXTENSIONS = {"jonathan.reyes": 4412, "maria.lopez": 4417, "sam.okafor": 4420}
+
+agent = Agent("anthropic:claude-haiku-5-5", instructions="Answer in one sentence.")
+
+
+@agent.tool_plain
+def extension(username: str) -> int:
+    """Get the phone extension of an employee from their username."""
+    print(f"  [tool] extension({username!r})")
+    if username not in EXTENSIONS:
+        # The message goes back to the model, which can call the tool again
+        raise ModelRetry(f"No user {username!r}. Valid usernames: {', '.join(EXTENSIONS)}")
+    return EXTENSIONS[username]
+
+
+print(agent.run_sync("What is Jon's phone extension?").output)
+'@
+                   run = 'What is Jon''s phone extension?'
+                   output = @'
+  [tool] extension('jon')
+  [tool] extension('jonathan.reyes')
+Jon's phone extension is 4412 (the directory lists him as jonathan.reyes).
+'@ }
+                @{ t = 'p'; x = 'The model first tried `''jon''`, the only name it had. The retry message listed the real usernames, and the model matched "Jon" to `jonathan.reyes`. A good retry message says what was wrong **and** what would be right. An error that only said "not found" would leave the model guessing.' }
+
+                @{ t = 'prompt'; k = 2
+                   learn = 'How do I set how many times a Pydantic AI tool can be retried? What happens when the limit is reached?'
+                   label = 'course_code/s05_tools/p088_tool_retries.py'
+                   code = @'
+from pydantic_ai import Agent, ModelRetry, RunContext, Tool
+from pydantic_ai.exceptions import UnexpectedModelBehavior
+
+
+def weather(ctx: RunContext, city: str) -> str:
+    """Current weather in a city."""
+    print(f"  [tool] weather({city!r}), ctx.retry={ctx.retry}")
+    raise ModelRetry("The weather service is not responding. Try again.")
+
+
+for retries in (1, 3):
+    print(f"max_retries={retries}")
+    agent = Agent("anthropic:claude-haiku-5-5", tools=[Tool(weather, max_retries=retries)],
+                  instructions="If a tool fails, call it again. Answer in one sentence.")
+    try:
+        print("  answer:", agent.run_sync("What is the weather in Oslo?").output)
+    except UnexpectedModelBehavior as e:
+        print("  error: ", e)
+'@
+                   run = 'What is the weather in Oslo? (the weather service is down)'
+                   output = @'
+max_retries=1
+  [tool] weather('Oslo'), ctx.retry=0
+  [tool] weather('Oslo'), ctx.retry=1
+  error:  Tool 'weather' exceeded max retries count of 1. Consider raising the retry limit, or see the docs on tool retries: https://pydantic.dev/docs/ai/tools-toolsets/tools-advanced/#tool-retries
+max_retries=3
+  [tool] weather('Oslo'), ctx.retry=0
+  [tool] weather('Oslo'), ctx.retry=1
+  [tool] weather('Oslo'), ctx.retry=2
+  answer: I couldn't get the weather for Oslo because the weather service has failed three times in a row, so I don't have a current reading to give you. Please try again in a few minutes.
+'@ }
+                @{ t = 'p'; x = 'With `max_retries=1` the tool ran twice (the first try and one retry); the second failure ended the run with `UnexpectedModelBehavior`. With `max_retries=3` the model was allowed more attempts, but after three failures it gave up by itself and explained the problem. The limit is a maximum, not a number of attempts the model must make.' }
+                @{ t = 'table'; widths = @(4200, 4826); rows = @(
+                    ,@('Where you set it', 'What it covers')
+                    ,@('`@agent.tool(retries=3)` or `Tool(fn, max_retries=3)`', 'One tool')
+                    ,@('`Agent(..., retries={"tools": 3})`', 'The default for every tool of the agent')
+                    ,@('Nowhere', 'The default: 1 retry')
+                ) }
+                @{ t = 'callout'; kind = 'warn'; title = 'Retry what the model can fix'; lines = @(
+                    '`ModelRetry` is for mistakes the model can correct, such as a wrong name or a bad format. A service that is down will not come back because the model asks again. For that, return a clear message (as in lecture 47) or let the error reach your code.'
+                ) }
+
+                @{ t = 'h2'; x = 'How to run this lesson' }
+                @{ t = 'code'; label = 'Terminal (PowerShell)'; x = @'
+# 1. Activate the environment (the key is read from .env)
+.venv\Scripts\Activate.ps1
+
+# 2. Run both scripts
+python course_code\s05_tools\p087_modelretry_in_tool.py
+python course_code\s05_tools\p088_tool_retries.py
+'@ }
+                @{ t = 'table'; widths = @(4000, 5026); rows = @(
+                    ,@('If you see', 'Do this')
+                    ,@('`exceeded max retries count`', 'Raise the limit, improve the retry message, or stop retrying problems the model cannot fix.')
+                    ,@('Only one `[tool]` line in Prompt #87', 'The model guessed the right username at once. Try a name that is further from the username.')
+                ) }
+
+                @{ t = 'callout'; kind = 'tip'; title = 'Try it yourself'; lines = @(
+                    '**1.** In Prompt #87, change the retry message to just "Not found." How many attempts does the model need now?'
+                    '**2.** Ask for "Maria''s and Sam''s extensions" in one question.'
+                    '**3.** In Prompt #88, make the tool succeed when `ctx.retry == 2`.'
+                ) }
+                @{ t = 'h2'; x = 'Key takeaways' }
+                @{ t = 'bullets'; items = @(
+                    '`ModelRetry` in a tool sends your message back so the model can fix its call.'
+                    'Good retry messages list the valid options.'
+                    'Tool retries default to 1; set them per tool or for the whole agent.'
+                ) }
+            )
+        }
+
+        @{
+            n = 43
+            blocks = @(
+                @{ t = 'callout'; kind = 'idea'; title = 'The idea'; lines = @(
+                    'Not every user should get every tool. A **prepare function** runs before each request to the model and decides, tool by tool, what the model sees. Return the tool definition unchanged to offer the tool, return `None` to hide it, or return a changed copy, for example with a description that fits this user.'
+                ) }
+
+                @{ t = 'h2'; x = 'Video outline' }
+                @{ t = 'steps'; items = @(
+                    'Prompt #89: a refund tool that only managers can see.'
+                    'Prompt #90: a transfer tool whose description shows each user''s limit.'
+                ) }
+
+                @{ t = 'prompt'; k = 1
+                   learn = 'How do I use a prepare function in Pydantic AI to show a tool only to some users? What does the model see when the tool is hidden?'
+                   label = 'course_code/s05_tools/p089_prepare_hide.py'
+                   code = @'
+from pydantic_ai import Agent, RunContext, ToolDefinition
+
+agent = Agent("anthropic:claude-haiku-5-5", deps_type=str, instructions="Answer in one sentence.")
+
+
+async def managers_only(ctx: RunContext[str], tool_def: ToolDefinition) -> ToolDefinition | None:
+    # Called before every request: return the definition to offer the tool, None to hide it
+    return tool_def if ctx.deps == "manager" else None
+
+
+@agent.tool(prepare=managers_only)
+def refund(ctx: RunContext[str], order_id: str) -> str:
+    """Refund an order in full."""
+    print(f"  [tool] refund({order_id!r})")
+    return f"Order {order_id} refunded."
+
+
+for role in ["customer", "manager"]:
+    print(f"{role}: {agent.run_sync('Refund order A-1042.', deps=role).output}")
+'@
+                   run = 'Refund order A-1042. (as a customer, then as a manager)'
+                   output = @'
+customer: I can't process refunds or access order A-1042 because I don't have access to your order system, but if you share the relevant details or contact the merchant's support team, they can help you start the refund.
+  [tool] refund('A-1042')
+manager: Order A-1042 has been refunded in full.
+'@ }
+                @{ t = 'p'; x = 'For the customer, the `refund` tool was not in the request at all, so the model did not know it existed and said it had no access. For the manager, the tool was offered and used. Hiding a tool is safer than telling the model "do not use this tool": a tool the model cannot see is a tool it cannot be talked into calling.' }
+
+                @{ t = 'prompt'; k = 2
+                   learn = 'How can a Pydantic AI prepare function change a tool definition for each run, for example its description? Should it replace checks in the tool itself?'
+                   label = 'course_code/s05_tools/p090_prepare_modify.py'
+                   code = @'
+from dataclasses import replace
+
+from pydantic_ai import Agent, RunContext, ToolDefinition
+
+# deps is the user's limit per transfer, in euros
+agent = Agent("anthropic:claude-haiku-5-5", deps_type=int, instructions="Answer in one sentence.")
+
+
+async def add_limit(ctx: RunContext[int], tool_def: ToolDefinition) -> ToolDefinition:
+    # Same tool for everyone, but each user sees their own limit in the description
+    return replace(tool_def, description=f"{tool_def.description} "
+                                         f"This user may send at most {ctx.deps} EUR per transfer.")
+
+
+@agent.tool(prepare=add_limit)
+def transfer(ctx: RunContext[int], to: str, amount_eur: float) -> str:
+    """Send money to a contact."""
+    print(f"  [tool] transfer({to!r}, {amount_eur})")
+    if amount_eur > ctx.deps:  # the description guides; the code still enforces
+        return "Refused: over the limit."
+    return f"Sent {amount_eur:.2f} EUR to {to}."
+
+
+for limit in [200, 1000]:
+    print(f"limit {limit}: {agent.run_sync('Send 500 EUR to Ana.', deps=limit).output}")
+'@
+                   run = 'Send 500 EUR to Ana. (limit 200 EUR, then limit 1000 EUR)'
+                   output = @'
+limit 200: I can't send 500 EUR in one transfer because the limit is 200 EUR per transfer. Would you like me to send 200 EUR to Ana now, or would you prefer to handle the full amount another way?
+  [tool] transfer('Ana', 500.0)
+limit 1000: I sent 500 EUR to Ana.
+'@ }
+                @{ t = 'p'; x = 'With a 200 EUR limit, the model read the limit in the description, did not call the tool and offered an alternative. With 1000 EUR it sent the money. The `if` inside `transfer` still matters: the description guides the model, but only code can guarantee the limit. `dataclasses.replace` makes a changed copy, so the original definition is never modified.' }
+
+                @{ t = 'h2'; x = 'How to run this lesson' }
+                @{ t = 'code'; label = 'Terminal (PowerShell)'; x = @'
+# 1. Activate the environment (the key is read from .env)
+.venv\Scripts\Activate.ps1
+
+# 2. Each script runs the agent for two different users
+python course_code\s05_tools\p089_prepare_hide.py
+python course_code\s05_tools\p090_prepare_modify.py
+'@ }
+                @{ t = 'table'; widths = @(4000, 5026); rows = @(
+                    ,@('If you see', 'Do this')
+                    ,@('The tool never appears, for anyone', 'The prepare function must return `tool_def` (or a copy), not `True`. Returning nothing hides the tool.')
+                    ,@('The model calls a tool over the limit anyway', 'Expected sometimes. Keep the check inside the tool.')
+                ) }
+
+                @{ t = 'callout'; kind = 'tip'; title = 'Try it yourself'; lines = @(
+                    '**1.** In Prompt #89, add a `viewer` role that sees no tools at all.'
+                    '**2.** In Prompt #90, also change `tool_def.name` to `send_money` in the prepare function.'
+                    '**3.** Hide `transfer` completely when the limit is 0.'
+                ) }
+                @{ t = 'h2'; x = 'Key takeaways' }
+                @{ t = 'bullets'; items = @(
+                    'A prepare function runs before every request and decides what the model sees.'
+                    'Return `None` to hide a tool; return a changed copy to adapt it.'
+                    'Prepare functions guide the model; checks inside the tool still enforce the rules.'
+                ) }
+            )
+        }
+
+        @{
+            n = 44
+            blocks = @(
+                @{ t = 'callout'; kind = 'idea'; title = 'The idea'; lines = @(
+                    'As an application grows, tools come in families: maths tools, calendar tools, ticket tools. A **toolset** is a named group of tools you can give to any agent with `toolsets=[...]`. Toolsets can be combined, and they can be wrapped: `prefixed()` renames every tool to avoid clashes, and `filtered()` keeps only the tools you allow.'
+                ) }
+
+                @{ t = 'h2'; x = 'Video outline' }
+                @{ t = 'steps'; items = @(
+                    'Prompt #91: a `FunctionToolset` of maths tools.'
+                    'Prompt #92: a calendar toolset and a weather toolset on one agent.'
+                    'Prompt #93: two toolsets with the same tool names, prefixed and filtered.'
+                ) }
+
+                @{ t = 'prompt'; k = 1
+                   learn = 'What is a FunctionToolset in Pydantic AI and how do I give one to an agent? Why group tools instead of registering them one by one?'
+                   label = 'course_code/s05_tools/p091_function_toolset.py'
+                   code = @'
+from pydantic_ai import Agent, FunctionToolset
+
+# A toolset groups related tools so several agents can share them
+math_tools = FunctionToolset()
+
+
+@math_tools.tool_plain
+def add(a: float, b: float) -> float:
+    """Add two numbers."""
+    print(f"  [tool] add({a}, {b})")
+    return a + b
+
+
+@math_tools.tool_plain
+def multiply(a: float, b: float) -> float:
+    """Multiply two numbers."""
+    print(f"  [tool] multiply({a}, {b})")
+    return a * b
+
+
+print("tools in the set:", list(math_tools.tools))
+agent = Agent("anthropic:claude-haiku-5-5", toolsets=[math_tools],
+              instructions="Use the tools for all arithmetic. Reply with the number only.")
+print(agent.run_sync("What is (17 + 25) * 3?").output)
+'@
+                   run = 'What is (17 + 25) * 3?'
+                   output = @'
+tools in the set: ['add', 'multiply']
+  [tool] add(17.0, 25.0)
+  [tool] multiply(42.0, 3.0)
+126
+'@ }
+                @{ t = 'p'; x = 'The toolset has the same decorators as an agent (`tool_plain` and `tool`), but it is not tied to one. The model respected the brackets: it added first, then multiplied the result. Any number of agents can now use `toolsets=[math_tools]`.' }
+
+                @{ t = 'prompt'; k = 2
+                   learn = 'How do I give a Pydantic AI agent several toolsets at once? Can the model use tools from different toolsets to answer one question?'
+                   label = 'course_code/s05_tools/p092_combined_toolsets.py'
+                   code = @'
+from pydantic_ai import Agent, FunctionToolset
+
+
+def get_events(day: str) -> list[str]:
+    """List the calendar events for a day (YYYY-MM-DD)."""
+    print(f"  [calendar] get_events({day!r})")
+    return ["09:00 Team stand-up (office)", "18:30 Football with friends (outdoor pitch)"]
+
+
+def rain_chance(day: str) -> int:
+    """Chance of rain in percent for a day (YYYY-MM-DD) in the user's town."""
+    print(f"  [weather] rain_chance({day!r})")
+    return 70
+
+
+calendar = FunctionToolset([get_events])
+weather = FunctionToolset([rain_chance])
+
+# Each toolset can come from a different module; the agent gets all of them
+agent = Agent("anthropic:claude-haiku-5-5", toolsets=[calendar, weather],
+              instructions="Today is 2027-04-21. Be brief.")
+print(agent.run_sync("Do I have anything outdoors tomorrow, and will it rain?").output)
+'@
+                   run = 'Do I have anything outdoors tomorrow, and will it rain?'
+                   output = @'
+  [calendar] get_events('2027-04-22')
+  [weather] rain_chance('2027-04-22')
+Yes. You have football with friends at 18:30 on the outdoor pitch. There's a 70% chance of rain tomorrow, so you'll likely want a backup plan or rain gear.
+'@ }
+                @{ t = 'p'; x = 'The answer needed one tool from each toolset, and the model combined them: it found the outdoor event in the calendar and checked the rain for the same date. `FunctionToolset([...])` also accepts plain functions directly, which is handy when the tools already exist. Pass a list to `toolsets=`, or use `CombinedToolset([calendar, weather])` to treat them as one.' }
+
+                @{ t = 'prompt'; k = 3
+                   learn = 'How do prefixed() and filtered() work on Pydantic AI toolsets? Show how to avoid tool name clashes and hide dangerous tools.'
+                   label = 'course_code/s05_tools/p093_prefixed_filtered.py'
+                   code = @'
+from pydantic_ai import Agent, FunctionToolset
+
+
+def search(query: str) -> str:
+    """Search for a query."""
+    return "..."
+
+
+def delete(item_id: str) -> str:
+    """Delete an item."""
+    return "..."
+
+
+docs = FunctionToolset([search, delete])
+tickets = FunctionToolset([search, delete])  # same tool names: they would clash
+
+# prefixed() renames every tool; filtered() keeps only the tools the function accepts
+read_only = lambda ctx, tool_def: not tool_def.name.endswith("delete")
+toolsets = [docs.prefixed("docs"), tickets.prefixed("tickets").filtered(read_only)]
+
+agent = Agent("anthropic:claude-haiku-5-5", toolsets=toolsets)
+print(agent.run_sync("List the names of all the tools you can call, one per line, nothing else.").output)
+'@
+                   run = 'List the names of all the tools you can call, one per line, nothing else.'
+                   output = @'
+docs_search
+docs_delete
+tickets_search
+'@ }
+                @{ t = 'p'; x = 'Without prefixes, both toolsets would offer a tool called `search` and the agent would raise an error. With them, the model sees `docs_search` and `tickets_search`. The filter removed `tickets_delete`, so the model cannot delete tickets, while it can still delete docs. Wrappers can be chained in any order, and the original toolsets are not changed.' }
+                @{ t = 'table'; widths = @(3600, 5426); rows = @(
+                    ,@('Method', 'What it does')
+                    ,@('`toolset.prefixed("docs")`', 'Adds `docs_` to every tool name.')
+                    ,@('`toolset.filtered(func)`', 'Keeps the tools for which `func(ctx, tool_def)` is true.')
+                    ,@('`toolset.renamed({...})`', 'Renames single tools: `{"new_name": "old_name"}`.')
+                    ,@('`toolset.prepared(func)`', 'A prepare function (lecture 43) for the whole toolset.')
+                ) }
+
+                @{ t = 'h2'; x = 'How to run this lesson' }
+                @{ t = 'code'; label = 'Terminal (PowerShell)'; x = @'
+# 1. Activate the environment (the key is read from .env)
+.venv\Scripts\Activate.ps1
+
+# 2. Run the three scripts
+python course_code\s05_tools\p091_function_toolset.py
+python course_code\s05_tools\p092_combined_toolsets.py
+python course_code\s05_tools\p093_prefixed_filtered.py
+'@ }
+                @{ t = 'table'; widths = @(4000, 5026); rows = @(
+                    ,@('If you see', 'Do this')
+                    ,@('`UserError` that a tool name conflicts with another', 'Two toolsets have a tool with the same name. Use `prefixed()` on one or both.')
+                    ,@('The model lists tools in another order or format', 'That is normal: this output is text. The names themselves are fixed.')
+                ) }
+
+                @{ t = 'callout'; kind = 'tip'; title = 'Try it yourself'; lines = @(
+                    '**1.** Add `subtract` and `divide` to `math_tools` and ask "(100 - 40) / 4".'
+                    '**2.** In Prompt #93, make the filter depend on `ctx.deps`, so only admins can delete.'
+                    '**3.** Use `docs.renamed({"find_docs": "search"})` and list the tools again.'
+                ) }
+                @{ t = 'h2'; x = 'Key takeaways' }
+                @{ t = 'bullets'; items = @(
+                    '`FunctionToolset` groups tools so many agents can share them.'
+                    'An agent can use several toolsets; the model mixes their tools freely.'
+                    '`prefixed()` avoids name clashes; `filtered()` removes tools you do not want to offer.'
+                ) }
+            )
+        }
+
+        @{
+            n = 45
+            blocks = @(
+                @{ t = 'callout'; kind = 'idea'; title = 'The idea'; lines = @(
+                    'Some providers offer tools of their own, which run on **their** servers instead of in your Python process. Pydantic AI calls them **native tools**. With one line you can give an agent real web search or a sandbox where it runs Python code. You write no function: you add `NativeTool(...)` to the agent''s `capabilities`.'
+                ) }
+
+                @{ t = 'h2'; x = 'Video outline' }
+                @{ t = 'steps'; items = @(
+                    'Prompt #94: `WebSearchTool` answers a question about the present.'
+                    'Prompt #95: `CodeExecutionTool` computes an exact answer, and we read the code it ran.'
+                    'What native tools cost.'
+                ) }
+
+                @{ t = 'prompt'; k = 1
+                   learn = 'How do I give a Pydantic AI agent the provider''s built-in web search with WebSearchTool? How is a native tool different from a function tool?'
+                   label = 'course_code/s05_tools/p094_web_search.py'
+                   code = @'
+from pydantic_ai import Agent
+from pydantic_ai.capabilities import NativeTool
+from pydantic_ai.native_tools import WebSearchTool
+
+# A native (built-in) tool runs on the provider's side, not in your Python process
+agent = Agent("anthropic:claude-haiku-5-5",
+              capabilities=[NativeTool(WebSearchTool(max_uses=2))])
+
+result = agent.run_sync("What is the latest stable version of Python? One sentence, and name your source.")
+print(result.output)
+print("web searches:", result.usage.web_searches)
+print("input tokens:", result.usage.input_tokens)
+print(f"cost: ${result.usage.cost:.4f}")
+'@
+                   run = 'What is the latest stable version of Python? One sentence, and name your source.'
+                   output = @'
+According to the python.org Windows downloads page, Latest Python 3 Release - Python 3.15.2.
+web searches: 1
+input tokens: 25669
+cost: $0.0128
+'@ }
+                @{ t = 'p'; x = 'The model''s training data stops at a cut-off date, but the search happened during the run, so the answer is current and has a source. Notice the input tokens: the search results were added to the request, about 25,000 tokens for one search. That made this the most expensive run of the section so far. `max_uses=2` caps how many searches the model may make.' }
+
+                @{ t = 'prompt'; k = 2
+                   learn = 'How does CodeExecutionTool work in Pydantic AI? Where does the code run, and how can I see the code the model wrote?'
+                   label = 'course_code/s05_tools/p095_code_execution.py'
+                   code = @'
+from pydantic_ai import Agent
+from pydantic_ai.capabilities import NativeTool
+from pydantic_ai.messages import NativeToolCallPart
+from pydantic_ai.native_tools import CodeExecutionTool
+
+# The model writes Python and runs it in the provider's sandbox
+agent = Agent("anthropic:claude-haiku-5-5", capabilities=[NativeTool(CodeExecutionTool())])
+
+result = agent.run_sync("What is the sum of the first 1000 prime numbers? Reply with the number only.")
+print("answer:", result.output)
+
+for msg in result.all_messages():
+    for part in msg.parts:
+        if isinstance(part, NativeToolCallPart):
+            print(f"--- the model ran ({part.tool_name}):")
+            print(part.args_as_dict())
+'@
+                   run = 'What is the sum of the first 1000 prime numbers? Reply with the number only.'
+                   output = @'
+answer: 3682913
+--- the model ran (code_execution):
+{'command': 'python3 -c "\nn=1000;c=0;k=2;s=0\nwhile c<n:\n    if all(k%p for p in range(2,int(k**0.5)+1)): s+=k;c+=1\n    k+=1\nprint(s)"'}
+'@ }
+                @{ t = 'p'; x = '3,682,913 is correct. A model cannot add 1000 primes in its head reliably, but it can write a short program, and the provider ran it in a sandbox. The code ran on the provider''s servers, not on your machine. The call appears in the messages as a `NativeToolCallPart`, so you can always check what was run.' }
+                @{ t = 'table'; widths = @(2400, 3313, 3313); rows = @(
+                    ,@('', 'Function tool', 'Native tool')
+                    ,@('Runs on', 'Your machine, in your code', 'The provider''s servers')
+                    ,@('Written by', 'You', 'The provider')
+                    ,@('Works with', 'Every model that supports tools', 'Only providers that offer it')
+                    ,@('In the messages', '`ToolCallPart` / `ToolReturnPart`', '`NativeToolCallPart` / `NativeToolReturnPart`')
+                ) }
+                @{ t = 'callout'; kind = 'warn'; title = 'Not every provider has every native tool'; lines = @(
+                    'If the model you choose cannot run a native tool, the run raises `UserError` instead of silently ignoring it; pass `optional=True` to the tool to skip it instead. To keep searching on any model, the `WebSearch()` capability can fall back to a local search tool such as DuckDuckGo (lecture 46).'
+                ) }
+
+                @{ t = 'h2'; x = 'How to run this lesson' }
+                @{ t = 'code'; label = 'Terminal (PowerShell)'; x = @'
+# 1. Activate the environment (the key is read from .env)
+.venv\Scripts\Activate.ps1
+
+# 2. Prompt #94 costs about one cent per run
+python course_code\s05_tools\p094_web_search.py
+python course_code\s05_tools\p095_code_execution.py
+'@ }
+                @{ t = 'table'; widths = @(4000, 5026); rows = @(
+                    ,@('If you see', 'Do this')
+                    ,@('An error that the tool is not supported', 'Check that the provider supports it, or switch to a model that does.')
+                    ,@('A different Python version or source', 'Correct: the search is live, so the answer changes over time.')
+                ) }
+
+                @{ t = 'callout'; kind = 'tip'; title = 'Try it yourself'; lines = @(
+                    '**1.** Use `WebSearchTool(allowed_domains=["python.org"])` and ask the same question.'
+                    '**2.** Ask the code agent for the 30th Fibonacci number and check the code it ran.'
+                    '**3.** Compare `result.usage` for Prompt #94 with and without the web search tool.'
+                ) }
+                @{ t = 'h2'; x = 'Key takeaways' }
+                @{ t = 'bullets'; items = @(
+                    'Native tools run on the provider''s servers; you add them with `capabilities=[NativeTool(...)]`.'
+                    '`WebSearchTool` gives current answers; `CodeExecutionTool` gives exact calculations.'
+                    'Search results add many input tokens: watch the cost.'
+                ) }
+            )
+        }
+
+        @{
+            n = 46
+            blocks = @(
+                @{ t = 'callout'; kind = 'idea'; title = 'The idea'; lines = @(
+                    'Pydantic AI also ships ready-made **function tools** for web search. They run in your own process, so they work with any model, including ones without a native search tool. DuckDuckGo needs no API key; Tavily needs a free key and is built for agents. Each is one line: create the tool and pass it in `tools=[...]`.'
+                ) }
+
+                @{ t = 'h2'; x = 'Video outline' }
+                @{ t = 'steps'; items = @(
+                    'Prompt #96: DuckDuckGo search, with no key.'
+                    'Prompt #97: Tavily search, with filters for news from this week.'
+                ) }
+
+                @{ t = 'prompt'; k = 1
+                   learn = 'How do I add the ready-made DuckDuckGo search tool to a Pydantic AI agent? What do I need to install?'
+                   label = 'course_code/s05_tools/p096_duckduckgo.py'
+                   code = @'
+from pydantic_ai import Agent
+from pydantic_ai.common_tools.duckduckgo import duckduckgo_search_tool
+
+# A ready-made tool that runs in your process: works with any model, no API key
+agent = Agent("anthropic:claude-haiku-5-5", tools=[duckduckgo_search_tool(max_results=3)])
+
+result = agent.run_sync("What is Pydantic Logfire? Two sentences, with the URL you used.")
+print(result.output)
+'@
+                   run = 'What is Pydantic Logfire? Two sentences, with the URL you used.'
+                   output = @'
+Pydantic Logfire is an observability platform from the team behind Pydantic, built on OpenTelemetry, for monitoring production apps, AI/LLM applications, and RAG systems. It works with Python, JavaScript/TypeScript, Rust, Go, Java, and any other OpenTelemetry-compatible language.
+
+https://pydantic.dev/logfire
+'@ }
+                @{ t = 'p'; x = 'The answer is current and cites the page it came from. The search ran on your machine through the `ddgs` package, and the results came back to the model as a normal tool return. `max_results=3` keeps that return short, which keeps the input tokens, and the cost, much lower than the native search in lecture 45.' }
+                @{ t = 'callout'; kind = 'warn'; title = 'Free search can be rate-limited'; lines = @(
+                    'DuckDuckGo sometimes blocks automated searches for a while; the tool then fails with `DDGSException: No results found.` It happened while we prepared this lecture and was gone a few minutes later. For anything important, use a search API with a key, such as Tavily.'
+                ) }
+
+                @{ t = 'prompt'; k = 2
+                   learn = 'How do I use the Tavily search tool in Pydantic AI? What options does it have for news and time ranges?'
+                   label = 'course_code/s05_tools/p097_tavily.py'
+                   code = @'
+import os
+
+from pydantic_ai import Agent
+from pydantic_ai.common_tools.tavily import tavily_search_tool
+
+api_key = os.environ["TAVILY_API_KEY"]
+
+# Tavily is a search API built for agents: it returns clean text snippets
+agent = Agent("anthropic:claude-haiku-5-5",
+              tools=[tavily_search_tool(api_key, max_results=5, topic="news", time_range="week")])
+
+print(agent.run_sync("What were the main AI news this week? Three bullet points.").output)
+'@
+                   run = 'What were the main AI news this week? Three bullet points.' }
+                @{ t = 'p'; x = 'This script needs your own Tavily key, so we show no output: the news changes every week anyway. `topic="news"` and `time_range="week"` are applied by Tavily itself, so the model only sees recent news articles. Tavily also has `include_domains` and `exclude_domains` to control which sites are searched.' }
+                @{ t = 'table'; widths = @(2400, 3313, 3313); rows = @(
+                    ,@('', 'DuckDuckGo', 'Tavily')
+                    ,@('API key', 'None', 'Free key from tavily.com')
+                    ,@('Install', '`pydantic-ai-slim[duckduckgo]`', '`pydantic-ai-slim[tavily]`')
+                    ,@('Filters', 'Number of results', 'Topic, time range, domains, search depth')
+                    ,@('Best for', 'Learning and prototypes', 'Production agents')
+                ) }
+
+                @{ t = 'h2'; x = 'How to run this lesson' }
+                @{ t = 'code'; label = 'Terminal (PowerShell)'; x = @'
+# 1. Activate the environment (the key is read from .env)
+.venv\Scripts\Activate.ps1
+
+# 2. Install the search packages (once)
+pip install "pydantic-ai-slim[duckduckgo,tavily]"
+
+# 3. DuckDuckGo needs no key
+python course_code\s05_tools\p096_duckduckgo.py
+
+# 4. Tavily: add TAVILY_API_KEY=... to your .env file first
+python course_code\s05_tools\p097_tavily.py
+'@ }
+                @{ t = 'table'; widths = @(4000, 5026); rows = @(
+                    ,@('If you see', 'Do this')
+                    ,@('`ImportError: Please install ddgs`', 'Run the `pip install` line above in the activated environment.')
+                    ,@('`DDGSException: No results found.`', 'DuckDuckGo is rate-limiting you. Wait a few minutes and try again.')
+                    ,@('`KeyError: ''TAVILY_API_KEY''`', 'Add the key to `.env`; `load_dotenv()` reads it.')
+                ) }
+
+                @{ t = 'callout'; kind = 'tip'; title = 'Try it yourself'; lines = @(
+                    '**1.** Ask the DuckDuckGo agent a question about yesterday''s news. Is the answer current?'
+                    '**2.** Set `max_results=10` and compare `result.usage.input_tokens`.'
+                    '**3.** Give one agent both the DuckDuckGo tool and the `today()` tool from lecture 37.'
+                ) }
+                @{ t = 'h2'; x = 'Key takeaways' }
+                @{ t = 'bullets'; items = @(
+                    'Ready-made search tools are function tools: they work with any model.'
+                    'DuckDuckGo needs no key but can be rate-limited.'
+                    'Tavily needs a key and adds filters for topic, time and domains.'
+                ) }
+            )
+        }
+
+        @{
+            n = 47
+            blocks = @(
+                @{ t = 'callout'; kind = 'idea'; title = 'The idea'; lines = @(
+                    'The section project is a travel assistant that never guesses: it gets the weather and the exchange rate from real, free APIs. We build one tool at a time and test each on its own, then give both to one agent. The tools use everything from this section: docstrings, typed parameters, `ModelRetry` for bad input, and plain functions passed with `tools=[...]`.'
+                ) }
+
+                @{ t = 'h2'; x = 'Video outline' }
+                @{ t = 'steps'; items = @(
+                    'Prompt #98: a weather tool on the Open-Meteo API.'
+                    'Prompt #99: a currency tool on the Frankfurter API.'
+                    'Prompt #100: one assistant with both tools.'
+                ) }
+
+                @{ t = 'prompt'; k = 1
+                   learn = 'How do I write a Pydantic AI tool that calls a real weather API with httpx? How should it handle a city that does not exist?'
+                   label = 'course_code/s05_tools/p098_weather_tool.py'
+                   code = @'
+import httpx
+from pydantic_ai import Agent, ModelRetry
+
+
+def weather(city: str) -> dict:
+    """Current temperature (°C), rain (mm) and wind (km/h) in a city."""
+    print(f"  [api] weather({city!r})")
+    # Open-Meteo is free and needs no key: first find the city, then its weather
+    found = httpx.get("https://geocoding-api.open-meteo.com/v1/search",
+                      params={"name": city, "count": 1}, timeout=10).json().get("results")
+    if not found:
+        raise ModelRetry(f"City {city!r} not found. Use the plain English city name.")
+    place = found[0]
+    current = httpx.get("https://api.open-meteo.com/v1/forecast", timeout=10, params={
+        "latitude": place["latitude"], "longitude": place["longitude"],
+        "current": "temperature_2m,precipitation,wind_speed_10m",
+    }).json()["current"]
+    return {"city": place["name"], "country": place["country"], **current}
+
+
+if __name__ == "__main__":
+    agent = Agent("anthropic:claude-haiku-5-5", tools=[weather], instructions="Be brief.")
+    print(agent.run_sync("Should I take an umbrella in Porto right now?").output)
+'@
+                   run = 'Should I take an umbrella in Porto right now?'
+                   output = @'
+  [api] weather('Porto')
+No need for an umbrella right now. Porto is currently dry (0.0 mm precipitation), 6.8°C, with light wind. Conditions can change, so check again if rain is forecast later.
+'@ }
+                @{ t = 'p'; x = 'The tool makes two API calls: one to turn "Porto" into coordinates, one to get the weather there. The model decided "umbrella" means checking `precipitation`, and found 0.0 mm. An unknown city raises `ModelRetry`, so the model can try a different spelling. The `if __name__ == "__main__":` line means the agent only runs when you start this file, not when another file imports `weather` from it.' }
+
+                @{ t = 'prompt'; k = 2
+                   learn = 'How do I write a Pydantic AI currency conversion tool that uses a free exchange rate API? Should the tool or the model do the multiplication?'
+                   label = 'course_code/s05_tools/p099_currency_tool.py'
+                   code = @'
+import httpx
+from pydantic_ai import Agent, ModelRetry
+
+
+def convert(amount: float, source: str, target: str) -> dict:
+    """Convert money with today's rate. source and target are ISO codes like EUR or JPY."""
+    print(f"  [api] convert({amount}, {source!r}, {target!r})")
+    # Frankfurter publishes the European Central Bank rates, free and with no key
+    r = httpx.get("https://api.frankfurter.dev/v1/latest", timeout=10,
+                  params={"base": source.upper(), "symbols": target.upper()})
+    if r.status_code != 200:
+        raise ModelRetry(f"Unknown currency in {source}/{target}. Use ISO codes like EUR or JPY.")
+    data = r.json()
+    rate = data["rates"][target.upper()]
+    return {"rate": rate, "result": round(amount * rate, 2), "date": data["date"]}
+
+
+if __name__ == "__main__":
+    agent = Agent("anthropic:claude-haiku-5-5", tools=[convert], instructions="Be brief.")
+    print(agent.run_sync("I have 250 euros. How many Japanese yen and how many US dollars is that?").output)
+'@
+                   run = 'I have 250 euros. How many Japanese yen and how many US dollars is that?'
+                   output = @'
+  [api] convert(250.0, 'EUR', 'JPY')
+  [api] convert(250.0, 'EUR', 'USD')
+250 euros is about ¥43,562.50 Japanese yen and about $271.15 US dollars, at today's rates.
+'@ }
+                @{ t = 'p'; x = 'Two currencies, two tool calls. The tool returns the finished `result`, not only the rate, so the model copies a number instead of multiplying: models are good with words and unreliable with arithmetic. Returning the `date` of the rate lets the answer say how fresh it is.' }
+
+                @{ t = 'prompt'; k = 3
+                   learn = 'How do I combine two tools from different modules into one Pydantic AI assistant, and make sure it uses them instead of guessing?'
+                   label = 'course_code/s05_tools/p100_travel_assistant.py'
+                   code = @'
+from pydantic_ai import Agent
+
+from p098_weather_tool import weather  # the tools from the two previous prompts
+from p099_currency_tool import convert
+
+agent = Agent(
+    "anthropic:claude-haiku-5-5",
+    tools=[weather, convert],
+    instructions="You are a travel assistant. Use the tools for every fact; never guess "
+                 "weather or exchange rates. Answer in at most 4 short lines.",
+)
+
+result = agent.run_sync("I land in Tokyo tonight with 300 euros. "
+                        "What should I wear, and how much cash is that in yen?")
+print(result.output)
+print("requests:", result.usage.requests, "| tool calls:", result.usage.tool_calls)
+'@
+                   run = 'I land in Tokyo tonight with 300 euros. What should I wear, and how much cash is that in yen?'
+                   output = @'
+  [api] weather('Tokyo')
+  [api] convert(300.0, 'EUR', 'JPY')
+Tokyo is about 9°C with light rain and a gentle breeze, so bring a warm layer, a light waterproof jacket, and comfortable closed shoes.
+300 EUR is about ¥52,275 at today's rate of 174.25 (rate dated 2026-12-08).
+Exchange rates and cash prices can vary, so check the rate before you exchange.
+requests: 2 | tool calls: 2
+'@ }
+                @{ t = 'p'; x = 'Two tool calls but only two requests: the model asked for the weather and the rate **in the same response**, and Pydantic AI ran both before going back to the model. The instructions say "never guess", so every fact in the answer comes from an API. The tools came from other files with a normal `import`, exactly as they would in a larger project.' }
+                @{ t = 'table'; widths = @(3600, 5426); rows = @(
+                    ,@('Section 5 feature', 'Where it is used in the project')
+                    ,@('Docstrings as descriptions (lecture 38)', '"ISO codes like EUR or JPY", units in the weather description')
+                    ,@('Several parameters (lecture 40)', '`convert(amount, source, target)`')
+                    ,@('`tools=[...]` (lecture 41)', 'Plain functions imported from two modules')
+                    ,@('`ModelRetry` in a tool (lecture 42)', 'Unknown city, unknown currency')
+                ) }
+
+                @{ t = 'h2'; x = 'How to run this lesson' }
+                @{ t = 'code'; label = 'Terminal (PowerShell)'; x = @'
+# 1. Activate the environment (the key is read from .env)
+.venv\Scripts\Activate.ps1
+
+# 2. Test each tool on its own, then the assistant (all three files stay in one folder)
+python course_code\s05_tools\p098_weather_tool.py
+python course_code\s05_tools\p099_currency_tool.py
+python course_code\s05_tools\p100_travel_assistant.py
+'@ }
+                @{ t = 'table'; widths = @(4000, 5026); rows = @(
+                    ,@('If you see', 'Do this')
+                    ,@('`ModuleNotFoundError: p098_weather_tool`', 'Keep the three files in the same folder and run Prompt #100 from the course folder as shown.')
+                    ,@('`httpx.ConnectTimeout`', 'The API did not answer in 10 seconds. Check your connection and try again.')
+                    ,@('Different temperatures or rates', 'Correct: both APIs return live data.')
+                ) }
+
+                @{ t = 'callout'; kind = 'tip'; title = 'Try it yourself'; lines = @(
+                    '**1.** Ask about "Atlantis". What does the weather tool''s `ModelRetry` lead to?'
+                    '**2.** Add a `local_time(city)` tool and ask what time it is when you land.'
+                    '**3.** Give the assistant `output_type` with `weather`, `cash_jpy` and `tips` fields (section 4).'
+                ) }
+                @{ t = 'h2'; x = 'Key takeaways' }
+                @{ t = 'bullets'; items = @(
+                    'Wrap each API in a small, documented function and test it on its own.'
+                    'Let tools return finished numbers; let the model write the words.'
+                    'Instructions like "never guess" plus good tools give answers based on real data.'
+                ) }
+            )
+        }
     )
 }
