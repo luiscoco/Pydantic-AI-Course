@@ -10735,5 +10735,1374 @@ python course_code\s10_reliability\p169_resume_after_approval.py
                 ) }
             )
         }
+
+        @{
+            n = 82
+            blocks = @(
+                @{ t = 'callout'; kind = 'idea'; title = 'The idea'; lines = @(
+                    'So far, every program had one agent. Some jobs are too varied for one: different instructions, different tools, different models, work that can run in parallel. Then a team of agents is clearer and often cheaper. But more agents also mean more requests, more cost and more places for mistakes. This lecture gives you a checklist to decide, and the rest of the section shows the patterns to build a team.'
+                ) }
+
+                @{ t = 'h2'; x = 'Video outline' }
+                @{ t = 'steps'; items = @(
+                    'Prompt #170: an advisor agent applies the checklist to three app ideas.'
+                    'The four patterns of this section: delegation, hand-off, routing and graphs.'
+                ) }
+
+                @{ t = 'prompt'; k = 1
+                   learn = 'When should I split a Pydantic AI application into several agents instead of one? Give me a checklist and apply it to some app ideas.'
+                   label = 'course_code/s11_multi_agent/p170_one_or_several.py'
+                   code = @'
+from typing import Literal
+
+from pydantic import BaseModel, Field
+from pydantic_ai import Agent
+
+CHECKLIST = """Split into several agents only if at least one of these is true:
+1. The jobs need very different instructions or personalities.
+2. The jobs need different models (a cheap one for easy steps, a strong one for hard ones).
+3. One agent would need more than about 10 tools.
+4. Parts of the work can run in parallel.
+5. Each part must be tested or improved on its own.
+Otherwise, keep one agent: it is simpler, faster and cheaper."""
+
+
+class Advice(BaseModel):
+    verdict: Literal["one agent", "several agents"]
+    checklist_items: list[int] = Field(description="Numbers of the checklist items that apply")
+    agents: list[str] = Field(description="Name of each agent you suggest, with its job in a few words")
+
+
+advisor = Agent("anthropic:claude-haiku-5-5", output_type=Advice, instructions=CHECKLIST)
+
+IDEAS = [
+    "A bot that answers questions about our 20-page employee handbook.",
+    "A support desk that must handle billing, technical problems and sales questions, each with its own tools.",
+    "A tool that researches a topic on the web from several angles and writes a long report.",
+]
+
+for idea in IDEAS:
+    advice = advisor.run_sync(idea).output
+    print(f"> {idea}\n  {advice.verdict}  (checklist items: {advice.checklist_items or 'none'})")
+    for agent in advice.agents:
+        print(f"    - {agent}")
+'@
+                   run = 'Three app ideas, each checked against the checklist'
+                   output = @'
+> A bot that answers questions about our 20-page employee handbook.
+  one agent  (checklist items: none)
+    - Handbook Q&A agent: answers employee questions using only the content of the 20-page employee handbook and says when the handbook doesn't cover a question
+> A support desk that must handle billing, technical problems and sales questions, each with its own tools.
+  several agents  (checklist items: [1, 3, 5])
+    - Triage agent: reads each incoming message and routes it to billing, technical, or sales
+    - Billing agent: handles invoices, payments, refunds, and subscription changes using billing tools
+    - Technical support agent: diagnoses and resolves product problems using technical diagnostic tools
+    - Sales agent: answers pre-sale questions about plans, pricing, and features using sales and catalog tools
+> A tool that researches a topic on the web from several angles and writes a long report.
+  several agents  (checklist items: [1, 2, 4, 5])
+    - Planner: breaks the topic into several research angles and search queries
+    - Researcher (one per angle, run in parallel): searches the web, reads sources, and returns cited notes for its angle
+    - Fact checker: verifies key claims across the notes and flags conflicts or weak sources
+    - Report writer: combines the verified notes into a long, structured report with citations
+'@ }
+                @{ t = 'p'; x = 'The handbook bot needs one agent: one job, one set of instructions, no tools to speak of. The support desk matches items 1, 3 and 5: three very different jobs, each with its own tools. The research tool matches four items, including 2 (a cheap model to plan, a strong one to write) and 4 (research several angles in parallel). You will build that research team in lecture 89.' }
+                @{ t = 'table'; widths = @(2300, 3500, 3226); rows = @(
+                    ,@('Pattern', 'How it works', 'Lecture')
+                    ,@('Delegation', 'An agent calls another agent inside a tool', '83, 84')
+                    ,@('Programmatic hand-off', 'Your code runs agent A, then agent B', '85')
+                    ,@('Router', 'One agent chooses which specialist answers', '86')
+                    ,@('Graph', 'Nodes and edges control a longer workflow', '87, 88')
+                ) }
+                @{ t = 'callout'; kind = 'tip'; title = 'Start with one agent'; lines = @(
+                    'Most apps should start with a single agent and split only when the checklist says so. A second agent is easy to add later; a team that is too complex is hard to debug.'
+                ) }
+
+                @{ t = 'h2'; x = 'How to run this lesson' }
+                @{ t = 'code'; label = 'Terminal (PowerShell)'; x = @'
+# 1. Activate the environment (the key is read from .env)
+.venv\Scripts\Activate.ps1
+
+# 2. Run the advisor
+python course_code\s11_multi_agent\p170_one_or_several.py
+'@ }
+                @{ t = 'table'; widths = @(4000, 5026); rows = @(
+                    ,@('If you see', 'Do this')
+                    ,@('The advisor always says "several agents"', 'Make the checklist in the instructions stricter, or give it examples of "one agent" cases.')
+                ) }
+
+                @{ t = 'callout'; kind = 'tip'; title = 'Try it yourself'; lines = @(
+                    '**1.** Describe an app idea of your own and run the advisor on it.'
+                    '**2.** Add a sixth checklist item, such as "Parts need different permissions", and run again.'
+                ) }
+                @{ t = 'h2'; x = 'Key takeaways' }
+                @{ t = 'bullets'; items = @(
+                    'One agent is simpler, faster and cheaper; split only for a clear reason.'
+                    'Reasons to split: different instructions, models or tools, parallel work, separate testing.'
+                    'Four patterns: delegation, hand-off, routing and graphs.'
+                ) }
+            )
+        }
+
+        @{
+            n = 83
+            blocks = @(
+                @{ t = 'callout'; kind = 'idea'; title = 'The idea'; lines = @(
+                    '**Delegation** is the simplest team: an agent calls another agent from inside a tool. The parent stays in charge of the conversation; the delegate is a specialist with its own instructions, and maybe its own model and tools. To the parent, the delegate looks like any other tool.'
+                ) }
+
+                @{ t = 'h2'; x = 'Video outline' }
+                @{ t = 'steps'; items = @(
+                    'Prompt #171: a planner asks a food expert agent for a restaurant.'
+                    'Prompt #172: the food expert returns validated `Restaurant` objects.'
+                ) }
+
+                @{ t = 'prompt'; k = 1
+                   learn = 'How do I call one Pydantic AI agent from inside a tool of another agent (agent delegation)?'
+                   label = 'course_code/s11_multi_agent/p171_agent_as_tool.py'
+                   code = @'
+from pydantic_ai import Agent
+
+# The delegate: a specialist with its own instructions
+food_expert = Agent("anthropic:claude-haiku-5-5",
+                    instructions="You are a local food critic. Recommend exactly one restaurant, in one sentence.")
+
+# The parent: plans the evening and asks the specialist when it needs food advice
+planner = Agent("anthropic:claude-haiku-5-5",
+                instructions="Plan short evenings out in three sentences. Use the food expert for restaurants.")
+
+
+@planner.tool_plain
+async def ask_food_expert(city: str, wishes: str) -> str:
+    """Ask a local food expert for one restaurant in a city."""
+    print(f"  [planner -> food_expert] {city}: {wishes}")
+    result = await food_expert.run(f"A restaurant in {city}. Wishes: {wishes}")  # always await inside tools
+    print(f"  [food_expert -> planner] {result.output}")
+    return result.output
+
+
+result = planner.run_sync("Plan an evening in Porto: one sight and where to eat. I love seafood.")
+print(result.output)
+print("planner requests:", result.usage.requests)  # the expert's request is not counted here (lecture 84)
+'@
+                   run = 'Plan an evening in Porto: one sight and where to eat. I love seafood.'
+                   output = @'
+  [planner -> food_expert] Porto: I love seafood. Please recommend one restaurant for dinner in Porto that is known for excellent seafood, ideally near the Ribeira or city centre.
+  [food_expert -> planner] For a seafood dinner near the Ribeira, try **Taberna dos Mercadores** on Rua dos Mercadores in the Baixa, where the fresh fish and grilled catches are a good match for your tastes, though I'd check its current hours and book ahead, since I can't confirm today's details.
+Start with a sunset walk along the Ribeira riverfront and across the Dom Luís I Bridge, where you can see the Douro and the port lodges of Vila Nova de Gaia. For dinner, go to Taberna dos Mercadores on Rua dos Mercadores in the Baixa, which the food expert recommends for fresh fish and grilled catches. Check its current hours and book ahead, since I couldn't confirm today's details.
+planner requests: 2
+'@ }
+                @{ t = 'p'; x = 'The planner decided it needed food advice and called `ask_food_expert`; the tool ran the food expert and returned its answer, which the planner used in its plan. Delegating tools must be `async def` and use `await food_expert.run(...)`, never `run_sync`, because the parent run is already inside an event loop. Note "planner requests: 2": the food experts request is not counted in the planners usage. Lecture 84 fixes that.' }
+
+                @{ t = 'prompt'; k = 2
+                   learn = 'How do I get structured output from a delegate agent in Pydantic AI and return it to the parent agent?'
+                   label = 'course_code/s11_multi_agent/p172_structured_delegate.py'
+                   code = @'
+from pydantic import BaseModel
+from pydantic_ai import Agent
+
+
+class Restaurant(BaseModel):
+    name: str
+    neighbourhood: str
+    price_level: int  # 1 (cheap) to 4 (expensive)
+    good_for_groups: bool
+
+
+food_expert = Agent("anthropic:claude-haiku-5-5", output_type=list[Restaurant],
+                    instructions="You are a Lisbon food critic. Suggest real places.")
+planner = Agent("anthropic:claude-haiku-5-5",
+                instructions="Help plan group dinners. Answer in at most four sentences.")
+
+
+@planner.tool_plain
+async def find_restaurants(request: str) -> list[Restaurant]:
+    """Find restaurants that match a request."""
+    restaurants = (await food_expert.run(request)).output  # validated Restaurant objects
+    for r in restaurants:
+        print(f"  {r.name:<28} {r.neighbourhood:<14} {'€' * r.price_level:<4} groups: {r.good_for_groups}")
+    return restaurants  # the parent receives them as JSON
+
+
+result = planner.run_sync("Three vegetarian restaurants for a group of 8 in Lisbon, please.")
+print(result.output)
+'@
+                   run = 'Three vegetarian restaurants for a group of 8 in Lisbon, please.'
+                   output = @'
+  Cantinho Vegetariano         Baixa          €    groups: True
+  Prato Verde                  Príncipe Real  €€   groups: True
+  Happy Season                 Chiado         €€   groups: True
+Here are three vegetarian restaurants in Lisbon that are listed as good for groups:
+
+1. **Cantinho Vegetariano** (Baixa), price level 1
+2. **Prato Verde** (Príncipe Real), price level 2
+3. **Happy Season** (Chiado), price level 2
+
+The listings don't confirm capacity for 8, so call ahead to check availability and whether they take group bookings.
+'@ }
+                @{ t = 'p'; x = 'The food expert has `output_type=list[Restaurant]`, so the tool receives validated objects it can print, filter or store. Returning them sends them to the planner as JSON, which it turned into a friendly answer. The planner even pointed out what the data could not confirm (capacity for 8). Structured output between agents keeps each agents job clear and the data reliable.' }
+
+                @{ t = 'h2'; x = 'How to run this lesson' }
+                @{ t = 'code'; label = 'Terminal (PowerShell)'; x = @'
+# 1. Activate the environment (the key is read from .env)
+.venv\Scripts\Activate.ps1
+
+# 2. Run both scripts
+python course_code\s11_multi_agent\p171_agent_as_tool.py
+python course_code\s11_multi_agent\p172_structured_delegate.py
+'@ }
+                @{ t = 'table'; widths = @(4000, 5026); rows = @(
+                    ,@('If you see', 'Do this')
+                    ,@('`RuntimeError: ... event loop is already running`', 'You used `run_sync` inside a tool. Make the tool `async def` and `await delegate.run(...)`.')
+                    ,@('The parent never calls the delegate', 'Mention the delegate in the parents instructions and give the tool a clear docstring.')
+                ) }
+
+                @{ t = 'callout'; kind = 'tip'; title = 'Try it yourself'; lines = @(
+                    '**1.** Give the food expert a different model, such as `anthropic:claude-sonnet-5-5`.'
+                    '**2.** In Prompt #172, filter the list in the tool so only `good_for_groups` restaurants reach the planner.'
+                    '**3.** Add a second delegate, a "sights expert", and see which tools the planner calls.'
+                ) }
+                @{ t = 'h2'; x = 'Key takeaways' }
+                @{ t = 'bullets'; items = @(
+                    'Delegation: an agent inside an `async` tool of another agent.'
+                    'The parent keeps control; the delegate is a specialist.'
+                    'Structured output from the delegate keeps the data between agents reliable.'
+                ) }
+            )
+        }
+
+        @{
+            n = 84
+            blocks = @(
+                @{ t = 'callout'; kind = 'idea'; title = 'The idea'; lines = @(
+                    'Two agents, but one job: the costs and the limits should be counted together, and the delegate often needs the same dependencies as the parent. Pass `usage=ctx.usage` and the delegate adds its requests and tokens to the parents usage, so usage limits cover the whole team. Pass `deps=ctx.deps` and the delegate sees the same user, database or HTTP client.'
+                ) }
+
+                @{ t = 'h2'; x = 'Video outline' }
+                @{ t = 'steps'; items = @(
+                    'Prompt #173: the same run with and without `usage=ctx.usage`.'
+                    'Prompt #174: a user profile shared with the delegate through `deps`.'
+                ) }
+
+                @{ t = 'prompt'; k = 1
+                   learn = 'How do I count the usage of a delegate agent in the parent run in Pydantic AI, with usage=ctx.usage?'
+                   label = 'course_code/s11_multi_agent/p173_shared_usage.py'
+                   code = @'
+from pydantic_ai import Agent, RunContext, UsageLimitExceeded, UsageLimits
+
+food_expert = Agent("anthropic:claude-haiku-5-5",
+                    instructions="You are a local food critic. Recommend exactly one restaurant, in one sentence.")
+planner = Agent("anthropic:claude-haiku-5-5",
+                instructions="Plan short evenings out in three sentences. Use the food expert for restaurants.")
+share_usage = False
+
+
+@planner.tool
+async def ask_food_expert(ctx: RunContext, city: str, wishes: str) -> str:
+    """Ask a local food expert for one restaurant in a city."""
+    if share_usage:
+        result = await food_expert.run(f"{city}: {wishes}", usage=ctx.usage)  # add to the parent's usage
+    else:
+        result = await food_expert.run(f"{city}: {wishes}")  # separate usage: invisible to the parent
+    return result.output
+
+
+question = "Plan an evening in Porto: one sight and where to eat. I love seafood."
+for share_usage in [False, True]:
+    u = planner.run_sync(question).usage
+    print(f"usage=ctx.usage {'on ' if share_usage else 'off'}: {u.requests} requests, "
+          f"{u.total_tokens} tokens, ${u.cost:.5f}")
+
+# With shared usage, one limit covers the whole team
+try:
+    planner.run_sync(question, usage_limits=UsageLimits(request_limit=2))
+except UsageLimitExceeded as e:
+    print("limit of 2 requests for the whole team:", str(e).split(".")[0])
+'@
+                   run = 'The Porto evening of Prompt #171, with and without shared usage'
+                   output = @'
+usage=ctx.usage off: 2 requests, 1708 tokens, $0.00037
+usage=ctx.usage on : 3 requests, 2511 tokens, $0.00074
+limit of 2 requests for the whole team: The next request would exceed the request_limit of 2
+'@ }
+                @{ t = 'p'; x = 'Without `usage=ctx.usage`, the planner reported 2 requests and a cost that left out the food expert. With it, the report shows the true total: 3 requests and about twice the tokens. Shared usage also means shared limits: with `request_limit=2` for the whole team, the run stopped because the delegates request would have been the third.' }
+
+                @{ t = 'prompt'; k = 2
+                   learn = 'How do I pass dependencies from a parent agent to a delegate agent in Pydantic AI?'
+                   label = 'course_code/s11_multi_agent/p174_shared_deps.py'
+                   code = @'
+from dataclasses import dataclass
+
+from pydantic_ai import Agent, RunContext
+
+
+@dataclass
+class User:
+    name: str
+    city: str
+    diet: str
+    budget_eur: int
+
+
+food_expert = Agent("anthropic:claude-haiku-5-5", deps_type=User,
+                    instructions="Recommend exactly one real restaurant, in one sentence.")
+
+
+@food_expert.instructions
+def user_profile(ctx: RunContext[User]) -> str:  # the delegate reads the same deps
+    u = ctx.deps
+    return f"The diner is in {u.city}, eats {u.diet} food, and spends at most {u.budget_eur} EUR per person."
+
+
+planner = Agent("anthropic:claude-haiku-5-5", deps_type=User,
+                instructions="Answer in two sentences. Use the food expert for restaurants; "
+                         "it already knows the diner's city, diet and budget.")
+
+
+@planner.tool
+async def ask_food_expert(ctx: RunContext[User], wishes: str) -> str:
+    """Ask a local food expert for one restaurant."""
+    result = await food_expert.run(wishes, deps=ctx.deps, usage=ctx.usage)  # same user, same usage
+    return result.output
+
+
+for user in [User("Ana", "Seville", "vegan", 25), User("Ben", "Edinburgh", "any", 80)]:
+    result = planner.run_sync("Where should we eat tonight?", deps=user)
+    print(f"{user.name}: {result.output}\n")
+'@
+                   run = 'Where should we eat tonight? (for Ana and for Ben)'
+                   output = @'
+Ana: I'd suggest **Teresa Vegana** in Seville, a plant-based restaurant that should come in around 25 EUR per person. Please check its current hours and prices before you go, since I couldn't confirm them.
+
+Ben: The food expert recommends **Ondine** in Edinburgh's New Town, a seafood restaurant where a full meal with a drink should come to under 80 EUR per person. I haven't checked its current hours or availability, so you may want to book ahead for tonight.
+'@ }
+                @{ t = 'p'; x = 'The question was the same, but each user got a different answer: a vegan place in Seville for Ana, a seafood restaurant in Edinburgh for Ben. The planner passed `deps=ctx.deps` to the food expert, whose dynamic instructions (lecture 21) read the profile. In a first version, the planner did not know that the expert had the profile and told Ana that she "never mentioned" being vegan; one sentence in its instructions fixed that. Each agent only knows what you tell it.' }
+                @{ t = 'callout'; kind = 'warn'; title = 'Delegates need compatible deps'; lines = @(
+                    'The delegates `deps_type` must accept what the parent passes: the same type, or a part of it, such as `deps=ctx.deps.http_client`.'
+                ) }
+
+                @{ t = 'h2'; x = 'How to run this lesson' }
+                @{ t = 'code'; label = 'Terminal (PowerShell)'; x = @'
+# 1. Activate the environment (the key is read from .env)
+.venv\Scripts\Activate.ps1
+
+# 2. Run both scripts
+python course_code\s11_multi_agent\p173_shared_usage.py
+python course_code\s11_multi_agent\p174_shared_deps.py
+'@ }
+                @{ t = 'table'; widths = @(4000, 5026); rows = @(
+                    ,@('If you see', 'Do this')
+                    ,@('The parents usage looks too small', 'Pass `usage=ctx.usage` to every delegate run.')
+                    ,@('`AttributeError` on `ctx.deps` in the delegate', 'Pass `deps=ctx.deps` (or the part it needs) to `delegate.run`.')
+                ) }
+
+                @{ t = 'callout'; kind = 'tip'; title = 'Try it yourself'; lines = @(
+                    '**1.** In Prompt #173, set `request_limit=3`. Does the run finish now?'
+                    '**2.** Add a field `allergies: list[str]` to `User` and use it in the food experts instructions.'
+                    '**3.** Give the delegate a tool that reads `ctx.deps`, instead of dynamic instructions.'
+                ) }
+                @{ t = 'h2'; x = 'Key takeaways' }
+                @{ t = 'bullets'; items = @(
+                    '`usage=ctx.usage` counts the delegates requests and tokens in the parent run.'
+                    'Shared usage means usage limits apply to the whole team.'
+                    '`deps=ctx.deps` gives the delegate the same dependencies.'
+                ) }
+            )
+        }
+
+        @{
+            n = 85
+            blocks = @(
+                @{ t = 'callout'; kind = 'idea'; title = 'The idea'; lines = @(
+                    'In a **programmatic hand-off**, no agent calls another: your Python code runs agent A, looks at its result, and decides what agent B should do. You keep full control of the order, and you can put plain `if` statements, database lookups or human checks between the agents. You can even pass the whole conversation from one agent to the next.'
+                ) }
+
+                @{ t = 'h2'; x = 'Video outline' }
+                @{ t = 'steps'; items = @(
+                    'Prompt #175: an extractor turns an email into a `Ticket`; your code picks the writers task.'
+                    'Prompt #176: a receptionist hands a guests conversation over to a concierge.'
+                ) }
+
+                @{ t = 'prompt'; k = 1
+                   learn = 'How do I run one Pydantic AI agent after another in my own code, using the first agents structured output to decide what the second does?'
+                   label = 'course_code/s11_multi_agent/p175_hand_off.py'
+                   code = @'
+from typing import Literal
+
+from pydantic import BaseModel
+from pydantic_ai import Agent
+
+
+class Ticket(BaseModel):
+    customer: str
+    product: str
+    problem: str
+    mood: Literal["calm", "annoyed", "angry"]
+    wants_refund: bool
+
+
+extractor = Agent("anthropic:claude-haiku-5-5", output_type=Ticket)  # agent A: reads
+writer = Agent("anthropic:claude-haiku-5-5",  # agent B: writes
+               instructions="Write a short, kind reply (max 60 words). Match the tone to the customer's mood.")
+
+email = """Hi, this is Jonas Weber. The coffee grinder I bought last month (GrindMaster 200)
+stopped working after two weeks. Honestly I'm fed up, I want my money back. Jonas"""
+
+ticket = extractor.run_sync(email).output
+print("Ticket:", ticket)
+
+# Your code decides what happens next: here, a rule instead of a model
+if ticket.wants_refund and ticket.mood != "calm":
+    task = f"Apologise and confirm a full refund. Ticket: {ticket.model_dump_json()}"
+else:
+    task = f"Offer troubleshooting help. Ticket: {ticket.model_dump_json()}"
+
+print("\nReply:", writer.run_sync(task).output)
+'@
+                   run = 'A customer email about a broken coffee grinder'
+                   output = @'
+Ticket: customer='Jonas Weber' product='GrindMaster 200 coffee grinder' problem='The coffee grinder stopped working after two weeks of use.' mood='annoyed' wants_refund=True
+
+Reply: Dear Jonas,
+
+I'm truly sorry the GrindMaster 200 stopped working after just two weeks. That's frustrating, and I understand your annoyance. I've confirmed a full refund for your order, and you should see it within 5-7 business days.
+
+Kind regards,
+Customer Support
+'@ }
+                @{ t = 'p'; x = 'Agent A only reads: it turned an informal email into a `Ticket` with the mood and the refund wish. The decision between "refund" and "troubleshooting" was made by a plain `if`, not by a model: cheap, fast and easy to test. Agent B only writes, with a task built from the ticket. Each agent has one small job, and the business rule lives in your code where you can see it.' }
+
+                @{ t = 'prompt'; k = 2
+                   learn = 'How do I pass the message history from one Pydantic AI agent to another, so the second agent continues the same conversation?'
+                   label = 'course_code/s11_multi_agent/p176_pass_history.py'
+                   code = @'
+from pydantic_ai import Agent
+
+receptionist = Agent("anthropic:claude-haiku-5-5",
+                     instructions="You are a hotel receptionist. Answer in one sentence.")
+concierge = Agent("anthropic:claude-haiku-5-5",
+                  instructions="You are the hotel concierge, expert in local tours. Answer in two sentences.")
+
+history = []
+for question in ["Hi, I'm Priya, room 412. I'm here until Sunday with my two kids.",
+                 "Can someone help me book a boat tour?"]:
+    result = receptionist.run_sync(question, message_history=history)
+    history = result.all_messages()
+    print(f"guest:        {question}\nreceptionist: {result.output}\n")
+
+# Hand-off: the concierge continues the SAME conversation, with its own instructions
+question = "Which tour would you suggest for us, and on which day?"
+result = concierge.run_sync(question, message_history=history)
+print(f"guest:        {question}\nconcierge:    {result.output}")
+'@
+                   run = 'A hotel guest talks to the receptionist, then to the concierge'
+                   output = @'
+guest:        Hi, I'm Priya, room 412. I'm here until Sunday with my two kids.
+receptionist: Welcome, Priya, and thank you for staying with us in room 412 until Sunday; please let us know if there's anything we can do to make your stay with the kids more comfortable.
+
+guest:        Can someone help me book a boat tour?
+receptionist: I'd be happy to help you arrange a boat tour, Priya; I can connect you with our concierge desk, who can check availability and book one for you and your children.
+
+guest:        Which tour would you suggest for us, and on which day?
+concierge:    For a family with kids, a short harbor or sunset cruise is usually a good choice because it's relaxed and not too long. Which day works best for you, and how old are your children? Our concierge desk can check what's running and book it once you've decided.
+'@ }
+                @{ t = 'p'; x = 'The concierge got `message_history=history` from the receptionists runs, so it knew about the guests two kids without being told again, and suggested a family-friendly tour. It answered with **its own** instructions: instructions are not stored in the history and sent again (lecture 20), so each agent brings its own role. That is the clean way to transfer a chat to a specialist.' }
+                @{ t = 'table'; widths = @(2800, 3113, 3113); rows = @(
+                    ,@('', 'Delegation', 'Programmatic hand-off')
+                    ,@('Who decides the next step', 'The parent agent', 'Your code')
+                    ,@('The second agent runs', 'Inside a tool', 'After the first one ends')
+                    ,@('Good for', 'Help on a sub-task', 'Fixed pipelines, transfers between roles')
+                ) }
+
+                @{ t = 'h2'; x = 'How to run this lesson' }
+                @{ t = 'code'; label = 'Terminal (PowerShell)'; x = @'
+# 1. Activate the environment (the key is read from .env)
+.venv\Scripts\Activate.ps1
+
+# 2. Run both scripts
+python course_code\s11_multi_agent\p175_hand_off.py
+python course_code\s11_multi_agent\p176_pass_history.py
+'@ }
+                @{ t = 'table'; widths = @(4000, 5026); rows = @(
+                    ,@('If you see', 'Do this')
+                    ,@('The second agent repeats questions already answered', 'Pass `message_history=result.all_messages()` from the first agent.')
+                    ,@('The second agent behaves like the first one', 'Use `instructions=`, which each agent applies itself, rather than a `system_prompt`, which stays in the history.')
+                ) }
+
+                @{ t = 'callout'; kind = 'tip'; title = 'Try it yourself'; lines = @(
+                    '**1.** Change the email in Prompt #175 to a calm question. Which branch runs?'
+                    '**2.** In Prompt #176, pass only `result.new_messages()` of the last turn. What does the concierge still know?'
+                    '**3.** Add a third agent to Prompt #175 that checks the replys tone before it is sent.'
+                ) }
+                @{ t = 'h2'; x = 'Key takeaways' }
+                @{ t = 'bullets'; items = @(
+                    'Programmatic hand-off: your code runs agent A, then agent B.'
+                    'Put business rules between agents in plain Python.'
+                    'Pass `message_history` to let a second agent continue the same conversation.'
+                ) }
+            )
+        }
+
+        @{
+            n = 86
+            blocks = @(
+                @{ t = 'callout'; kind = 'idea'; title = 'The idea'; lines = @(
+                    'A **router** is a small, cheap agent whose only job is to choose: which team, which specialist, which workflow should handle a request. Its output is a `Literal` of possible routes, so your code can dispatch with a simple dictionary. Each specialist then has short, focused instructions, and you can add a specialist without touching the others.'
+                ) }
+
+                @{ t = 'h2'; x = 'Video outline' }
+                @{ t = 'steps'; items = @(
+                    'Prompt #177: a router that sends four messages to four teams.'
+                    'Prompt #178: the router plus three specialist agents.'
+                ) }
+
+                @{ t = 'prompt'; k = 1
+                   learn = 'How do I build a router agent in Pydantic AI that classifies a message into a fixed set of routes?'
+                   label = 'course_code/s11_multi_agent/p177_router.py'
+                   code = @'
+from typing import Literal
+
+from pydantic import BaseModel
+from pydantic_ai import Agent
+
+
+class Route(BaseModel):
+    team: Literal["billing", "technical", "sales", "human"]
+    reason: str
+
+
+router = Agent("anthropic:claude-haiku-5-5", output_type=Route,
+               instructions="Choose the team for a customer message. Use 'human' for complaints, "
+                            "threats or anything you are unsure about. Keep the reason under 10 words.")
+
+MESSAGES = [
+    "I was charged twice for my subscription this month.",
+    "The app crashes when I upload a photo larger than 10 MB.",
+    "Do you offer a discount for 50 licences?",
+    "This is the third time I write. I'm calling my lawyer.",
+]
+
+for message in MESSAGES:
+    route = router.run_sync(message).output
+    print(f"{route.team:<10} {message}\n           ({route.reason})")
+'@
+                   run = 'Four customer messages'
+                   output = @'
+billing    I was charged twice for my subscription this month.
+           (Duplicate subscription charge is a billing issue.)
+technical  The app crashes when I upload a photo larger than 10 MB.
+           (App crashes when uploading large photos; a bug report.)
+sales      Do you offer a discount for 50 licences?
+           (Customer asking about volume discount for 50 licences.)
+human      This is the third time I write. I'm calling my lawyer.
+           (Customer threatens legal action after repeated contacts; escalate.)
+'@ }
+                @{ t = 'p'; x = '`Literal["billing", "technical", "sales", "human"]` means the router can only answer one of four words, validated by Pydantic. The `reason` field makes each decision easy to check in your logs. The fourth message, a legal threat, went to `human` as the instructions asked: a router is a good place for safety rules, because every request passes through it.' }
+
+                @{ t = 'prompt'; k = 2
+                   learn = 'How do I dispatch a message to the right specialist agent after a router agent chooses the route?'
+                   label = 'course_code/s11_multi_agent/p178_dispatch.py'
+                   code = @'
+from typing import Literal
+
+from pydantic import BaseModel
+from pydantic_ai import Agent
+
+
+class Route(BaseModel):
+    team: Literal["billing", "technical", "sales"]
+
+
+router = Agent("anthropic:claude-haiku-5-5", output_type=Route,
+               instructions="Choose the team for a customer message.")
+
+SPECIALISTS = {  # each specialist: its own instructions (and could have its own tools and model)
+    "billing": Agent("anthropic:claude-haiku-5-5", instructions=(
+        "You are in billing. Refunds take 5 working days. Answer in two sentences.")),
+    "technical": Agent("anthropic:claude-haiku-5-5", instructions=(
+        "You are in tech support. Ask for the app version if it is missing. Answer in two sentences.")),
+    "sales": Agent("anthropic:claude-haiku-5-5", instructions=(
+        "You are in sales. Volume discounts: 10% from 20 licences, 20% from 50. Answer in two sentences.")),
+}
+
+
+def handle(message: str) -> str:
+    team = router.run_sync(message).output.team  # 1. decide
+    answer = SPECIALISTS[team].run_sync(message).output  # 2. dispatch
+    return f"[{team}] {answer}"
+
+
+for message in ["I was charged twice for my subscription this month.",
+                "The app crashes when I upload a big photo.",
+                "Do you offer a discount for 50 licences?"]:
+    print(f"> {message}\n  {handle(message)}\n")
+'@
+                   run = 'Three customer messages, routed and answered'
+                   output = @'
+> I was charged twice for my subscription this month.
+  [billing] I'm sorry you were charged twice for your subscription this month. Refunds for duplicate charges take 5 working days to process, so the extra payment should be returned within that time.
+
+> The app crashes when I upload a big photo.
+  [technical] I'm sorry the app is crashing during uploads. Could you tell me which app version you're using (found under Settings > About, or in the app store listing) and what device and OS you're on?
+
+> Do you offer a discount for 50 licences?
+  [sales] Yes, we offer a 20% discount for orders of 50 licences or more. Orders of 20 or more licences receive a 10% discount.
+'@ }
+                @{ t = 'p'; x = '`handle()` is two lines: the router decides, then `SPECIALISTS[team]` answers. Each specialist knows only its own facts: billing knows the refund time, sales knows the discount levels, tech support asks for the app version. Because the dictionary keys are the same words as the `Literal`, a route without a specialist is impossible.' }
+                @{ t = 'callout'; kind = 'tip'; title = 'Keep the router cheap'; lines = @(
+                    'The router runs on every request, so use a small, fast model and short instructions. Spend the money on the specialists that write the answers.'
+                ) }
+
+                @{ t = 'h2'; x = 'How to run this lesson' }
+                @{ t = 'code'; label = 'Terminal (PowerShell)'; x = @'
+# 1. Activate the environment (the key is read from .env)
+.venv\Scripts\Activate.ps1
+
+# 2. Run both scripts
+python course_code\s11_multi_agent\p177_router.py
+python course_code\s11_multi_agent\p178_dispatch.py
+'@ }
+                @{ t = 'table'; widths = @(4000, 5026); rows = @(
+                    ,@('If you see', 'Do this')
+                    ,@('`KeyError` in `SPECIALISTS[team]`', 'The `Literal` has a route without an agent. Add the agent, or remove the route.')
+                    ,@('Messages go to the wrong team', 'Describe each team in the routers instructions, with one example each.')
+                ) }
+
+                @{ t = 'callout'; kind = 'tip'; title = 'Try it yourself'; lines = @(
+                    '**1.** Add a "returns" team to both the `Literal` and the `SPECIALISTS` dictionary.'
+                    '**2.** Print `result.usage` for the router and for the specialist. Which costs more?'
+                    '**3.** Make the router return a list of teams, for messages that need two of them.'
+                ) }
+                @{ t = 'h2'; x = 'Key takeaways' }
+                @{ t = 'bullets'; items = @(
+                    'A router agent returns a route as a `Literal`.'
+                    'A dictionary maps each route to a specialist agent.'
+                    'Use a small, cheap model for the router.'
+                ) }
+            )
+        }
+
+        @{
+            n = 87
+            blocks = @(
+                @{ t = 'callout'; kind = 'idea'; title = 'The idea'; lines = @(
+                    'When a workflow has many steps, loops and branches, writing it as a chain of `if`s gets messy. **pydantic-graph**, the library that runs Pydantic AIs own agent loop, lets you write each step as a **node**: a dataclass with a `run` method that returns the next node, or `End` with the result. The return types define the edges, so the graph can even draw itself. This lecture uses no model at all, to show the mechanics.'
+                ) }
+
+                @{ t = 'h2'; x = 'Video outline' }
+                @{ t = 'steps'; items = @(
+                    'Prompt #179: an order workflow with three nodes and two ways to end.'
+                    'Prompt #180: the same graph drawn as a diagram and run step by step.'
+                ) }
+
+                @{ t = 'prompt'; k = 1
+                   learn = 'How do I build a graph with pydantic-graph? Show BaseNode subclasses that return the next node or End.'
+                   label = 'course_code/s11_multi_agent/p179_nodes_and_end.py'
+                   code = @'
+from __future__ import annotations
+
+from dataclasses import dataclass
+
+from pydantic_graph import BaseNode, End, GraphBuilder, GraphRunContext
+
+STOCK = {"lamp": 3, "sofa": 0}
+
+
+@dataclass
+class CheckStock(BaseNode[None, None, str]):  # a node is a dataclass with a run() method
+    item: str
+
+    async def run(self, ctx: GraphRunContext) -> TakePayment | End[str]:  # the return type = the edges
+        print(f"  CheckStock({self.item!r})")
+        if STOCK.get(self.item, 0) > 0:
+            return TakePayment(self.item)
+        return End(f"sorry, no {self.item} in stock")  # End stops the graph with a result
+
+
+@dataclass
+class TakePayment(BaseNode[None, None, str]):
+    item: str
+
+    async def run(self, ctx: GraphRunContext) -> Ship:
+        print(f"  TakePayment({self.item!r})")
+        return Ship(self.item)
+
+
+@dataclass
+class Ship(BaseNode[None, None, str]):
+    item: str
+
+    async def run(self, ctx: GraphRunContext) -> End[str]:
+        print(f"  Ship({self.item!r})")
+        return End(f"{self.item} shipped")
+
+
+builder = GraphBuilder(input_type=CheckStock, output_type=str)
+builder.add_reachable(CheckStock)  # finds TakePayment and Ship from the return types
+builder.add(builder.edge_from(builder.start_node).to(CheckStock))  # the graph starts at CheckStock
+graph = builder.build()
+
+for item in ["lamp", "sofa"]:
+    print(f"order: {item}")
+    print("result:", graph.run_sync(inputs=CheckStock(item)))
+'@
+                   run = 'No model call: order a lamp (in stock) and a sofa (out of stock)'
+                   output = @'
+order: lamp
+  CheckStock('lamp')
+  TakePayment('lamp')
+  Ship('lamp')
+result: lamp shipped
+order: sofa
+  CheckStock('sofa')
+result: sorry, no sofa in stock
+'@ }
+                @{ t = 'p'; x = 'Each node is a dataclass: its fields are the data it needs. `CheckStock.run` returns either `TakePayment` or `End`, and its return type says exactly that: `TakePayment | End[str]`. `GraphBuilder` reads those types: `add_reachable(CheckStock)` finds every node that can be reached from `CheckStock`, and `edge_from(start_node).to(CheckStock)` sets the entry point. The lamp went through three nodes; the sofa ended at the first.' }
+
+                @{ t = 'prompt'; k = 2
+                   learn = 'How do I run a pydantic-graph graph step by step, and draw it as a Mermaid diagram?'
+                   label = 'course_code/s11_multi_agent/p180_running_a_graph.py'
+                   code = @'
+from __future__ import annotations
+
+import asyncio
+from dataclasses import dataclass
+
+from pydantic_graph import BaseNode, End, EndMarker, GraphBuilder, GraphRunContext
+
+STOCK = {"lamp": 3, "sofa": 0}
+
+
+@dataclass
+class CheckStock(BaseNode[None, None, str]):
+    item: str
+
+    async def run(self, ctx: GraphRunContext) -> TakePayment | End[str]:
+        if STOCK.get(self.item, 0) > 0:
+            return TakePayment(self.item)
+        return End(f"sorry, no {self.item} in stock")
+
+
+@dataclass
+class TakePayment(BaseNode[None, None, str]):
+    item: str
+
+    async def run(self, ctx: GraphRunContext) -> Ship:
+        return Ship(self.item)
+
+
+@dataclass
+class Ship(BaseNode[None, None, str]):
+    item: str
+
+    async def run(self, ctx: GraphRunContext) -> End[str]:
+        return End(f"{self.item} shipped")
+
+
+builder = GraphBuilder(input_type=CheckStock, output_type=str)
+builder.add_reachable(CheckStock)
+builder.add(builder.edge_from(builder.start_node).to(CheckStock))
+graph = builder.build()
+
+print(graph.render())  # a Mermaid diagram: paste it into mermaid.live to see it
+
+
+async def main() -> None:
+    async with graph.iter(inputs=CheckStock("lamp")) as run:  # one step at a time
+        async for event in run:
+            if isinstance(event, EndMarker):
+                print("end:", event.value)
+            else:
+                for task in event:  # the node(s) about to run
+                    print("next:", task.inputs)
+
+
+asyncio.run(main())
+'@
+                   run = 'No model call: the order graph, drawn and run for a lamp'
+                   output = @'
+stateDiagram-v2
+  CheckStock
+  state decision <<choice>>
+  TakePayment
+  Ship
+
+  [*] --> CheckStock
+  CheckStock --> decision
+  decision --> TakePayment
+  decision --> [*]
+  TakePayment --> Ship
+  Ship --> [*]
+next: CheckStock(item='lamp')
+next: TakePayment(item='lamp')
+next: Ship(item='lamp')
+end: lamp shipped
+'@ }
+                @{ t = 'p'; x = '`graph.render()` returned a Mermaid diagram built from the return types; the `decision` is the branch after `CheckStock`. Paste it into mermaid.live to see the picture. `graph.iter(...)` runs the graph one step at a time, like `agent.iter` in lecture 69: each event lists the node about to run, and the `EndMarker` holds the result. That is where you log progress or stop a run.' }
+                @{ t = 'table'; widths = @(2900, 6126); rows = @(
+                    ,@('Piece', 'Role')
+                    ,@('`BaseNode[State, Deps, Output]`', 'A step; `run()` returns the next node or `End`')
+                    ,@('`End(value)`', 'Stops the graph; `value` is the result')
+                    ,@('`GraphBuilder(...)`', 'Collects nodes and edges; `build()` makes the graph')
+                    ,@('`graph.run_sync(inputs=Node(...))`', 'Runs from the first node to `End`')
+                    ,@('`graph.iter(...)`', 'Runs step by step')
+                    ,@('`graph.render()`', 'A Mermaid diagram of the graph')
+                ) }
+                @{ t = 'callout'; kind = 'warn'; title = 'Return types are required'; lines = @(
+                    'The graph is built from the return type of each `run` method. Write every possible next node in it, as in `TakePayment | End[str]`; a plain `BaseNode` raises `GraphSetupError`. Add `from __future__ import annotations` so a node can name a class defined below it.'
+                ) }
+
+                @{ t = 'h2'; x = 'How to run this lesson' }
+                @{ t = 'code'; label = 'Terminal (PowerShell)'; x = @'
+# 1. Activate the environment (the key is read from .env)
+.venv\Scripts\Activate.ps1
+
+# 2. No API key needed
+python course_code\s11_multi_agent\p179_nodes_and_end.py
+python course_code\s11_multi_agent\p180_running_a_graph.py
+'@ }
+                @{ t = 'table'; widths = @(4000, 5026); rows = @(
+                    ,@('If you see', 'Do this')
+                    ,@('`NameError` on a node class', 'Add `from __future__ import annotations` at the top of the file.')
+                    ,@('A node is missing from the diagram', 'It is not reachable: check the return types, and the class passed to `add_reachable`.')
+                ) }
+
+                @{ t = 'callout'; kind = 'tip'; title = 'Try it yourself'; lines = @(
+                    '**1.** Add a node `ApplyDiscount` between `TakePayment` and `Ship` for orders over 100 EUR.'
+                    '**2.** Paste the diagram of Prompt #180 into mermaid.live.'
+                    '**3.** In Prompt #180, stop the run after `TakePayment` with `break`.'
+                ) }
+                @{ t = 'h2'; x = 'Key takeaways' }
+                @{ t = 'bullets'; items = @(
+                    'A node is a dataclass with a `run` method that returns the next node or `End`.'
+                    'Return types define the edges; `GraphBuilder` reads them.'
+                    '`run_sync` runs the whole graph, `iter` runs it step by step, `render` draws it.'
+                ) }
+            )
+        }
+
+        @{
+            n = 88
+            blocks = @(
+                @{ t = 'callout'; kind = 'idea'; title = 'The idea'; lines = @(
+                    'Real workflows remember things: the drafts so far, the number of attempts, the results of earlier steps. In pydantic-graph that memory is the **state**: one object you create, pass to the run, and every node can read and change through `ctx.state`. Nodes can also run agents, which turns a graph into an agent workflow. And because the state is plain data, you can save it and resume later.'
+                ) }
+
+                @{ t = 'h2'; x = 'Video outline' }
+                @{ t = 'steps'; items = @(
+                    'Prompt #181: a guessing game that keeps its guesses in the state.'
+                    'Prompt #182: a writer agent and a reviewer agent in a loop.'
+                    'Prompt #183: a pipeline that crashes, saves its state and resumes.'
+                ) }
+
+                @{ t = 'prompt'; k = 1
+                   learn = 'How do I use state in a pydantic-graph graph, so all nodes can read and change shared data?'
+                   label = 'course_code/s11_multi_agent/p181_graph_state.py'
+                   code = @'
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+
+from pydantic_graph import BaseNode, End, GraphBuilder, GraphRunContext
+
+SECRET = 37
+
+
+@dataclass
+class Game:  # the state: one object that every node can read and change
+    low: int = 1
+    high: int = 100
+    guesses: list[int] = field(default_factory=list)
+
+
+@dataclass
+class Guess(BaseNode[Game, None, int]):
+    async def run(self, ctx: GraphRunContext[Game]) -> Check:
+        guess = (ctx.state.low + ctx.state.high) // 2  # halfway between what we know
+        ctx.state.guesses.append(guess)
+        return Check(guess)
+
+
+@dataclass
+class Check(BaseNode[Game, None, int]):
+    guess: int
+
+    async def run(self, ctx: GraphRunContext[Game]) -> Guess | End[int]:
+        if self.guess == SECRET:
+            return End(len(ctx.state.guesses))
+        if self.guess < SECRET:
+            ctx.state.low = self.guess + 1
+        else:
+            ctx.state.high = self.guess - 1
+        return Guess()
+
+
+builder = GraphBuilder(state_type=Game, input_type=Guess, output_type=int)
+builder.add_reachable(Guess)
+builder.add(builder.edge_from(builder.start_node).to(Guess))
+graph = builder.build()
+
+game = Game()
+tries = graph.run_sync(state=game, inputs=Guess())  # you create the state and pass it in
+print(f"found {SECRET} in {tries} guesses: {game.guesses}")
+print("final state:", game)
+'@
+                   run = 'No model call: guess the number 37 between 1 and 100'
+                   output = @'
+found 37 in 3 guesses: [50, 25, 37]
+final state: Game(low=26, high=49, guesses=[50, 25, 37])
+'@ }
+                @{ t = 'p'; x = '`Game` is the state: a dataclass created by your code and passed with `state=game`. `Guess` read the current range from `ctx.state`, `Check` narrowed it, and both appended to the same list. After the run, the `game` object you passed in still holds everything: the state is how a graph returns more than one value.' }
+
+                @{ t = 'prompt'; k = 2
+                   learn = 'How do I run Pydantic AI agents inside pydantic-graph nodes, for example a writer and a reviewer in a loop?'
+                   label = 'course_code/s11_multi_agent/p182_agent_in_node.py'
+                   code = @'
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+
+from pydantic import BaseModel
+from pydantic_ai import Agent
+from pydantic_graph import BaseNode, End, GraphBuilder, GraphRunContext
+
+
+class Review(BaseModel):
+    approved: bool
+    feedback: str
+
+
+writer = Agent("anthropic:claude-haiku-5-5", instructions="Write one slogan. Reply with the slogan only.")
+reviewer = Agent("anthropic:claude-haiku-5-5", output_type=Review, instructions=(
+    "You are a strict marketing reviewer. Approve a slogan only if it has fewer than 8 words, contains "
+    "the word 'Amsterdam' and a word about speed (fast, quick, minutes...). "
+    "Give feedback in one short sentence."))
+
+
+@dataclass
+class SloganState:
+    brief: str
+    drafts: list[str] = field(default_factory=list)
+
+
+@dataclass
+class Write(BaseNode[SloganState, None, str]):
+    feedback: str | None = None
+
+    async def run(self, ctx: GraphRunContext[SloganState]) -> ReviewDraft:
+        prompt = ctx.state.brief if self.feedback is None else (
+            f"{ctx.state.brief}\nYour last slogan: {ctx.state.drafts[-1]}\nFeedback: {self.feedback}")
+        slogan = (await writer.run(prompt)).output
+        ctx.state.drafts.append(slogan)
+        print(f"draft {len(ctx.state.drafts)}: {slogan}")
+        return ReviewDraft(slogan)
+
+
+@dataclass
+class ReviewDraft(BaseNode[SloganState, None, str]):
+    slogan: str
+
+    async def run(self, ctx: GraphRunContext[SloganState]) -> Write | End[str]:
+        review = (await reviewer.run(self.slogan)).output
+        print(f"  review: {'approved' if review.approved else 'rejected'}: {review.feedback}")
+        if review.approved or len(ctx.state.drafts) >= 4:  # stop after 4 drafts, approved or not
+            return End(self.slogan)
+        return Write(feedback=review.feedback)
+
+
+builder = GraphBuilder(state_type=SloganState, input_type=Write, output_type=str)
+builder.add_reachable(Write)
+builder.add(builder.edge_from(builder.start_node).to(Write))
+graph = builder.build()
+
+state = SloganState(brief="A slogan for 'Pedal Fix', a bike repair shop in Amsterdam.")
+print("final slogan:", graph.run_sync(state=state, inputs=Write()))
+'@
+                   run = 'A slogan for Pedal Fix, a bike repair shop in Amsterdam'
+                   output = @'
+draft 1: Get rolling again, Amsterdam.
+  review: rejected: The slogan contains 'Amsterdam' and has fewer than 8 words, but it lacks any word about speed such as fast, quick, or minutes.
+draft 2: Fast fixes, back on the road in minutes, Amsterdam.
+  review: approved: Approved: it has 7 words, includes 'Amsterdam', and uses speed language with 'Fast' and 'minutes'.
+final slogan: Fast fixes, back on the road in minutes, Amsterdam.
+'@ }
+                @{ t = 'p'; x = '`Write` ran the writer agent; `ReviewDraft` ran the reviewer, whose `Review` output decided the edge: `End` when approved, otherwise back to `Write` with the feedback. The loop stops after 4 drafts in any case, a guard every loop needs. Look closely: the reviewer said the final slogan has 7 words, but it has 9. Models are poor at counting; check measurable rules such as length in Python, and leave the reviewer the judgment.' }
+
+                @{ t = 'prompt'; k = 3
+                   learn = 'How do I persist the state of a pydantic-graph run, so a long workflow can resume after a crash?'
+                   label = 'course_code/s11_multi_agent/p183_persist_state.py'
+                   code = @'
+from __future__ import annotations
+
+import asyncio
+import json
+from dataclasses import asdict, dataclass
+from pathlib import Path
+
+from pydantic_ai import Agent
+from pydantic_graph import BaseNode, End, EndMarker, GraphBuilder, GraphRunContext
+
+SAVE_FILE = Path(__file__).parent / "pipeline_state.json"
+writer = Agent("anthropic:claude-haiku-5-5")
+
+
+@dataclass
+class Article:  # the state: everything the pipeline has produced so far
+    topic: str
+    outline: str = ""
+    draft: str = ""
+
+
+@dataclass
+class MakeOutline(BaseNode[Article, None, str]):
+    async def run(self, ctx: GraphRunContext[Article]) -> WriteDraft:
+        ctx.state.outline = (await writer.run(f"A 3-point outline about: {ctx.state.topic}. Points only.")).output
+        return WriteDraft()
+
+
+@dataclass
+class WriteDraft(BaseNode[Article, None, str]):
+    async def run(self, ctx: GraphRunContext[Article]) -> MakeTitle:
+        ctx.state.draft = (await writer.run(f"Write 60 words following this outline:\n{ctx.state.outline}")).output
+        return MakeTitle()
+
+
+@dataclass
+class MakeTitle(BaseNode[Article, None, str]):
+    async def run(self, ctx: GraphRunContext[Article]) -> End[str]:
+        title = (await writer.run(f"A title of at most 6 words for:\n{ctx.state.draft}\nTitle only.")).output
+        return End(title)
+
+
+NODES = {cls.__name__: cls for cls in (MakeOutline, WriteDraft, MakeTitle)}
+builder = GraphBuilder(state_type=Article, input_type=MakeOutline | WriteDraft | MakeTitle, output_type=str)
+builder.add_reachable(MakeOutline)
+start = builder.decision()  # the graph can start at ANY node: that is what makes resuming possible
+for node_type in NODES.values():
+    start = start.branch(builder.match_node(node_type))
+builder.add(builder.edge_from(builder.start_node).to(start))
+graph = builder.build()
+
+
+async def run(state: Article, first: BaseNode, crash_after: str | None = None) -> None:
+    async with graph.iter(state=state, inputs=first) as graph_run:
+        async for event in graph_run:
+            if isinstance(event, EndMarker):
+                print(f"  done. title: {event.value}")
+                SAVE_FILE.unlink(missing_ok=True)
+                return
+            if event[0].node_id not in NODES:  # skip the start decision: only real nodes are saved
+                continue
+            next_node = event[0].inputs
+            # Save after every step: the state, and the node that runs next
+            SAVE_FILE.write_text(json.dumps({"state": asdict(state), "next": type(next_node).__name__}))
+            print(f"  saved: next is {type(next_node).__name__}")
+            if type(next_node).__name__ == crash_after:
+                print("  *** crash! ***")
+                return
+
+
+print("run 1:")
+asyncio.run(run(Article(topic="why cities plant trees"), MakeOutline(), crash_after="WriteDraft"))
+
+print("run 2, from the file:")
+saved = json.loads(SAVE_FILE.read_text())
+state = Article(**saved["state"])
+print(f"  outline already done: {state.outline[:60]!r}...")
+asyncio.run(run(state, NODES[saved["next"]]()))
+'@
+                   run = 'A three-step article pipeline about why cities plant trees'
+                   output = @'
+run 1:
+  saved: next is MakeOutline
+  saved: next is WriteDraft
+  *** crash! ***
+run 2, from the file:
+  outline already done: '- **Cooling and health:** Tree canopy shades streets and bui'...
+  saved: next is WriteDraft
+  saved: next is MakeTitle
+  done. title: Urban Trees: Cooler, Cleaner, Healthier Cities
+'@ }
+                @{ t = 'p'; x = 'After every node, the script saved two things to JSON: the state and the name of the node to run next. Run 1 "crashed" before `WriteDraft`. Run 2 loaded the file and started the graph at `WriteDraft`, with the outline already in the state, so the outline was not paid for twice. To start at any node, the graph begins with a decision that has one `match_node` branch per node type. This version of pydantic-graph has no built-in persistence, so saving is your codes job, and it is only a few lines.' }
+
+                @{ t = 'h2'; x = 'How to run this lesson' }
+                @{ t = 'code'; label = 'Terminal (PowerShell)'; x = @'
+# 1. Activate the environment (the key is read from .env)
+.venv\Scripts\Activate.ps1
+
+# 2. Prompts #182 and #183 call the model several times
+python course_code\s11_multi_agent\p181_graph_state.py
+python course_code\s11_multi_agent\p182_agent_in_node.py
+python course_code\s11_multi_agent\p183_persist_state.py
+'@ }
+                @{ t = 'table'; widths = @(4000, 5026); rows = @(
+                    ,@('If you see', 'Do this')
+                    ,@('The loop never ends', 'Add a counter to the state and a limit, as `len(ctx.state.drafts) >= 4` does.')
+                    ,@('`RuntimeError: No branch matched inputs`', 'The graph cannot start at that node. Add a `match_node` branch for it.')
+                ) }
+
+                @{ t = 'callout'; kind = 'tip'; title = 'Try it yourself'; lines = @(
+                    '**1.** In Prompt #181, change `SECRET` to 1 and count the guesses.'
+                    '**2.** In Prompt #182, add a Python check: reject any slogan with 8 or more words before the reviewer sees it.'
+                    '**3.** In Prompt #183, crash before `MakeTitle` instead and resume.'
+                ) }
+                @{ t = 'h2'; x = 'Key takeaways' }
+                @{ t = 'bullets'; items = @(
+                    'The state is one object shared by all nodes through `ctx.state`.'
+                    'Nodes can run agents; their output decides the next node.'
+                    'Save the state and the next node after each step to resume later.'
+                ) }
+            )
+        }
+
+        @{
+            n = 89
+            blocks = @(
+                @{ t = 'callout'; kind = 'idea'; title = 'The idea'; lines = @(
+                    'Time for the section project: a **research team**. A planner splits a question into a few sub-questions; researchers search the web for each one at the same time; a writer turns their findings into a sourced report. Each agent lives in its own file and has one job, and a small orchestrator connects them with one shared usage and one budget.'
+                ) }
+
+                @{ t = 'h2'; x = 'Video outline' }
+                @{ t = 'steps'; items = @(
+                    'Prompt #184: the planner, with a `ResearchPlan` output.'
+                    'Prompt #185: the researcher, with web search and a `Findings` output.'
+                    'Prompt #186: the writer, on a stronger model.'
+                    'Prompt #187: the orchestrator runs the team.'
+                ) }
+
+                @{ t = 'prompt'; k = 1
+                   learn = 'How do I build a planner agent in Pydantic AI that splits a research topic into independent questions?'
+                   label = 'course_code/s11_multi_agent/p184_planner.py'
+                   code = @'
+from pydantic import BaseModel, Field
+from pydantic_ai import Agent
+
+
+class ResearchPlan(BaseModel):
+    goal: str = Field(description="What the final report must answer, in one sentence")
+    questions: list[str] = Field(min_length=2, max_length=3,
+                                 description="Independent questions of at most 15 words, each answerable by one web search")
+
+
+planner = Agent("anthropic:claude-haiku-5-5", output_type=ResearchPlan, instructions=(
+    "You plan research for a team. Split the topic into 2 or 3 independent questions "
+    "that can be researched at the same time."))
+
+if __name__ == "__main__":  # runs only when you start this file, not when p187 imports it
+    plan = planner.run_sync("Is it worth switching from pip to uv for Python projects?").output
+    print("goal:", plan.goal)
+    for i, q in enumerate(plan.questions, 1):
+        print(f"  {i}. {q}")
+'@
+                   run = 'Is it worth switching from pip to uv for Python projects?'
+                   output = @'
+goal: Determine whether switching from pip to uv for Python project dependency and environment management is worthwhile, and under what circumstances.
+  1. What are uv's speed benefits over pip in benchmarks?
+  2. What features does uv offer beyond pip, like lockfiles?
+  3. What are known drawbacks or compatibility issues of uv versus pip?
+'@ }
+                @{ t = 'p'; x = '`ResearchPlan` limits the plan to 2 or 3 questions of at most 15 words. The limit on length matters: in a first version the questions were long, and the researchers sent them almost word for word as search queries. The code under `if __name__ == "__main__":` runs only when you start this file; when Prompt #187 imports `planner`, it does not.' }
+
+                @{ t = 'prompt'; k = 2
+                   learn = 'How do I give a Pydantic AI agent web search, and get its findings with sources as structured output?'
+                   label = 'course_code/s11_multi_agent/p185_researcher.py'
+                   code = @'
+from pydantic import BaseModel, Field
+from pydantic_ai import Agent
+from pydantic_ai.capabilities import WebSearch
+
+
+class Findings(BaseModel):
+    question: str
+    answer: str = Field(description="What the sources say, in at most 3 sentences, with numbers if any")
+    sources: list[str] = Field(description="URLs you used")
+
+
+researcher = Agent("anthropic:claude-sonnet-5-5", output_type=Findings,
+                   capabilities=[WebSearch(max_uses=4)],  # the provider searches the web; at most 4 searches
+                   instructions="Research the question on the web with short search queries (3 to 6 words). "
+                                "Only state what your sources say.")
+
+if __name__ == "__main__":
+    result = researcher.run_sync("How much faster is uv than pip when installing packages?")
+    f = result.output
+    print(f.answer)
+    for url in f.sources:
+        print("  source:", url)
+    print(f"web searches: {result.usage.details.get('web_search_requests', 0)}, cost: ${result.usage.cost:.4f}")
+'@
+                   run = 'How much faster is uv than pip when installing packages?'
+                   output = @'
+Astral, uv's developer, claims it is 10–100x faster than pip. Real-world tests vary: Real Python measured JupyterLab installing in 2.618s with uv versus 21.409s with pip (about 8x), and one blog saw 45s versus 3s (15x). Pythonspeed notes that uv is still faster than pip with optimized setups, but by a much smaller margin, and one CI report found only about 10x.
+  source: https://realpython.com/uv-vs-pip/
+  source: https://pythonspeed.com/articles/faster-pip-installs/
+  source: https://www.raulcarini.dev/blog/why-use-uv-over-pip
+  source: https://www.kunalganglani.com/blog/uv-vs-pip-python
+  source: https://tsv.one/articles/uv-in-production-caveats
+web searches: 3, cost: $0.0929
+'@ }
+                @{ t = 'p'; x = '`WebSearch(max_uses=4)` lets the provider search the web for the agent: no API of your own, and the search results stay on the providers side. Search costs extra (here about 9 cents for 3 searches on Sonnet). We chose Sonnet because in our tests Haiku sometimes sent badly formed search requests that the provider rejected; this is exactly checklist item 2 of lecture 82: the right model for each job. The answer quotes numbers and lists the sources it used.' }
+
+                @{ t = 'prompt'; k = 3
+                   learn = 'How do I build a writer agent in Pydantic AI that turns research findings into a short Markdown report?'
+                   label = 'course_code/s11_multi_agent/p186_writer.py'
+                   code = @'
+from pydantic_ai import Agent
+
+# A stronger model for the final text: the team can mix models
+writer = Agent("anthropic:claude-sonnet-5-5", instructions=(
+    "You write short research reports in Markdown: a title, a 2-sentence answer, one section per finding, "
+    "and a 'Sources' list. Use only the findings you are given. Max 200 words."))
+
+if __name__ == "__main__":
+    findings = """Goal: Should a small team use SQLite or PostgreSQL for a new internal app?
+Finding 1: SQLite needs no server and handles many read-heavy apps well (source: https://sqlite.org/whentouse.html).
+Finding 2: PostgreSQL handles many concurrent writers and has more data types (source: https://www.postgresql.org/about/)."""
+    print(writer.run_sync(findings).output)
+'@
+                   run = 'Two hand-written findings about SQLite and PostgreSQL'
+                   output = @'
+# SQLite vs. PostgreSQL for a New Internal App
+
+**Answer:** A small team building a read-heavy internal app should consider SQLite, since it needs no server and is simple to run. If the app will have many concurrent writers or need richer data types, PostgreSQL is the better fit.
+
+## Finding 1: SQLite is serverless and suits read-heavy apps
+
+SQLite requires no separate database server, and it handles many read-heavy applications well. This lowers setup and maintenance overhead for a small team.
+
+## Finding 2: PostgreSQL supports concurrent writes and richer types
+
+PostgreSQL handles many concurrent writers and offers a wider range of data types. This matters if the app expects heavy simultaneous updates or more complex data.
+
+## Sources
+
+- SQLite, "Appropriate Uses For SQLite": https://sqlite.org/whentouse.html
+- PostgreSQL, "About": https://www.postgresql.org/about/
+'@ }
+                @{ t = 'p'; x = 'The writer is tested here on its own, with two findings written by hand: no planner and no web search needed. Testing each agent alone is one of the main benefits of a team (checklist item 5). It followed the format in its instructions: title, short answer, one section per finding and a sources list.' }
+
+                @{ t = 'prompt'; k = 4
+                   learn = 'How do I orchestrate a team of Pydantic AI agents: a planner, parallel researchers with web search, and a writer, with shared usage and limits?'
+                   label = 'course_code/s11_multi_agent/p187_research_team.py'
+                   code = @'
+import asyncio
+import time
+
+from pydantic_ai import UsageLimits
+from pydantic_ai.usage import RunUsage
+
+from p184_planner import planner  # the three agents from the previous prompts
+from p185_researcher import researcher
+from p186_writer import writer
+
+TOPIC = "Is it worth switching from pip to uv for Python projects?"
+
+
+async def main() -> None:
+    t0 = time.perf_counter()
+    usage = RunUsage()  # one usage object for the whole team
+    limits = UsageLimits(request_limit=25)  # and one budget
+
+    plan = (await planner.run(TOPIC, usage=usage, usage_limits=limits)).output
+    print(f"[planner] {len(plan.questions)} questions ({time.perf_counter() - t0:.0f}s)")
+
+    # The researchers work at the same time, one per question
+    results = await asyncio.gather(*(researcher.run(q, usage=usage, usage_limits=limits) for q in plan.questions))
+    findings = [r.output for r in results]
+    for f in findings:
+        print(f"[researcher] {f.question} -> {len(f.sources)} sources")
+    print(f"[researchers] done ({time.perf_counter() - t0:.0f}s)")
+
+    notes = f"Goal: {plan.goal}\n" + "\n".join(
+        f"Finding {i}: {f.question} {f.answer} (sources: {', '.join(f.sources)})" for i, f in enumerate(findings, 1))
+    report = (await writer.run(notes, usage=usage, usage_limits=limits)).output
+    print(f"[writer] done ({time.perf_counter() - t0:.0f}s)\n")
+
+    print(report)
+    print(f"\nteam total: {usage.requests} requests, {usage.details.get('web_search_requests', 0)} web searches, "
+          f"{usage.total_tokens:,} tokens, ${usage.cost:.4f}")
+
+
+asyncio.run(main())
+'@
+                   run = 'Is it worth switching from pip to uv for Python projects?'
+                   output = @'
+[planner] 3 questions (1s)
+[researcher] What are the speed benchmarks of uv versus pip for installs? -> 1 sources
+[researcher] Does uv fully support pip workflows, requirements files, and virtual environments? -> 4 sources
+[researcher] What are known drawbacks or limitations of uv compared to pip? -> 5 sources
+[researchers] done (20s)
+[writer] done (27s)
+
+# Is Switching from pip to uv Worth It?
+
+**Answer:** Probably yes for most projects, since uv is much faster in the one benchmark source found and mostly works as a drop-in replacement for pip. Legacy projects and setups that depend on pip-specific config should be tested first, because uv is stricter and not an exact pip clone.
+
+## Speed
+One third-party article (pip 24.0 vs uv 0.1.0) reports uv installing pandas in 1.22s vs 2.62s, numpy+scipy+torch in 3.5s vs 14.8s (4.2×), and resolving a 50+ package file in 5.1s vs 28.4s (5.6×). These figures are unverified against Astral's own benchmarks.
+
+## Compatibility and migration effort
+`uv pip install`, `uv pip install -r requirements.txt`, `uv pip compile`, and virtual environments all work. Differences that affect migration:
+- It ignores pip.conf and PIP_INDEX_URL.
+- It supports only some pip options and subcommands.
+- It requires a virtual environment by default.
+- Compiled requirements files may not be portable across platforms or Python versions.
+
+## Drawbacks
+uv's docs say it is stricter than pip and may reject packages pip accepts. It doesn't compile .pyc files by default, requires opt-in for pre-releases, and can resolve differently depending on requirement order. Other write-ups report no .egg support, partial plugin support, trouble with legacy projects, and a larger cache.
+
+## Sources
+- https://medium.com/@surendhan10/uv-vs-pip-a-professional-comparison-of-python-package-managers-8af6ab180cb1
+- https://docs.astral.sh/uv/pip/compatibility/
+- https://docs.astral.sh/uv/pip/environments/
+- https://pypi.org/project/uv/0.1.16/
+- https://scrapbox.io/nikkie-memos/Compatibility_with_pip_and_pip-tools_(uv_docs)
+- https://keyholesoftware.com/uv-python-package-manager-features-setup/
+- https://medium.com/@VidhyaES/uv-vs-pip-pythons-newest-package-manager-takes-on-its-oldest-32b88dfe6847
+- https://blog.kusho.ai/uv-pip-killer-or-yet-another-package-manager/
+- https://www.kunalganglani.com/blog/uv-vs-pip-python
+
+team total: 5 requests, 12 web searches, 107,253 tokens, $0.3643
+'@ }
+                @{ t = 'p'; x = 'The orchestrator is plain Python: plan, then `asyncio.gather` for the researchers (lecture 65), then write. All runs share one `RunUsage` and one `UsageLimits`, so the last line is the true cost of the team: 5 requests, 12 web searches, about 36 cents. The three researchers worked at the same time, so the whole report took less than 30 seconds. The report keeps the sources of each finding and says which figures it could not verify.' }
+                @{ t = 'table'; widths = @(2200, 2600, 4226); rows = @(
+                    ,@('Agent', 'Model', 'Why')
+                    ,@('Planner', 'Haiku', 'A short, structured plan: a cheap model is enough')
+                    ,@('Researcher', 'Sonnet + web search', 'Reliable tool use matters more than price')
+                    ,@('Writer', 'Sonnet', 'The text the reader sees')
+                ) }
+                @{ t = 'callout'; kind = 'idea'; title = 'End of Section 11'; lines = @(
+                    'You can now build agent teams with delegation, hand-off, routing and graphs. Section 12 connects agents to the outside world through protocols: MCP for tools, A2A for agent-to-agent calls, and AG-UI for frontends.'
+                ) }
+
+                @{ t = 'h2'; x = 'How to run this lesson' }
+                @{ t = 'code'; label = 'Terminal (PowerShell)'; x = @'
+# 1. Activate the environment (the key is read from .env)
+.venv\Scripts\Activate.ps1
+
+# 2. The team run uses web search on Sonnet (about 35 cents)
+python course_code\s11_multi_agent\p184_planner.py
+python course_code\s11_multi_agent\p185_researcher.py
+python course_code\s11_multi_agent\p186_writer.py
+python course_code\s11_multi_agent\p187_research_team.py
+'@ }
+                @{ t = 'table'; widths = @(4000, 5026); rows = @(
+                    ,@('If you see', 'Do this')
+                    ,@('`ModuleNotFoundError: No module named p184_planner`', 'Run Prompt #187 as a file (`python course_code\s11_multi_agent\p187_research_team.py`), so Python finds the files next to it.')
+                    ,@('A finding has no sources', 'The researcher ran out of searches. Raise `max_uses`, or make the question narrower.')
+                ) }
+
+                @{ t = 'callout'; kind = 'tip'; title = 'Try it yourself'; lines = @(
+                    '**1.** Research a topic of your own with Prompt #187.'
+                    '**2.** Add a fact-checker agent between the researchers and the writer.'
+                    '**3.** Turn the team into a graph (lecture 88) that saves its state after every step.'
+                ) }
+                @{ t = 'h2'; x = 'Key takeaways' }
+                @{ t = 'bullets'; items = @(
+                    'A team: planner, parallel researchers, writer, each in its own file.'
+                    'Plain Python orchestrates them, with shared usage and one budget.'
+                    'Choose the model per agent: cheap where you can, strong where it matters.'
+                ) }
+            )
+        }
     )
 }
