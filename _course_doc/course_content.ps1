@@ -9260,5 +9260,607 @@ python course_code\s08_async_streaming\p145_rich_chat.py
                 ) }
             )
         }
+
+        @{
+            n = 71
+            blocks = @(
+                @{ t = 'callout'; kind = 'idea'; title = 'The idea'; lines = @(
+                    'A prompt does not have to be only text. Pass `run_sync` a **list** instead of a string, and each item becomes part of the same user message: text, an image from the web (`ImageUrl`), or the bytes of a file on your disk (`BinaryContent`). The model reads them all together, and everything you learned about structured output still works.'
+                ) }
+
+                @{ t = 'h2'; x = 'Video outline' }
+                @{ t = 'steps'; items = @(
+                    'Prompt #146: ask about a photo on the web with `ImageUrl`.'
+                    'Prompt #147: read the numbers of a local chart into a list of Pydantic models.'
+                ) }
+
+                @{ t = 'prompt'; k = 1
+                   learn = 'How do I send an image URL to a Pydantic AI agent together with a question?'
+                   label = 'course_code/s09_multimodal/p146_image_url.py'
+                   code = @'
+from pydantic_ai import Agent, ImageUrl
+
+agent = Agent("anthropic:claude-haiku-5-5", instructions="Answer in two sentences.")
+
+photo = ImageUrl("https://storage.googleapis.com/download.tensorflow.org/example_images/YellowLabradorLooking_new.jpg")
+result = agent.run_sync(["What breed is this dog, and what is it doing?", photo])  # a list: text + image
+
+print(result.output)
+print("input tokens:", result.usage.input_tokens)  # the image counts as input tokens too
+'@
+                   run = 'What breed is this dog, and what is it doing? (+ a photo from the web)'
+                   output = @'
+This appears to be a yellow Labrador Retriever, recognizable by its short coat, broad head, and sturdy build. The dog is standing still on grass, looking off to the left with its tail raised, as if alert to something outside the frame.
+input tokens: 561
+'@ }
+                @{ t = 'p'; x = 'The prompt was a list: a question and an `ImageUrl`. Claude can fetch images itself, so Pydantic AI sent it only the URL; for a provider that cannot, Pydantic AI downloads the image first and sends the bytes. The image was not free: together with the question it came to 561 input tokens. Larger images cost more.' }
+
+                @{ t = 'prompt'; k = 2
+                   learn = 'How do I send a local image file to a Pydantic AI agent with BinaryContent, and extract data from it into Pydantic models?'
+                   label = 'course_code/s09_multimodal/p147_local_image.py'
+                   code = @'
+from pathlib import Path
+
+from pydantic import BaseModel
+from pydantic_ai import Agent, BinaryContent
+
+
+class MonthSales(BaseModel):
+    month: str
+    sales_k_eur: float
+
+
+agent = Agent("anthropic:claude-haiku-5-5", output_type=list[MonthSales])
+
+chart = BinaryContent.from_path(Path(__file__).parent / "files" / "sales_chart.png")  # bytes + media type
+print("sending", chart.media_type, f"{len(chart.data):,} bytes")
+
+result = agent.run_sync(["Read the monthly sales from this chart.", chart])
+for m in result.output:
+    print(f"{m.month:<4} {m.sales_k_eur:>5.1f}  {'#' * round(m.sales_k_eur / 4)}")
+best = max(result.output, key=lambda m: m.sales_k_eur)
+print(f"best month: {best.month}, total: {sum(m.sales_k_eur for m in result.output):.0f}k EUR")
+'@
+                   run = 'Read the monthly sales from files/sales_chart.png'
+                   output = @'
+sending image/png 14,035 bytes
+Jan   42.0  ##########
+Feb   47.0  ############
+Mar   55.0  ##############
+Apr   38.0  ##########
+May   61.0  ###############
+Jun   74.0  ##################
+best month: Jun, total: 317k EUR
+'@ }
+                @{ t = 'p'; x = '`BinaryContent.from_path` reads the bytes and guesses the media type from the file extension (`image/png`). The output type was `list[MonthSales]`, so the chart came back as six validated objects, ready for your own code: here a text bar chart, the best month and the total. Every value matches the chart, because the numbers are printed on the bars; on a chart without labels, the model can only estimate from the bar heights.' }
+                @{ t = 'table'; widths = @(2900, 6126); rows = @(
+                    ,@('Class', 'Use it for')
+                    ,@('`ImageUrl(url)`', 'An image on the web')
+                    ,@('`BinaryContent.from_path(path)`', 'Any local file: image, PDF, audio...')
+                    ,@('`BinaryContent(data=..., media_type=...)`', 'Bytes you already have, from a database or an upload')
+                ) }
+
+                @{ t = 'h2'; x = 'How to run this lesson' }
+                @{ t = 'code'; label = 'Terminal (PowerShell)'; x = @'
+# 1. Activate the environment (the key is read from .env)
+.venv\Scripts\Activate.ps1
+
+# 2. Both scripts use Claude Haiku (images cost input tokens)
+python course_code\s09_multimodal\p146_image_url.py
+python course_code\s09_multimodal\p147_local_image.py
+'@ }
+                @{ t = 'table'; widths = @(4000, 5026); rows = @(
+                    ,@('If you see', 'Do this')
+                    ,@('`FileNotFoundError: File not found`', 'Run the script from the course folder, or check that `files/sales_chart.png` exists.')
+                    ,@('The model says it cannot see an image', 'Make sure the image is an item of the list, not inside the text string.')
+                ) }
+
+                @{ t = 'callout'; kind = 'tip'; title = 'Try it yourself'; lines = @(
+                    '**1.** In Prompt #146, use the URL of any photo you like and ask the model to count something in it.'
+                    '**2.** Add a field `trend: str` and change the output type of Prompt #147 to a model with `months` and `trend`.'
+                    '**3.** Send two images in one prompt and ask what they have in common.'
+                ) }
+                @{ t = 'h2'; x = 'Key takeaways' }
+                @{ t = 'bullets'; items = @(
+                    'Pass a list to `run_sync`: text and files in one user message.'
+                    '`ImageUrl` for web images, `BinaryContent.from_path` for local files.'
+                    'Structured output works with images: read charts, forms and screenshots into models.'
+                ) }
+            )
+        }
+
+        @{
+            n = 72
+            blocks = @(
+                @{ t = 'callout'; kind = 'idea'; title = 'The idea'; lines = @(
+                    'PDFs work like images: a `DocumentUrl` for a file on the web, or `BinaryContent` for a file on your disk. Claude reads every page, both the text and the page as an image, so it understands tables and layout too. That makes it easy to ask questions about contracts, papers and policies, but a long PDF means many input tokens.'
+                ) }
+
+                @{ t = 'h2'; x = 'Video outline' }
+                @{ t = 'steps'; items = @(
+                    'Prompt #148: three questions about a 15-page research paper on arxiv.org.'
+                    'Prompt #149: a question and a follow-up about a local company policy.'
+                ) }
+
+                @{ t = 'prompt'; k = 1
+                   learn = 'How do I send a PDF from a URL to a Pydantic AI agent with DocumentUrl and ask questions about it?'
+                   label = 'course_code/s09_multimodal/p148_document_url.py'
+                   code = @'
+from pydantic_ai import Agent, DocumentUrl
+
+agent = Agent("anthropic:claude-haiku-5-5", instructions="Answer in three short bullet points.")
+
+# "Attention Is All You Need", 15 pages. The URL has no .pdf ending, so say what the file is
+paper = DocumentUrl("https://arxiv.org/pdf/1706.03762", media_type="application/pdf")
+result = agent.run_sync([
+    "What problem does this paper solve, what is the new architecture called, "
+    "and what BLEU score did it reach on English-to-German translation?",
+    paper,
+])
+
+print(result.output)
+u = result.usage
+print(f"\n{u.input_tokens:,} input tokens, ${u.cost:.4f}")  # every page is read: PDFs are not free
+'@
+                   run = 'Three questions about "Attention Is All You Need" (arxiv.org)'
+                   output = @'
+- **Problem:** Dominant sequence transduction models (e.g., RNNs/LSTMs and CNNs with encoder-decoder attention) rely on sequential computation, which limits parallelization and makes long-range dependencies hard to learn and slow to train.
+- **Architecture:** The Transformer, a network based solely on attention mechanisms (multi-head self-attention), with no recurrence or convolutions.
+- **BLEU score:** 28.4 on WMT 2014 English-to-German (the big Transformer model), beating previous best results, including ensembles, by over 2 BLEU.
+
+38,408 input tokens, $0.0039
+'@ }
+                @{ t = 'p'; x = 'All three answers are right, including the exact BLEU score (28.4) from one of its tables. Reading 15 pages took 38,408 input tokens, which on Haiku cost less than half a cent; on a larger model the same PDF costs several times more. Pydantic AI guesses the media type from the end of the URL, and this one has no `.pdf` ending, so the script says it explicitly with `media_type="application/pdf"`.' }
+
+                @{ t = 'prompt'; k = 2
+                   learn = 'How do I send a local PDF to a Pydantic AI agent with BinaryContent, and ask follow-up questions without sending the file again?'
+                   label = 'course_code/s09_multimodal/p149_local_pdf.py'
+                   code = @'
+from pathlib import Path
+
+from pydantic_ai import Agent, BinaryContent
+
+agent = Agent("anthropic:claude-haiku-5-5",
+              instructions="Answer only from the policy. Quote the section number you used.")
+
+policy = BinaryContent.from_path(Path(__file__).parent / "files" / "travel_policy.pdf")
+
+history = []
+for question in ["Can I claim a hotel night in Berlin that cost 190 EUR?",
+                 "And a taxi in London at 23:15?"]:
+    # The PDF is sent once, in the first message; follow-ups reuse it through the history
+    prompt = [question, policy] if not history else question
+    result = agent.run_sync(prompt, message_history=history)
+    history = result.all_messages()
+    print(f"> {question}\n  {result.output}\n")
+'@
+                   run = 'Can I claim a hotel night in Berlin that cost 190 EUR? / And a taxi in London at 23:15?'
+                   output = @'
+> Can I claim a hotel night in Berlin that cost 190 EUR?
+  No, not in full. Section 2 sets the maximum hotel rate for Berlin at 160 EUR per night, including taxes. A 190 EUR night is 30 EUR over that limit, so the policy supports claiming at most 160 EUR. The policy doesn't say what happens to the excess, so check with expenses@northwind.example before submitting.
+
+> And a taxi in London at 23:15?
+  Yes, under Section 4, taxis are reimbursed between 22:00 and 06:00, and 23:15 falls within that window. Section 4 also says to use public transport where possible, so the taxi should be justified by the time of day, not just convenience.
+
+Submit the receipt within 30 days of the trip, with the date, merchant, amount, and currency, as Section 5 requires.
+'@ }
+                @{ t = 'p'; x = 'Both answers came from the two-page `travel_policy.pdf` and quote the section they used, as the instructions asked. The follow-up "And a taxi..." only made sense with the first turn, so it went with `message_history` (lecture 56). The script attaches the PDF only to the first question, but remember that the history contains it: every later turn sends the PDF again, and pays its tokens again.' }
+                @{ t = 'callout'; kind = 'tip'; title = 'Keep long documents cheap'; lines = @(
+                    'For many questions about one long PDF, look at prompt caching for your provider, or extract the text once and send only the relevant pages. A history processor (lecture 61) can also drop the document from old turns.'
+                ) }
+
+                @{ t = 'h2'; x = 'How to run this lesson' }
+                @{ t = 'code'; label = 'Terminal (PowerShell)'; x = @'
+# 1. Activate the environment (the key is read from .env)
+.venv\Scripts\Activate.ps1
+
+# 2. Prompt #148 downloads a 15-page paper (about half a cent on Haiku)
+python course_code\s09_multimodal\p148_document_url.py
+python course_code\s09_multimodal\p149_local_pdf.py
+'@ }
+                @{ t = 'table'; widths = @(4000, 5026); rows = @(
+                    ,@('If you see', 'Do this')
+                    ,@('`ValueError: Could not infer media type from document URL`', 'The URL does not end in `.pdf`. Add `media_type="application/pdf"`.')
+                    ,@('The answer is not in the document', 'Tell the agent to answer **only** from the document and to quote where it found the answer.')
+                ) }
+
+                @{ t = 'callout'; kind = 'tip'; title = 'Try it yourself'; lines = @(
+                    '**1.** Ask Prompt #148 for the number of attention heads in the base model. Check the answer in the paper.'
+                    '**2.** In Prompt #149, print `result.usage.input_tokens` for each turn. How much does the second turn cost?'
+                    '**3.** Give Prompt #149 an output type with `allowed: bool`, `max_amount_eur: float | None` and `section: str`.'
+                ) }
+                @{ t = 'h2'; x = 'Key takeaways' }
+                @{ t = 'bullets'; items = @(
+                    '`DocumentUrl` for PDFs on the web, `BinaryContent` for local ones.'
+                    'Set `media_type` when the URL does not end in `.pdf`.'
+                    'Every page costs input tokens, and a PDF in the history is sent again each turn.'
+                ) }
+            )
+        }
+
+        @{
+            n = 73
+            blocks = @(
+                @{ t = 'callout'; kind = 'idea'; title = 'The idea'; lines = @(
+                    'Audio and video work the same way, with `AudioUrl` and `VideoUrl`. The difference is the provider: Claude reads text, images and PDFs, but not audio or video. For audio you can use an OpenAI audio model; for video you need Gemini. Because Pydantic AI hides those differences, the code stays the same and only the model string changes.'
+                ) }
+
+                @{ t = 'h2'; x = 'Video outline' }
+                @{ t = 'steps'; items = @(
+                    'Prompt #150: a voicemail turned into a `CallBack` model by an OpenAI audio model.'
+                    'Prompt #151: a question about a YouTube video, answered by Gemini.'
+                ) }
+
+                @{ t = 'prompt'; k = 1
+                   learn = 'How do I send an audio file to a Pydantic AI agent with AudioUrl, and get structured data out of a voice message?'
+                   label = 'course_code/s09_multimodal/p150_audio_url.py'
+                   code = @'
+from pydantic import BaseModel
+from pydantic_ai import Agent, AudioUrl
+
+
+class CallBack(BaseModel):
+    caller: str
+    company: str
+    reason: str
+    phone: str
+    call_back_before: str
+
+
+# Claude does not accept audio, so this lesson uses OpenAI's audio model (Chat Completions API)
+agent = Agent("openai-chat:gpt-audio-1.5", output_type=CallBack)
+
+voicemail = AudioUrl("https://raw.githubusercontent.com/luiscoco/Pydantic-AI-Course/main/"
+                     "course_code/s09_multimodal/files/voicemail.wav")
+result = agent.run_sync(["Who called me, and what do I need to do?", voicemail])
+
+for field, value in result.output:
+    print(f"{field:<16} {value}")
+'@
+                   run = 'Who called me, and what do I need to do? (+ files/voicemail.wav)'
+                   output = @'
+caller           Marta Ruiz
+company          Bright Smile Dental
+reason           Calling to confirm your check-up on Thursday, the 3rd of December at 3:30 PM
+phone            020 7946 0518
+call_back_before Wednesday
+'@ }
+                @{ t = 'p'; x = 'The model listened to a 20-second voicemail and filled every field of `CallBack`, even turning the spoken "0 2 0, 7 9 4 6, 0 5 1 8" into a phone number. The model string starts with `openai-chat:` because OpenAI accepts audio only through its Chat Completions API; plain `openai:` uses the newer Responses API, which does not. The WAV file lives in this courses GitHub repository, so the URL works for everybody.' }
+
+                @{ t = 'prompt'; k = 2
+                   learn = 'How do I send a video to a Pydantic AI agent with VideoUrl? Which providers support video input?'
+                   label = 'course_code/s09_multimodal/p151_video_url.py'
+                   code = @'
+from pydantic_ai import Agent, VideoUrl
+
+# Video input needs a Gemini model: Claude and OpenAI raise NotImplementedError for VideoUrl
+agent = Agent("google:gemini-3.8-flash", instructions="Answer in three short sentences.")
+
+video = VideoUrl("https://www.youtube.com/watch?v=aqz-KE-bpKQ")  # "Big Buck Bunny", Blender Foundation
+result = agent.run_sync(["Describe what happens in the first minute of this video.", video])
+
+print(result.output)
+print("input tokens:", result.usage.input_tokens)
+'@
+                   run = 'Describe what happens in the first minute of this video.' }
+                @{ t = 'p'; x = 'Gemini is the provider that accepts video, including YouTube links, so this prompt needs a `GOOGLE_API_KEY` in your `.env` file (free from Google AI Studio, see lecture 23). We show no output because this course runs on Claude and OpenAI; run it with your own key. Video is expensive: Gemini samples the frames and the soundtrack, so even a short clip uses thousands of tokens.' }
+                @{ t = 'table'; widths = @(2400, 1656, 1656, 1656, 1658); rows = @(
+                    ,@('Input', 'Claude', 'OpenAI', 'Gemini', 'Class')
+                    ,@('Images', 'Yes', 'Yes', 'Yes', '`ImageUrl`')
+                    ,@('PDFs', 'Yes', 'Yes', 'Yes', '`DocumentUrl`')
+                    ,@('Audio', 'No', 'Audio models only', 'Yes', '`AudioUrl`')
+                    ,@('Video', 'No', 'No', 'Yes', '`VideoUrl`')
+                ) }
+                @{ t = 'callout'; kind = 'warn'; title = 'Check the provider first'; lines = @(
+                    'Sending audio or video to a model that cannot read it fails before any request is made: `NotImplementedError: Unsupported binary content type in Anthropic user prompts: audio/wav`. If one agent must handle every kind of file, choose the model per run with `model=`, as in lecture 23.'
+                ) }
+
+                @{ t = 'h2'; x = 'How to run this lesson' }
+                @{ t = 'code'; label = 'Terminal (PowerShell)'; x = @'
+# 1. Activate the environment (OPENAI_API_KEY and GOOGLE_API_KEY are read from .env)
+.venv\Scripts\Activate.ps1
+
+# 2. Prompt #150 needs OPENAI_API_KEY and Prompt #151 needs GOOGLE_API_KEY in .env
+python course_code\s09_multimodal\p150_audio_url.py
+python course_code\s09_multimodal\p151_video_url.py
+'@ }
+                @{ t = 'table'; widths = @(4000, 5026); rows = @(
+                    ,@('If you see', 'Do this')
+                    ,@('`NotImplementedError: AudioUrl is not supported in Anthropic`', 'Claude does not read audio. Use `openai-chat:gpt-audio-1.5` or a Gemini model.')
+                    ,@('`Content blocks are expected to be either text or image_url type`', 'That OpenAI model does not accept audio. Use an audio model such as `gpt-audio-1.5`.')
+                    ,@('`UserError: Set the GOOGLE_API_KEY environment variable`', 'Add your Gemini key to `.env`, or skip Prompt #151.')
+                ) }
+
+                @{ t = 'callout'; kind = 'tip'; title = 'Try it yourself'; lines = @(
+                    '**1.** Record your own voice message as WAV or MP3 and send it with `BinaryContent.from_path`.'
+                    '**2.** Add a field `urgent: bool` to `CallBack`. Does the model think this call is urgent?'
+                    '**3.** With a Gemini key, ask Prompt #151 for a list of the characters in the video as a Pydantic model.'
+                ) }
+                @{ t = 'h2'; x = 'Key takeaways' }
+                @{ t = 'bullets'; items = @(
+                    '`AudioUrl` and `VideoUrl` work like images, but fewer providers support them.'
+                    'Audio: OpenAI audio models (with `openai-chat:`) or Gemini. Video: Gemini.'
+                    'The code stays the same; only the model string changes.'
+                ) }
+            )
+        }
+
+        @{
+            n = 74
+            blocks = @(
+                @{ t = 'callout'; kind = 'idea'; title = 'The idea'; lines = @(
+                    'Reasoning models can **think** before they answer: they write a private chain of reasoning, then the final answer. Lecture 22 set how hard Claude thinks. Here you turn thinking on and off with the `thinking` key of `ModelSettings`, which Pydantic AI translates for every provider, and you read what the model thought from its `ThinkingPart`.'
+                ) }
+
+                @{ t = 'h2'; x = 'Video outline' }
+                @{ t = 'steps'; items = @(
+                    'Prompt #152: one puzzle, two providers, thinking off and on.'
+                    'Prompt #153: print the thinking summary and the answer separately.'
+                ) }
+
+                @{ t = 'prompt'; k = 1
+                   learn = 'How do I turn thinking on and off in Pydantic AI model settings, so that it works the same way for Claude and OpenAI?'
+                   label = 'course_code/s09_multimodal/p152_thinking_settings.py'
+                   code = @'
+import time
+
+from pydantic_ai import Agent
+from pydantic_ai.settings import ModelSettings
+
+# thinking=True is set once, on the agent, and works the same way on every provider
+agent = Agent("anthropic:claude-haiku-5-5", instructions="Give only the final answer, in one sentence.",
+              model_settings=ModelSettings(thinking=True, max_tokens=8000))
+
+puzzle = ("Ana, Ben and Carla each have one meeting: at 9, 10 or 11. Ben's meeting is not at 9. "
+          "Carla's meeting is right after Ana's. Who meets at 11?")
+
+for model in ["anthropic:claude-haiku-5-5", "openai:gpt-5.6-luna"]:
+    for thinking in [False, True]:
+        t0 = time.perf_counter()
+        result = agent.run_sync(puzzle, model=model, model_settings=ModelSettings(thinking=thinking))
+        u = result.usage
+        print(f"{model:<27} thinking={thinking!s:<5} {time.perf_counter() - t0:4.1f}s  "
+              f"thinking tokens: {u.output_reasoning_tokens:>4}  -> {result.output}")
+'@
+                   run = 'Ana, Ben and Carla each have one meeting... Who meets at 11?'
+                   output = @'
+anthropic:claude-haiku-5-5  thinking=False  1.9s  thinking tokens:    0  -> Ana meets at 11 (her meeting is at 11 with Carla at... wait, let me check).
+
+Carla's meeting is right after Ana's, so Ana and Carla occupy consecutive slots: either Ana at 9 and Carla at 10, or Ana at 10 and Carla at 11. Ben cannot be at 9.
+
+If Ana is at 9 and Carla at 10, Ben is at 11, which fits.
+If Ana is at 10 and Carla at 11, Ben is at 9, which violates the condition.
+
+So Ben meets at 11.
+anthropic:claude-haiku-5-5  thinking=True   2.7s  thinking tokens:  150  -> Ben meets at 11.
+openai:gpt-5.6-luna         thinking=False  9.6s  thinking tokens:    0  -> Carla meets at 11.
+openai:gpt-5.6-luna         thinking=True   2.1s  thinking tokens:   80  -> Ben meets at 11.
+'@ }
+                @{ t = 'p'; x = 'The right answer is Ben. Without thinking, Haiku "thought out loud" in its answer: it started with a wrong guess, corrected itself and ignored the instruction to give only the final answer. OpenAI simply answered wrong. With `thinking=True`, both models reasoned first (150 and 80 thinking tokens) and gave a clean, correct sentence. The agent set `thinking=True` and `max_tokens=8000`; each run overrode only `thinking`, and kept `max_tokens`.' }
+                @{ t = 'table'; widths = @(2600, 6426); rows = @(
+                    ,@('`thinking=`', 'Meaning')
+                    ,@('`True`', 'Think, with the providers default effort')
+                    ,@('`False`', 'Do not think (or as little as the model allows)')
+                    ,@('`"low"` ... `"max"`', 'Think with a given effort (lecture 22)')
+                ) }
+
+                @{ t = 'prompt'; k = 2
+                   learn = 'How do I read the thinking of a reasoning model in Pydantic AI? Show the ThinkingPart separately from the answer.'
+                   label = 'course_code/s09_multimodal/p153_thinking_parts.py'
+                   code = @'
+import textwrap
+
+from pydantic_ai import Agent, TextPart, ThinkingPart
+
+agent = Agent("anthropic:claude-haiku-5-5", model_settings={"thinking": True, "max_tokens": 8000})
+
+result = agent.run_sync(
+    "Three boxes are labelled 'apples', 'oranges' and 'mixed', and every label is wrong. "
+    "You may take one fruit from one box. Which box do you pick from, and why? Answer in two sentences."
+)
+
+for part in result.response.parts:  # the last ModelResponse: thinking first, then the answer
+    if isinstance(part, ThinkingPart):
+        print(f"THINKING ({len(part.content)} characters, a summary written by the model):")
+        print(textwrap.indent(textwrap.shorten(part.content, 700), "  "))
+    elif isinstance(part, TextPart):
+        print("ANSWER:")
+        print(textwrap.indent(textwrap.fill(part.content, 100), "  "))
+print("\nresult.output has only the answer:", result.output == result.response.text)
+'@
+                   run = 'The three mislabelled boxes puzzle'
+                   output = @'
+THINKING (339 characters, a summary written by the model):
+  I'm working through the classic box puzzle: the box labeled "mixed" must actually hold only one kind of fruit, so I'm checking what a single draw would reveal about the other labels. I'm checking the remaining labels: since the "apples" label is also wrong, that box must hold oranges, which leaves the "oranges" label as the mixed box.
+ANSWER:
+  Pick from the box labelled 'mixed'. Since its label is wrong, it must contain only apples or only
+  oranges, so one fruit tells you its contents, and the other two boxes' labels then identify the
+  remaining contents.
+
+result.output has only the answer: True
+'@ }
+                @{ t = 'p'; x = '`result.response` is the last `ModelResponse` of the run, and its parts came in order: a `ThinkingPart`, then a `TextPart` with the answer. `result.output` contains only the answer. Claude does not return its raw thinking but a summary written by the model, here 339 characters; you are still billed for every thinking token. With `thinking=True`, Pydantic AI asks for that summary automatically; `thinking_summary=False` turns it off.' }
+                @{ t = 'callout'; kind = 'tip'; title = 'When to turn thinking on'; lines = @(
+                    'Use it for logic, maths, planning and multi-step tool use. Leave it off for simple chat, translation or extraction, where it only adds time and tokens. Show thinking to developers when debugging, not usually to end users.'
+                ) }
+
+                @{ t = 'h2'; x = 'How to run this lesson' }
+                @{ t = 'code'; label = 'Terminal (PowerShell)'; x = @'
+# 1. Activate the environment (the key is read from .env)
+.venv\Scripts\Activate.ps1
+
+# 2. Prompt #152 also uses OPENAI_API_KEY
+python course_code\s09_multimodal\p152_thinking_settings.py
+python course_code\s09_multimodal\p153_thinking_parts.py
+'@ }
+                @{ t = 'table'; widths = @(4000, 5026); rows = @(
+                    ,@('If you see', 'Do this')
+                    ,@('The answer is cut off when thinking is on', 'Thinking tokens count toward `max_tokens`. Give thinking runs a larger limit, such as 8000.')
+                    ,@('The `ThinkingPart` is empty', 'The model chose not to think for an easy question, or `thinking_summary` is `False`.')
+                ) }
+
+                @{ t = 'callout'; kind = 'tip'; title = 'Try it yourself'; lines = @(
+                    '**1.** In Prompt #152, try `thinking="high"`. Do the answers or the token counts change?'
+                    '**2.** Stream Prompt #153 with `run_stream_events` and print the thinking deltas as they arrive.'
+                    '**3.** Find a question that Haiku gets wrong without thinking but right with it.'
+                ) }
+                @{ t = 'h2'; x = 'Key takeaways' }
+                @{ t = 'bullets'; items = @(
+                    '`ModelSettings(thinking=True)` turns thinking on for any provider.'
+                    'Run settings override only the keys they set.'
+                    'Thinking arrives as a `ThinkingPart` before the answer; `result.output` holds only the answer.'
+                ) }
+            )
+        }
+
+        @{
+            n = 75
+            blocks = @(
+                @{ t = 'callout'; kind = 'idea'; title = 'The idea'; lines = @(
+                    'Time for a project: an expense assistant. You take a photo of a receipt, and the agent turns it into a validated `Expense` record: merchant, date, amount, currency and category. Then you process a whole folder of receipts at once and save them in a CSV file that any spreadsheet can open. It combines images (lecture 71), structured output (Section 4) and concurrency (lecture 65).'
+                ) }
+
+                @{ t = 'h2'; x = 'Video outline' }
+                @{ t = 'steps'; items = @(
+                    'Prompt #154: one receipt photo into an `Expense` model.'
+                    'Prompt #155: every receipt in a folder, read at the same time and appended to `expenses.csv`.'
+                ) }
+
+                @{ t = 'prompt'; k = 1
+                   learn = 'How do I extract a receipt photo into a validated Pydantic model with Pydantic AI: merchant, date, total, currency and category?'
+                   label = 'course_code/s09_multimodal/p154_receipt_to_expense.py'
+                   code = @'
+from datetime import date
+from pathlib import Path
+from typing import Literal
+
+from pydantic import BaseModel, Field
+from pydantic_ai import Agent, BinaryContent
+
+
+class Expense(BaseModel):
+    merchant: str
+    date: date
+    total: float = Field(gt=0, description="The amount actually paid, tip included")
+    currency: str = Field(pattern=r"^[A-Z]{3}$", description="ISO 4217 code, e.g. EUR")
+    category: Literal["meals", "transport", "lodging", "other"]
+    note: str = Field(description="Anything an expense reviewer should know, in a few words")
+
+
+agent = Agent("anthropic:claude-haiku-5-5", output_type=Expense,
+              instructions="Extract the expense from the receipt photo.")
+
+receipt = BinaryContent.from_path(Path(__file__).parent / "files" / "receipts" / "receipt_2.png")
+expense = agent.run_sync(["Here is my receipt.", receipt]).output
+
+print(repr(expense))
+print(f"\n{expense.date:%d %b %Y}  {expense.merchant}: {expense.total:.2f} {expense.currency} ({expense.category})")
+'@
+                   run = 'files/receipts/receipt_2.png (a London taxi receipt)'
+                   output = @'
+Expense(merchant='City Cabs London', date=datetime.date(2026, 11, 18), total=27.6, currency='GBP', category='transport', note='Taxi Paddington Stn to Hotel Russell WC1, 4.2 mi; fare £24.60 plus £3.00 tip, paid by card')
+
+18 Nov 2026  City Cabs London: 27.60 GBP (transport)
+'@ }
+                @{ t = 'p'; x = 'The model read a London taxi receipt and filled every field. Pydantic did the checking: `date` became a real `datetime.date`, `total` had to be positive, `currency` had to match three capital letters, and `category` had to be one of four words. The `description` of `total` told the model to include the tip, so it chose £27.60 rather than the £24.60 fare. If any rule had failed, the model would have been asked to try again (lecture 32).' }
+
+                @{ t = 'prompt'; k = 2
+                   learn = 'How do I process a folder of receipt photos with Pydantic AI at the same time and save the expenses to a CSV file?'
+                   label = 'course_code/s09_multimodal/p155_expenses_csv.py'
+                   code = @'
+import asyncio
+import csv
+from datetime import date
+from pathlib import Path
+from typing import Literal
+
+from pydantic import BaseModel, Field
+from pydantic_ai import Agent, BinaryContent
+
+HERE = Path(__file__).parent
+CSV_FILE = HERE / "expenses.csv"
+
+
+class Expense(BaseModel):
+    merchant: str
+    date: date
+    total: float = Field(gt=0, description="The amount actually paid, tip included")
+    currency: str = Field(pattern=r"^[A-Z]{3}$", description="ISO 4217 code, e.g. EUR")
+    category: Literal["meals", "transport", "lodging", "other"]
+    note: str = Field(description="Anything an expense reviewer should know, in a few words")
+
+
+agent = Agent("anthropic:claude-haiku-5-5", output_type=Expense,
+              instructions="Extract the expense from the receipt photo.")
+
+
+async def read_receipt(path: Path) -> dict:
+    result = await agent.run(["Here is my receipt.", BinaryContent.from_path(path)])
+    return {"file": path.name, **result.output.model_dump()}  # a flat dict: one CSV row
+
+
+async def main() -> None:
+    files = sorted((HERE / "files" / "receipts").glob("*.png"))
+    rows = await asyncio.gather(*(read_receipt(f) for f in files))  # all receipts at once
+
+    new_file = not CSV_FILE.exists()
+    with CSV_FILE.open("a", newline="", encoding="utf-8") as f:
+        writer = csv.DictWriter(f, fieldnames=rows[0].keys())
+        if new_file:
+            writer.writeheader()  # the header only once, when the file is created
+        writer.writerows(rows)
+
+    for r in rows:
+        print(f"{r['file']:<14} {r['date']}  {r['merchant'][:18]:<18} {r['total']:>8.2f} {r['currency']}"
+              f"  {r['category']:<9} {r['note']}")
+    print(f"\n{len(rows)} rows appended to {CSV_FILE.name}")
+
+
+asyncio.run(main())
+'@
+                   run = 'All three receipts in files/receipts/'
+                   output = @'
+receipt_1.png  2026-11-14  Café Aurora           28.20 EUR  meals     Lunch for one or more: 2x Prato do dia, 1x Água 0.5L, 1x Café; paid by Visa; IVA 13% included
+receipt_2.png  2026-11-18  City Cabs London      27.60 GBP  transport Taxi Paddington Stn to Hotel Russell WC1, 4.2 mi; fare £24.60 plus £3.00 tip, paid by card
+receipt_3.png  2026-11-21  Hotel Konig          333.50 EUR  lodging   2 nights plus breakfast and minibar; paid by Mastercard, total 333,50 EUR incl. 21,82 VAT
+
+3 rows appended to expenses.csv
+'@ }
+                @{ t = 'p'; x = 'Three receipts in three languages and two currencies, read at the same time with `asyncio.gather`. The German hotel receipt writes decimals with commas ("333,50"), yet the total arrived as the number 333.5. `model_dump()` turned each `Expense` into a dict, and `csv.DictWriter` wrote one row per receipt, with the header only when the file is new. Open `expenses.csv` in Excel or Google Sheets to see the result.' }
+                @{ t = 'callout'; kind = 'warn'; title = 'Running it twice adds the rows twice'; lines = @(
+                    'The script appends to `expenses.csv`, so every run adds three more rows. In a real app, skip receipts that are already in the file, for example by keeping the file name as a key, or delete `expenses.csv` before running again.'
+                ) }
+                @{ t = 'callout'; kind = 'idea'; title = 'End of Section 9'; lines = @(
+                    'Your agents now read images, PDFs, audio and video, and think before they answer. Section 10 is about reliability: handling errors, retries, rate limits and costs, and keeping a human in the loop.'
+                ) }
+
+                @{ t = 'h2'; x = 'How to run this lesson' }
+                @{ t = 'code'; label = 'Terminal (PowerShell)'; x = @'
+# 1. Activate the environment (the key is read from .env)
+.venv\Scripts\Activate.ps1
+
+# 2. One receipt, then the whole folder (Prompt #155 creates expenses.csv)
+python course_code\s09_multimodal\p154_receipt_to_expense.py
+python course_code\s09_multimodal\p155_expenses_csv.py
+'@ }
+                @{ t = 'table'; widths = @(4000, 5026); rows = @(
+                    ,@('If you see', 'Do this')
+                    ,@('`UnexpectedModelBehavior: Exceeded maximum retries`', 'The model kept breaking a rule, such as the currency pattern. Make the field description clearer (lecture 29).')
+                    ,@('Rows appear twice in `expenses.csv`', 'You ran the script twice. Delete the file and run once.')
+                ) }
+
+                @{ t = 'callout'; kind = 'tip'; title = 'Try it yourself'; lines = @(
+                    '**1.** Photograph a real receipt with your phone, put it in `files/receipts/` and run Prompt #155 again.'
+                    '**2.** Add the travel policy PDF of Prompt #149 to the prompt and a field `policy_issue: str | None`. Does the agent notice the beer on the hotel bill?'
+                    '**3.** Convert every total to euros with a tool that calls the Frankfurter API from Prompt #133.'
+                ) }
+                @{ t = 'h2'; x = 'Key takeaways' }
+                @{ t = 'bullets'; items = @(
+                    'A receipt photo plus an output type gives a validated record.'
+                    'Field descriptions and constraints guide the model and check its answer.'
+                    '`gather` reads many files at once; `model_dump()` plus `csv.DictWriter` saves them.'
+                ) }
+            )
+        }
     )
 }
