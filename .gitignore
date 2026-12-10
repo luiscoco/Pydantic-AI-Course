@@ -35,3 +35,6 @@ course_code/s12_mcp/notes.json
 # Created when the section 13 scripts run
 course_code/s13_rag/rag.db
 course_code/s13_rag/library.db
+
+# Created when the section 14 tests run
+.pytest_cache/

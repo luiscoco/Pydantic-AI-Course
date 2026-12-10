@@ -14320,5 +14320,1237 @@ python course_code\s13_rag\p213_page_numbers.py
                 ) }
             )
         }
+
+        @{
+            n = 103
+            blocks = @(
+                @{ t = 'callout'; kind = 'idea'; title = 'The idea'; lines = @(
+                    'A normal function returns the same result for the same input, so a test can compare it with one exact value. An agent does not: run the same email three times and you get three different replies. The answer is not to stop testing, but to test the right things: the **structure** of the output, the **decisions** (category, urgency), the **tool calls**, and the **facts** a reply must contain. This section tests one agent from every side: a ticket triage agent for Ridgeway Cycles, the bike shop of Section 13.'
+                ) }
+
+                @{ t = 'h2'; x = 'Video outline' }
+                @{ t = 'steps'; items = @(
+                    'The agent under test: a triage agent with two tools and a structured output.'
+                    'Prompt #214: the same email three times, and what changed.'
+                    'What to test, what not to test, and the three tools of this section: tests, evals and traces.'
+                ) }
+
+                @{ t = 'prompt'; k = 1
+                   learn = 'Why is testing an AI agent different from testing normal code? Show me what changes and what stays the same when I run the same email through an agent three times.'
+                   label = 'course_code/s14_testing/p214_triage_agent.py'
+                   code = @'
+from dataclasses import dataclass
+from typing import Literal
+
+from pydantic import BaseModel, Field
+from pydantic_ai import Agent, RunContext
+
+ORDERS = {"RC-1001": "delivered on 2 December", "RC-1002": "delayed at the warehouse, new delivery date 18 December"}
+POLICIES = {
+    "returns": "Returns are accepted within 30 days of delivery, with fewer than 50 km on the bike.",
+    "repairs": "The workshop repairs any brand of bike; a standard service costs 65 GBP.",
+    "delivery": "Bikes arrive in 3 to 5 working days; delayed orders can be cancelled for a full refund.",
+}
+
+
+@dataclass
+class Deps:
+    orders: dict[str, str]  # the order database, injected so that tests can use their own
+
+
+class Triage(BaseModel):
+    category: Literal["refund", "delivery", "repair", "other"]
+    urgent: bool = Field(description="True if the customer is angry or needs the bike within a few days")
+    reply: str = Field(description="A short, polite reply to the customer")
+
+
+triage_agent = Agent("anthropic:claude-haiku-5-5", deps_type=Deps, output_type=Triage, instructions=(
+    "You triage customer emails for Ridgeway Cycles, a bike shop. If the email mentions an order number, "
+    "look it up with order_status before you reply. Use shop_policy when a rule of the shop applies. "
+    "The reply has at most two sentences."))
+
+
+@triage_agent.tool
+def order_status(ctx: RunContext[Deps], order_id: str) -> str:
+    """Get the status of an order, such as RC-1001."""
+    return ctx.deps.orders.get(order_id.upper(), f"There is no order {order_id}.")
+
+
+@triage_agent.tool_plain
+def shop_policy(topic: Literal["returns", "repairs", "delivery"]) -> str:
+    """Get the shop's rules about returns, repairs or delivery."""
+    return POLICIES[topic]
+
+
+def tool_calls(messages) -> list[str]:
+    """The tool calls in a run, as text such as order_status(order_id='RC-1002')."""
+    return [f"{p.tool_name}({', '.join(f'{k}={v!r}' for k, v in p.args_as_dict().items())})"
+            for m in messages for p in m.parts if p.part_kind == "tool-call" and p.tool_name != "final_result"]
+
+
+if __name__ == "__main__":
+    email = "My order RC-1002 still hasn't arrived and I need the bike for a race on Saturday!"
+    for i in range(3):  # the same email, three runs
+        result = triage_agent.run_sync(email, deps=Deps(ORDERS))
+        t = result.output
+        print(f"Run {i + 1}: category={t.category} urgent={t.urgent} tools={tool_calls(result.all_messages())}")
+        print(f"  {t.reply}")
+'@
+                   run = 'My order RC-1002 still hasn''t arrived and I need the bike for a race on Saturday! (three times)'
+                   output = @'
+Run 1: category=delivery urgent=True tools=["order_status(order_id='RC-1002')", "shop_policy(topic='delivery')"]
+  Your order RC-1002 is delayed at our warehouse, with a new delivery date of 18 December, so unfortunately it won't arrive in time for Saturday's race. If you'd like, you can cancel it for a full refund under our delivery policy.
+Run 2: category=delivery urgent=True tools=["order_status(order_id='RC-1002')"]
+  I'm sorry, order RC-1002 has been delayed at our warehouse and its new delivery date is 18 December, which is likely too late for your Saturday race. Please reply to this email or contact us so we can look at options for getting you a bike in time.
+Run 3: category=delivery urgent=True tools=["order_status(order_id='RC-1002')", "shop_policy(topic='delivery')"]
+  Order RC-1002 is delayed at our warehouse, with a new delivery date of 18 December, so it will not arrive before Saturday's race. If you need the bike sooner, you can cancel the order for a full refund under our delivery policy.
+'@ }
+                @{ t = 'p'; x = 'Three runs, three different replies: a test that compares the reply with one exact sentence would fail on almost every run. Even the tools changed: `shop_policy` was called in runs 1 and 3, not in run 2, so run 2 did not offer the refund. But several things stayed the same in every run: the category, the urgency, the `order_status` call with the right order number, and the fact "18 December" in the reply. Those are what you test.' }
+                @{ t = 'table'; widths = @(3000, 2400, 3626); rows = @(
+                    ,@('What to check', 'Stable?', 'How (lecture)')
+                    ,@('Your code around the agent: routing, tools, deps', 'Yes, it is normal code', 'Unit tests with a fake model (104 to 107)')
+                    ,@('Structure of the output', 'Yes, Pydantic validates it', 'Free with `output_type`')
+                    ,@('Decisions: category, urgency, tool calls', 'Mostly', 'Evals over many cases, as a percentage (108)')
+                    ,@('Facts in the reply', 'Mostly', '`"18 December" in reply`, or an evaluator (109)')
+                    ,@('Tone and helpfulness', 'No exact answer', 'An LLM as a judge (109)')
+                    ,@('Exact wording', 'No', 'Do not test it')
+                ) }
+                @{ t = 'callout'; kind = 'tip'; title = 'Tests, evals and traces'; lines = @(
+                    '**Tests** (lectures 104 to 107) replace the model with a fake one: they are fast, free and always give the same result, and they test your code. **Evals** (108 and 109) run the real model on many cases and measure how often it is right. **Traces** (110 and 111) show what happened in each real run, in development and in production.'
+                ) }
+
+                @{ t = 'h2'; x = 'How to run this lesson' }
+                @{ t = 'code'; label = 'Terminal (PowerShell)'; x = @'
+# 1. Activate the environment (the key is read from .env)
+.venv\Scripts\Activate.ps1
+
+# 2. Run the same email three times
+python course_code\s14_testing\p214_triage_agent.py
+'@ }
+                @{ t = 'table'; widths = @(4000, 5026); rows = @(
+                    ,@('If you see', 'Do this')
+                    ,@('Your three runs are the same', 'That happens with short answers. Run it again, or ask for a longer reply in the instructions.')
+                ) }
+
+                @{ t = 'callout'; kind = 'tip'; title = 'Try it yourself'; lines = @(
+                    '**1.** Run it with `model_settings={"temperature": 0}`. Are the three replies the same now? Are they always?'
+                    '**2.** Write down three facts that any good reply to this email must contain. You will check facts like these in lecture 109.'
+                ) }
+                @{ t = 'h2'; x = 'Key takeaways' }
+                @{ t = 'bullets'; items = @(
+                    'The same input gives different outputs: never test the exact wording.'
+                    'Test structure, decisions, tool calls and facts, and your own code around the agent.'
+                    'Fake models for tests, real models for evals, traces to see what happened.'
+                ) }
+            )
+        }
+
+        @{
+            n = 104
+            blocks = @(
+                @{ t = 'callout'; kind = 'idea'; title = 'The idea'; lines = @(
+                    '`TestModel` is a fake model that comes with Pydantic AI. It needs no API key and makes no network call: it calls your tools with valid arguments, then returns an output that matches your `output_type`. It does not understand anything, so it cannot test whether the agent is smart. It tests everything else: that the agent runs, that the tools work, that the output validates, and that your code handles the result.'
+                ) }
+
+                @{ t = 'h2'; x = 'Video outline' }
+                @{ t = 'steps'; items = @(
+                    'Prompt #215: the triage agent with `TestModel`, and `custom_output_args` to choose the output.'
+                    'Prompt #216: what `TestModel` does with the tools, and the tool schemas it receives.'
+                ) }
+
+                @{ t = 'prompt'; k = 1
+                   learn = 'How do I test a Pydantic AI agent without calling a real model? Show me TestModel, and how to choose the output it returns.'
+                   label = 'course_code/s14_testing/p215_test_model.py'
+                   code = @'
+import time
+
+from pydantic_ai.models.test import TestModel
+
+from p214_triage_agent import ORDERS, Deps, triage_agent
+
+start = time.perf_counter()
+result = triage_agent.run_sync("My order RC-1002 is late.", deps=Deps(ORDERS), model=TestModel())  # no API call
+print(f"output:  {result.output!r}")
+print(f"usage:   {result.usage}")
+print(f"time:    {(time.perf_counter() - start) * 1000:.0f} ms")
+
+# custom_output_args: choose the output, to test the code that uses it
+model = TestModel(custom_output_args={"category": "refund", "urgent": True, "reply": "We are sorry."})
+print(f"custom:  {triage_agent.run_sync('Refund please!', deps=Deps(ORDERS), model=model).output!r}")
+'@
+                   run = 'My order RC-1002 is late. (with TestModel)'
+                   output = @'
+output:  Triage(category='refund', urgent=False, reply='a')
+usage:   RunUsage(input_tokens=135, output_tokens=29, requests=2, tool_calls=2)
+time:    178 ms
+custom:  Triage(category='refund', urgent=True, reply='We are sorry.')
+'@ }
+                @{ t = 'p'; x = 'The run took 178 milliseconds and cost nothing. The output is valid but meaningless: `TestModel` picked the first allowed category and the string "a". The token counts are estimates made by `TestModel`, not real tokens. `custom_output_args` sets the output, so you can test what your code does with a refund, an urgent email or any other case. The model is passed with `model=` here; lecture 106 replaces it without touching the code that runs the agent.' }
+
+                @{ t = 'prompt'; k = 2
+                   learn = 'Does TestModel call my agent''s tools? Show me which tools it calls, with which arguments, and how to see the tool schemas it received.'
+                   label = 'course_code/s14_testing/p216_test_model_tools.py'
+                   code = @'
+from pydantic_ai.models.test import TestModel
+
+from p214_triage_agent import ORDERS, Deps, triage_agent
+
+model = TestModel()  # call_tools="all" by default: every tool is called once, with valid arguments
+result = triage_agent.run_sync("Hi", deps=Deps(ORDERS), model=model)
+
+for message in result.all_messages():
+    for part in message.parts:
+        if part.part_kind == "tool-call":
+            print(f"call    {part.tool_name}({part.args})")
+        elif part.part_kind == "tool-return":
+            print(f"return  {part.tool_name} -> {part.content!r}")
+
+print("\nWhat the model was offered:")
+for tool in model.last_model_request_parameters.function_tools:  # the schemas sent to a real model
+    print(f"  {tool.name}: {tool.description!r}  {tool.parameters_json_schema['properties']}")
+
+only_policy = TestModel(call_tools=["shop_policy"])  # call only the tools you name
+result = triage_agent.run_sync("Hi", deps=Deps(ORDERS), model=only_policy)
+print("\ncall_tools=['shop_policy'] ->", [p.tool_name for m in result.all_messages() for p in m.parts
+                                          if p.part_kind == "tool-call"])
+'@
+                   run = 'Hi (with TestModel)'
+                   output = @'
+call    order_status({'order_id': 'a'})
+call    shop_policy({'topic': 'returns'})
+return  order_status -> 'There is no order a.'
+return  shop_policy -> 'Returns are accepted within 30 days of delivery, with fewer than 50 km on the bike.'
+call    final_result({'category': 'refund', 'urgent': False, 'reply': 'a'})
+return  final_result -> 'Final result processed.'
+
+What the model was offered:
+  order_status: 'Get the status of an order, such as RC-1001.'  {'order_id': {'type': 'string'}}
+  shop_policy: "Get the shop's rules about returns, repairs or delivery."  {'topic': {'enum': ['returns', 'repairs', 'delivery'], 'type': 'string'}}
+
+call_tools=['shop_policy'] -> ['shop_policy', 'final_result']
+'@ }
+                @{ t = 'p'; x = 'By default `TestModel` calls every tool once, with arguments built from the tool''s schema: "a" for a string, the first value of a `Literal`. Both tools ran, so a crash in any tool would make the test fail. Then it called `final_result`, the output tool for `Triage`. `last_model_request_parameters` shows exactly what a real model would receive: names, docstrings and JSON schemas (lecture 38). A test can check that a docstring or a parameter did not disappear. `call_tools` limits the calls to the tools you name.' }
+                @{ t = 'table'; widths = @(3400, 5626); rows = @(
+                    ,@('TestModel option', 'Effect')
+                    ,@('`call_tools="all"` (default)', 'Call every tool once with generated arguments')
+                    ,@('`call_tools=["shop_policy"]` or `[]`', 'Call only these tools, or none')
+                    ,@('`custom_output_args={...}`', 'The structured output to return')
+                    ,@('`custom_output_text="..."`', 'The text to return, for agents with text output')
+                ) }
+
+                @{ t = 'h2'; x = 'How to run this lesson' }
+                @{ t = 'code'; label = 'Terminal (PowerShell)'; x = @'
+# No API key and no internet needed
+.venv\Scripts\Activate.ps1
+python course_code\s14_testing\p215_test_model.py
+python course_code\s14_testing\p216_test_model_tools.py
+'@ }
+                @{ t = 'table'; widths = @(4000, 5026); rows = @(
+                    ,@('If you see', 'Do this')
+                    ,@('`UnexpectedModelBehavior: Exceeded maximum output retries (1)`', '`custom_output_args` does not match the output model, for example `"category": "lost"`. Use valid values.')
+                    ,@('`ModuleNotFoundError: No module named ''p214_triage_agent''`', 'Run the scripts from the course folder as shown; they import the agent from the same folder.')
+                ) }
+
+                @{ t = 'callout'; kind = 'tip'; title = 'Try it yourself'; lines = @(
+                    '**1.** Add `raise ValueError("database down")` to `order_status` and run Prompt #216. What do you see?'
+                    '**2.** Use `TestModel(call_tools=[])` and check that `result.usage.tool_calls` is 0.'
+                ) }
+                @{ t = 'h2'; x = 'Key takeaways' }
+                @{ t = 'bullets'; items = @(
+                    '`TestModel` runs an agent with no API key, in milliseconds.'
+                    'It calls all tools with valid arguments and returns a valid output.'
+                    '`custom_output_args` and `call_tools` let you choose what it does.'
+                ) }
+            )
+        }
+
+        @{
+            n = 105
+            blocks = @(
+                @{ t = 'callout'; kind = 'idea'; title = 'The idea'; lines = @(
+                    '`TestModel` makes its own choices. When a test needs exact control, use `FunctionModel`: you write a Python function that plays the model. It receives the conversation and the available tools, and returns the model''s response: some text, a tool call, or the final output. With it you can script a whole run step by step, such as "call `order_status` with a lower-case id, then answer with what it returned", and test how your tools and deps behave.'
+                ) }
+
+                @{ t = 'h2'; x = 'Video outline' }
+                @{ t = 'steps'; items = @(
+                    'Prompt #217: a function in place of the model that returns the structured output.'
+                    'Prompt #218: a two-step script: a tool call, then an answer built from the tool''s result.'
+                ) }
+
+                @{ t = 'prompt'; k = 1
+                   learn = 'What is FunctionModel in Pydantic AI? Show me how to write a function that plays the model and returns a structured output.'
+                   label = 'course_code/s14_testing/p217_function_model.py'
+                   code = @'
+from pydantic_ai import ModelMessage, ModelResponse, ToolCallPart
+from pydantic_ai.models.function import AgentInfo, FunctionModel
+
+from p214_triage_agent import ORDERS, Deps, triage_agent
+
+
+def fake_model(messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
+    """Called instead of the model: it receives the conversation and returns the model's response."""
+    email = messages[-1].parts[-1].content  # the last part of the last request: the user's email
+    print(f"  fake_model: {len(messages)} message(s), tools {[t.name for t in info.function_tools]}, "
+          f"output tool {info.output_tools[0].name!r}")
+    triage = {"category": "refund" if "money back" in email else "other",
+              "urgent": email.endswith("!"), "reply": "Thank you, we will answer within a day."}
+    return ModelResponse(parts=[ToolCallPart(info.output_tools[0].name, triage)])  # the structured output
+
+
+for email in ["I want my money back!", "Do you sell gloves?"]:
+    result = triage_agent.run_sync(email, deps=Deps(ORDERS), model=FunctionModel(fake_model))
+    print(f"{email:<22} -> {result.output!r}")
+'@
+                   run = 'I want my money back! / Do you sell gloves?'
+                   output = @'
+  fake_model: 1 message(s), tools ['order_status', 'shop_policy'], output tool 'final_result'
+I want my money back!  -> Triage(category='refund', urgent=True, reply='Thank you, we will answer within a day.')
+  fake_model: 1 message(s), tools ['order_status', 'shop_policy'], output tool 'final_result'
+Do you sell gloves?    -> Triage(category='other', urgent=False, reply='Thank you, we will answer within a day.')
+'@ }
+                @{ t = 'p'; x = 'The function received the same two things a real model gets: the messages, and an `AgentInfo` with the function tools and the output tools. Structured output is returned by "calling" the output tool, `final_result`, with the fields of `Triage`. Here the fake model is a few rules, so each email gets a predictable answer. Pydantic AI still validates the output: a missing field would cause a retry, exactly as with a real model.' }
+
+                @{ t = 'prompt'; k = 2
+                   learn = 'How do I script a tool call with FunctionModel, so that the fake model calls a tool first and then answers using the tool''s result?'
+                   label = 'course_code/s14_testing/p218_scripted_tool_call.py'
+                   code = @'
+from pydantic_ai import ModelMessage, ModelResponse, ToolCallPart
+from pydantic_ai.models.function import AgentInfo, FunctionModel
+
+from p214_triage_agent import Deps, triage_agent
+
+
+def script(messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
+    last = messages[-1].parts[-1]
+    if last.part_kind == "user-prompt":  # step 1: ask for the tool, with a lower-case order id
+        return ModelResponse(parts=[ToolCallPart("order_status", {"order_id": "rc-1002"})])
+    # step 2: the last part is now the tool's return; answer with it
+    print(f"  the tool returned: {last.content!r}")
+    reply = f"Your order is {last.content}."
+    return ModelResponse(parts=[ToolCallPart(info.output_tools[0].name,
+                                             {"category": "delivery", "urgent": False, "reply": reply})])
+
+
+test_orders = {"RC-1002": "on its way"}  # the test's own data, through deps
+result = triage_agent.run_sync("Where is order rc-1002?", deps=Deps(test_orders), model=FunctionModel(script))
+print(result.output.reply)
+assert result.output.reply == "Your order is on its way."  # the tool found the order despite the lower case
+print(f"OK in {result.usage.requests} model requests")
+'@
+                   run = 'Where is order rc-1002?'
+                   output = @'
+  the tool returned: 'on its way'
+Your order is on its way.
+OK in 2 model requests
+'@ }
+                @{ t = 'p'; x = 'The function is called once per model request. The first time, the last part is the user prompt, so the script asks for `order_status` with "rc-1002" in lower case. Pydantic AI runs the real tool with the test''s own orders, and calls the function again with the tool''s return as the last part. The assert proves something about **your** code: `order_status` finds an order even when the id is written in lower case. A real model would usually write "RC-1002" and never test that path.' }
+                @{ t = 'table'; widths = @(2600, 3200, 3226); rows = @(
+                    ,@('', 'TestModel', 'FunctionModel')
+                    ,@('Setup', 'One line', 'A function to write')
+                    ,@('Tool calls', 'All tools, generated arguments', 'Exactly the calls you script')
+                    ,@('Best for', 'Smoke tests: everything runs', 'One specific path through your code')
+                ) }
+
+                @{ t = 'h2'; x = 'How to run this lesson' }
+                @{ t = 'code'; label = 'Terminal (PowerShell)'; x = @'
+# No API key needed
+.venv\Scripts\Activate.ps1
+python course_code\s14_testing\p217_function_model.py
+python course_code\s14_testing\p218_scripted_tool_call.py
+'@ }
+                @{ t = 'table'; widths = @(4000, 5026); rows = @(
+                    ,@('If you see', 'Do this')
+                    ,@('`UnexpectedModelBehavior: Exceeded maximum output retries (1)`', 'The function returned text, but the agent needs structured output. Return a `ToolCallPart` for `info.output_tools[0].name`.')
+                    ,@('`AssertionError` in Prompt #218', 'The tool did not find the order. Check the `.upper()` in `order_status`.')
+                ) }
+
+                @{ t = 'callout'; kind = 'tip'; title = 'Try it yourself'; lines = @(
+                    '**1.** Remove `.upper()` from `order_status` and run Prompt #218. The test catches the bug.'
+                    '**2.** Script a call with an order that does not exist and check the reply.'
+                ) }
+                @{ t = 'h2'; x = 'Key takeaways' }
+                @{ t = 'bullets'; items = @(
+                    '`FunctionModel` runs your function in place of the model, once per request.'
+                    'Return a `ToolCallPart` to call a tool, or to give the structured output.'
+                    'Script tool calls to test specific paths through your tools and deps.'
+                ) }
+            )
+        }
+
+        @{
+            n = 106
+            blocks = @(
+                @{ t = 'callout'; kind = 'idea'; title = 'The idea'; lines = @(
+                    'Real applications do not pass a model to every run: a function like `route_email()` runs the agent inside, with the model set when the agent was created. `agent.override(model=...)` replaces the model for a block of code, without changing the application. You met `override(deps=...)` in lecture 53; it works the same way. And to be sure that no test calls a real model by mistake, and spends money, Pydantic AI can block real model requests completely.'
+                ) }
+
+                @{ t = 'h2'; x = 'Video outline' }
+                @{ t = 'steps'; items = @(
+                    'Prompt #219: `route_email()` with `override(model=...)`, then with `override(deps=...)`.'
+                    'Prompt #220: `ALLOW_MODEL_REQUESTS = False` stops a test that forgot the override.'
+                ) }
+
+                @{ t = 'prompt'; k = 1
+                   learn = 'How do I test application code that runs a Pydantic AI agent inside it, when I cannot pass it a model? Show me agent.override.'
+                   label = 'course_code/s14_testing/p219_override.py'
+                   code = @'
+from pydantic_ai.models.test import TestModel
+
+from p214_triage_agent import ORDERS, Deps, triage_agent
+
+
+def route_email(email: str) -> str:
+    """Application code: it runs the agent inside, and you cannot pass it a model."""
+    triage = triage_agent.run_sync(email, deps=Deps(ORDERS)).output
+    team = {"refund": "billing", "delivery": "logistics", "repair": "workshop"}.get(triage.category, "front desk")
+    return f"{team} team" + (" (urgent)" if triage.urgent else "")
+
+
+if __name__ == "__main__":
+    fake = TestModel(custom_output_args={"category": "refund", "urgent": True, "reply": "Sorry!"})
+    with triage_agent.override(model=fake):  # every run inside this block uses TestModel
+        print("with override:   ", route_email("I want my money back!"))
+        assert route_email("I want my money back!") == "billing team (urgent)"
+
+    print("without override:", route_email("I want my money back!"))  # the real model again
+
+    # override(deps=...) works the same way: the tools read the test data (TestModel asks for order "a")
+    test_deps = Deps({"A": "lost in the post"})
+    with triage_agent.override(model=TestModel(call_tools=["order_status"]), deps=test_deps):
+        result = triage_agent.run_sync("Where is my order?", deps=Deps(ORDERS))
+        print("tool returned:   ", [p.content for m in result.all_messages() for p in m.parts
+                                    if p.part_kind == "tool-return" and p.tool_name == "order_status"])
+'@
+                   run = 'route_email("I want my money back!") with and without override'
+                   output = @'
+with override:    billing team (urgent)
+without override: billing team (urgent)
+tool returned:    ['lost in the post']
+'@ }
+                @{ t = 'p'; x = 'Inside the `with` block every run of `triage_agent` used `TestModel`, even though `route_email` knows nothing about tests. That tested the routing logic: refund and urgent become "billing team (urgent)". After the block the agent used Claude again, which happened to agree. The last block overrides the deps too: `TestModel` asked for order "a", the tool upper-cased it and found "A" in the test''s orders. The deps passed to `run_sync` were ignored, because an override wins.' }
+
+                @{ t = 'prompt'; k = 2
+                   learn = 'How do I make sure my tests never call a real model by mistake?'
+                   label = 'course_code/s14_testing/p220_block_model_requests.py'
+                   code = @'
+from pydantic_ai import models
+from pydantic_ai.models.test import TestModel
+
+from p214_triage_agent import triage_agent
+from p219_override import route_email
+
+models.ALLOW_MODEL_REQUESTS = False  # from now on, any request to a real model raises an error
+
+try:
+    route_email("I want my money back!")  # a test that forgot the override
+except RuntimeError as e:
+    print(f"{type(e).__name__}: {e}")
+
+with triage_agent.override(model=TestModel()):  # TestModel and FunctionModel are always allowed
+    print("with TestModel:", route_email("I want my money back!"))
+'@
+                   run = 'route_email("I want my money back!") with real requests blocked'
+                   output = @'
+RuntimeError: Model requests are not allowed, since ALLOW_MODEL_REQUESTS is False
+with TestModel: billing team
+'@ }
+                @{ t = 'p'; x = 'With `ALLOW_MODEL_REQUESTS = False`, the first call failed at once with a clear error, before anything was sent to Anthropic. Without it, the forgotten override would have called Claude: the test would pass, slowly, cost money, and fail on a computer without an API key (such as a build server). The second call used `TestModel`, which is always allowed. `TestModel` returned `urgent=False`, so the route is "billing team" without "(urgent)".' }
+                @{ t = 'callout'; kind = 'warn'; title = 'Block real requests in every test file'; lines = @(
+                    'Put `models.ALLOW_MODEL_REQUESTS = False` at the top of your test files (or in `conftest.py`, next lecture). A real model in a unit test makes it slow, costly and unpredictable. Real models belong in evals (lecture 108).'
+                ) }
+
+                @{ t = 'h2'; x = 'How to run this lesson' }
+                @{ t = 'code'; label = 'Terminal (PowerShell)'; x = @'
+.venv\Scripts\Activate.ps1
+python course_code\s14_testing\p219_override.py
+python course_code\s14_testing\p220_block_model_requests.py
+'@ }
+                @{ t = 'table'; widths = @(4000, 5026); rows = @(
+                    ,@('If you see', 'Do this')
+                    ,@('`RuntimeError: Model requests are not allowed, since ALLOW_MODEL_REQUESTS is False`', 'A run used the real model. Wrap it in `agent.override(model=TestModel())`.')
+                    ,@('The override has no effect', 'Override the agent the code really uses: the same object, imported from the same module.')
+                ) }
+
+                @{ t = 'callout'; kind = 'tip'; title = 'Try it yourself'; lines = @(
+                    '**1.** In Prompt #219, override the instructions too: `override(instructions="...")`.'
+                    '**2.** Use a `FunctionModel` from lecture 105 inside the override.'
+                ) }
+                @{ t = 'h2'; x = 'Key takeaways' }
+                @{ t = 'bullets'; items = @(
+                    '`agent.override(model=..., deps=...)` replaces them for a block of code.'
+                    'The application code does not change to be tested.'
+                    '`ALLOW_MODEL_REQUESTS = False` turns a forgotten override into a clear error.'
+                ) }
+            )
+        }
+
+        @{
+            n = 107
+            blocks = @(
+                @{ t = 'callout'; kind = 'idea'; title = 'The idea'; lines = @(
+                    '**pytest** is the standard test runner for Python: it finds functions whose names start with `test_`, runs them and reports what passed. Two pytest features fit agent tests well. A **fixture** prepares something for a test and cleans up after it, such as an agent override. **Parametrize** runs one test with many inputs. And with the messages of a run you can test every step the agent took, not just the final output.'
+                ) }
+
+                @{ t = 'h2'; x = 'Video outline' }
+                @{ t = 'steps'; items = @(
+                    'Install pytest.'
+                    'Prompt #221: a fixture that overrides the model, and one test for four routes.'
+                    'Prompt #222: asserting on the messages of a run, step by step.'
+                ) }
+
+                @{ t = 'prompt'; k = 1
+                   learn = 'How do I organize Pydantic AI agent tests with pytest? Show me a fixture that overrides the agent''s model for each test.'
+                   label = 'course_code/s14_testing/p221_test_fixture.py'
+                   code = @'
+import pytest
+from pydantic_ai import models
+from pydantic_ai.models.test import TestModel
+
+from p214_triage_agent import triage_agent
+from p219_override import route_email
+
+models.ALLOW_MODEL_REQUESTS = False  # no test in this file may call a real model
+
+
+@pytest.fixture
+def fake_model():
+    """Replace the agent's model with TestModel for one test, and give the test the model to configure."""
+    model = TestModel(call_tools=[])
+    with triage_agent.override(model=model):
+        yield model  # the test runs here; the override ends after it
+
+
+@pytest.mark.parametrize("category, urgent, team", [
+    ("refund", True, "billing team (urgent)"),
+    ("delivery", False, "logistics team"),
+    ("repair", False, "workshop team"),
+    ("other", False, "front desk team"),
+])
+def test_route_email(fake_model, category, urgent, team):
+    fake_model.custom_output_args = {"category": category, "urgent": urgent, "reply": "OK"}
+    assert route_email("any email") == team
+'@
+                   run = 'pytest course_code\s14_testing\p221_test_fixture.py -v'
+                   output = @'
+collecting ... collected 4 items
+
+course_code/s14_testing/p221_test_fixture.py::test_route_email[refund-True-billing team (urgent)] PASSED [ 25%]
+course_code/s14_testing/p221_test_fixture.py::test_route_email[delivery-False-logistics team] PASSED [ 50%]
+course_code/s14_testing/p221_test_fixture.py::test_route_email[repair-False-workshop team] PASSED [ 75%]
+course_code/s14_testing/p221_test_fixture.py::test_route_email[other-False-front desk team] PASSED [100%]
+
+============================= 4 passed in 19.56s ==============================
+'@ }
+                @{ t = 'p'; x = 'The fixture `fake_model` runs before each test: it starts the override and gives the test the `TestModel`. The test then sets `custom_output_args` and checks the route. After the test, the code after `yield` runs and the override ends, so no test affects the next one. `parametrize` turned one test function into four tests, one per category, each with its own name in the report.' }
+                @{ t = 'callout'; kind = 'tip'; title = 'Where do the 19 seconds go?'; lines = @(
+                    'Not to the tests. `pytest --durations=3` lists the slowest tests: each one took 0.03 to 0.04 seconds. The rest is starting Python and importing Pydantic AI and its dependencies, once per pytest run. Add a hundred tests and the total hardly changes.'
+                ) }
+
+                @{ t = 'prompt'; k = 2
+                   learn = 'How do I write pytest assertions on the messages of an agent run, to check the instructions, the tool calls and the tool results?'
+                   label = 'course_code/s14_testing/p222_assert_messages.py'
+                   code = @'
+from pydantic_ai import models
+from pydantic_ai.models.test import TestModel
+
+from p214_triage_agent import Deps, triage_agent
+
+models.ALLOW_MODEL_REQUESTS = False
+
+
+def test_order_lookup_messages():
+    with triage_agent.override(model=TestModel(call_tools=["order_status"])):
+        result = triage_agent.run_sync("Where is my order?", deps=Deps({"A": "delivered"}))
+    messages = result.all_messages()
+    assert [m.kind for m in messages] == ["request", "response", "request", "response", "request"]
+
+    first = messages[0]  # 1. the request: instructions and the user prompt
+    assert "Ridgeway Cycles" in first.instructions
+    assert first.parts[0].content == "Where is my order?"
+
+    call = messages[1].parts[0]  # 2. the model asked for the tool
+    assert (call.tool_name, call.args) == ("order_status", {"order_id": "a"})
+
+    returned = messages[2].parts[0]  # 3. the tool answered from the test's deps
+    assert (returned.tool_name, returned.content) == ("order_status", "delivered")
+
+    assert messages[3].parts[0].tool_name == "final_result"  # 4. the structured output
+
+
+def test_unknown_order_message():
+    with triage_agent.override(model=TestModel(call_tools=["order_status"])):
+        result = triage_agent.run_sync("Where is my order?", deps=Deps({}))
+    returns = [p.content for m in result.all_messages() for p in m.parts if p.part_kind == "tool-return"]
+    assert returns[0] == "There is no order a."
+'@
+                   run = 'pytest course_code\s14_testing\p222_assert_messages.py -v'
+                   output = @'
+collecting ... collected 2 items
+
+course_code/s14_testing/p222_assert_messages.py::test_order_lookup_messages PASSED [ 50%]
+course_code/s14_testing/p222_assert_messages.py::test_unknown_order_message PASSED [100%]
+
+============================= 2 passed in 17.77s ==============================
+'@ }
+                @{ t = 'p'; x = 'The first test reads the run like a log. The first request carried the instructions and the email. The model asked for `order_status` with `{"order_id": "a"}`. The tool answered "delivered" from the test''s deps. The fourth message is the structured output. The fifth is the request that confirmed the output tool (you saw "Final result processed." in lecture 104). If someone changes the instructions, renames a tool or breaks the deps, one of these lines fails and tells you which step changed. `capture_run_messages` (lecture 76) gives you the same messages when a run fails with an error.' }
+                @{ t = 'table'; widths = @(3400, 5626); rows = @(
+                    ,@('Assert on', 'Example')
+                    ,@('The output', '`result.output.category == "refund"`')
+                    ,@('The instructions sent', '`"Ridgeway Cycles" in messages[0].instructions`')
+                    ,@('A tool call and its arguments', '`(call.tool_name, call.args) == ("order_status", {...})`')
+                    ,@('A tool result', '`returned.content == "delivered"`')
+                    ,@('The number of requests or tool calls', '`result.usage.requests == 2`')
+                ) }
+
+                @{ t = 'h2'; x = 'How to run this lesson' }
+                @{ t = 'code'; label = 'Terminal (PowerShell)'; x = @'
+# 1. Install pytest once, in the activated environment
+.venv\Scripts\Activate.ps1
+pip install pytest
+
+# 2. Run one file, or several files with the slowest tests listed
+pytest course_code\s14_testing\p221_test_fixture.py -v
+pytest course_code\s14_testing\p221_test_fixture.py course_code\s14_testing\p222_assert_messages.py --durations=3
+'@ }
+                @{ t = 'table'; widths = @(4000, 5026); rows = @(
+                    ,@('If you see', 'Do this')
+                    ,@('`No module named pytest`', 'Activate the environment and run `pip install pytest`.')
+                    ,@('`no tests ran` when you give the folder', 'In a folder, pytest only collects files named `test_*.py`. Name the files on the command line, or rename them. Test functions must start with `test_`.')
+                    ,@('A test fails only when run with others', 'An override or a global leaked from another test. Use a fixture with `yield`, as in Prompt #221.')
+                ) }
+
+                @{ t = 'callout'; kind = 'tip'; title = 'Try it yourself'; lines = @(
+                    '**1.** Add a fifth case to the parametrize list that should fail, and read the pytest report.'
+                    '**2.** Move `models.ALLOW_MODEL_REQUESTS = False` and the fixture into a `conftest.py` file in the same folder: pytest shares it with every test file there.'
+                ) }
+                @{ t = 'h2'; x = 'Key takeaways' }
+                @{ t = 'bullets'; items = @(
+                    'A fixture with `yield` starts an override before a test and ends it after.'
+                    '`parametrize` runs one test with many inputs.'
+                    'Assert on messages to test each step: instructions, tool calls, results.'
+                ) }
+            )
+        }
+
+        @{
+            n = 108
+            blocks = @(
+                @{ t = 'callout'; kind = 'idea'; title = 'The idea'; lines = @(
+                    'Tests prove that your code works; they cannot tell you how often the **model** is right. That is the job of an **eval**: run the real agent on many example inputs, compare each output with what you expected, and get a score. **Pydantic Evals** (installed with Pydantic AI) gives you `Case` (one example), `Dataset` (a list of cases) and evaluators that check the outputs. Change the prompt or the model, run the eval again, and compare the numbers.'
+                ) }
+
+                @{ t = 'h2'; x = 'Video outline' }
+                @{ t = 'steps'; items = @(
+                    'Prompt #223: seven emails with the expected category, saved as YAML.'
+                    'Prompt #224: the triage agent on the seven cases, and the report.'
+                ) }
+
+                @{ t = 'prompt'; k = 1
+                   learn = 'What is Pydantic Evals? Show me how to create a dataset of test cases with Case and Dataset, and save it to a file.'
+                   label = 'course_code/s14_testing/p223_dataset.py'
+                   code = @'
+from pathlib import Path
+
+from pydantic_evals import Case, Dataset
+
+cases = [
+    Case(name="return", inputs="I want to return my helmet, it doesn't fit.", expected_output="refund"),
+    Case(name="late", inputs="My order RC-1002 still hasn't arrived.", expected_output="delivery"),
+    Case(name="brakes", inputs="My brakes squeak since last week, can you look at them?", expected_output="repair"),
+    Case(name="gloves", inputs="Do you sell gloves?", expected_output="other"),
+    Case(name="charged twice", inputs="I was charged twice for order RC-1001, fix this now!",
+         expected_output="refund", metadata={"difficulty": "medium"}),
+    Case(name="chain", inputs="The chain came off and the derailleur looks bent.", expected_output="repair"),
+    Case(name="broken wheel", inputs="My new bike arrived yesterday with a broken wheel.",
+         expected_output="refund", metadata={"difficulty": "hard"}),  # a person could say repair, too
+]
+dataset = Dataset[str, str, dict](name="triage", cases=cases)  # inputs, output and metadata types
+
+if __name__ == "__main__":
+    path = Path(__file__).parent / "triage_cases.yaml"
+    dataset.to_file(path)  # a dataset is data: save it, review it, add cases from real emails
+    print(f"{len(dataset.cases)} cases saved to {path.name}\n")
+    print("\n".join(path.read_text(encoding="utf-8").splitlines()[:13]))
+    loaded = Dataset[str, str, dict].from_file(path)
+    print(f"... loaded again: {[c.name for c in loaded.cases]}")
+'@
+                   run = 'Seven customer emails with the expected category'
+                   output = @'
+7 cases saved to triage_cases.yaml
+
+# yaml-language-server: $schema=triage_cases_schema.json
+name: triage
+cases:
+- name: return
+  inputs: I want to return my helmet, it doesn't fit.
+  metadata: null
+  expected_output: refund
+  evaluators: []
+- name: late
+  inputs: My order RC-1002 still hasn't arrived.
+  metadata: null
+  expected_output: delivery
+  evaluators: []
+... loaded again: ['return', 'late', 'brakes', 'gloves', 'charged twice', 'chain', 'broken wheel']
+'@ }
+                @{ t = 'p'; x = 'Each `Case` has a name, the `inputs` for the agent, the `expected_output` and optional `metadata`, such as how hard the case is. The type parameters `Dataset[str, str, dict]` say that the inputs are strings, the outputs are strings and the metadata is a dict; without them, saving and loading the dataset warns you. Saved as YAML, the cases are plain data that anyone on the team can read and extend. `to_file` also wrote `triage_cases_schema.json`, so editors such as VS Code can check the YAML as you type.' }
+                @{ t = 'callout'; kind = 'tip'; title = 'Where good cases come from'; lines = @(
+                    'Start with ten to twenty real examples: typical ones, a few hard ones, and every case that went wrong in production. The "broken wheel" case is hard on purpose: a person could call it a refund or a repair.'
+                ) }
+
+                @{ t = 'prompt'; k = 2
+                   learn = 'How do I run a Pydantic Evals dataset against my agent and see a report of which cases passed?'
+                   label = 'course_code/s14_testing/p224_run_evaluation.py'
+                   code = @'
+from pydantic_evals.evaluators import EqualsExpected
+
+from p214_triage_agent import ORDERS, Deps, triage_agent
+from p223_dataset import dataset
+
+
+async def triage_category(email: str) -> str:
+    """The task under evaluation: one input in, one output out."""
+    result = await triage_agent.run(email, deps=Deps(ORDERS))
+    return result.output.category
+
+
+dataset.add_evaluator(EqualsExpected())  # passes when the output equals expected_output
+report = dataset.evaluate_sync(triage_category, progress=False)  # runs the cases concurrently
+report.print(include_output=True, include_expected_output=True, width=86)
+'@
+                   run = 'The seven cases of Prompt #223, with the real model'
+                   output = @'
+                 Evaluation Summary: triage_category
+┌───────────────┬─────────────────┬──────────┬────────────┬──────────┐
+│ Case ID       │ Expected Output │ Outputs  │ Assertions │ Duration │
+├───────────────┼─────────────────┼──────────┼────────────┼──────────┤
+│ return        │ refund          │ refund   │ ✔          │     3.7s │
+├───────────────┼─────────────────┼──────────┼────────────┼──────────┤
+│ late          │ delivery        │ delivery │ ✔          │     5.7s │
+├───────────────┼─────────────────┼──────────┼────────────┼──────────┤
+│ brakes        │ repair          │ repair   │ ✔          │    17.7s │
+├───────────────┼─────────────────┼──────────┼────────────┼──────────┤
+│ gloves        │ other           │ other    │ ✔          │     8.8s │
+├───────────────┼─────────────────┼──────────┼────────────┼──────────┤
+│ charged twice │ refund          │ refund   │ ✔          │     3.4s │
+├───────────────┼─────────────────┼──────────┼────────────┼──────────┤
+│ chain         │ repair          │ repair   │ ✔          │    10.0s │
+├───────────────┼─────────────────┼──────────┼────────────┼──────────┤
+│ broken wheel  │ refund          │ repair   │ ✗          │     4.5s │
+├───────────────┼─────────────────┼──────────┼────────────┼──────────┤
+│ Averages      │                 │          │ 85.7% ✔    │     7.7s │
+└───────────────┴─────────────────┴──────────┴────────────┴──────────┘
+'@ }
+                @{ t = 'p'; x = 'The task is any function from inputs to output; here it runs the agent and returns the category. `evaluate_sync` ran the seven cases at the same time, and `EqualsExpected` compared each output with the expected one. Six passed. "Broken wheel" came back as a repair, and that is not random: it said repair in two of the three runs made for this lesson. Either the instructions need a rule ("damaged on arrival is a refund"), or the expected answer is wrong. An eval shows you where to look, and the score shows whether your change helped.' }
+                @{ t = 'table'; widths = @(3000, 6026); rows = @(
+                    ,@('Built-in evaluator', 'Passes when')
+                    ,@('`EqualsExpected()`', 'The output equals `expected_output`')
+                    ,@('`Equals(value)`', 'The output equals a fixed value')
+                    ,@('`Contains(value)`', 'The output contains a value, such as "18 December"')
+                    ,@('`IsInstance(type_name)`', 'The output has the right type')
+                    ,@('`MaxDuration(seconds)`', 'The task finished in time')
+                ) }
+
+                @{ t = 'h2'; x = 'How to run this lesson' }
+                @{ t = 'code'; label = 'Terminal (PowerShell)'; x = @'
+.venv\Scripts\Activate.ps1
+python course_code\s14_testing\p223_dataset.py
+python course_code\s14_testing\p224_run_evaluation.py
+'@ }
+                @{ t = 'table'; widths = @(4000, 5026); rows = @(
+                    ,@('If you see', 'Do this')
+                    ,@('`UserWarning: Could not determine the generic parameters`', 'Create the dataset as `Dataset[str, str, dict](...)`, with your input, output and metadata types.')
+                    ,@('A different score each time', 'Normal for a real model. Add more cases, or use `repeat=3` in `evaluate_sync` and read the average.')
+                ) }
+
+                @{ t = 'callout'; kind = 'tip'; title = 'Try it yourself'; lines = @(
+                    '**1.** Add "A bike that arrives damaged is a refund." to the instructions and run the eval again. Did the score change?'
+                    '**2.** Change the model to `anthropic:claude-sonnet-5-5` in `p214_triage_agent.py` and compare the scores and durations.'
+                    '**3.** Add three cases of your own to `triage_cases.yaml` and load the dataset from the file.'
+                ) }
+                @{ t = 'h2'; x = 'Key takeaways' }
+                @{ t = 'bullets'; items = @(
+                    'An eval runs the real agent on many cases and gives a score.'
+                    '`Case` is one example; `Dataset` holds the cases and the evaluators.'
+                    'Failed cases tell you where to improve the instructions, or the expected answers.'
+                ) }
+            )
+        }
+
+        @{
+            n = 109
+            blocks = @(
+                @{ t = 'callout'; kind = 'idea'; title = 'The idea'; lines = @(
+                    'Comparing with an expected value works for a category. A reply has no single right answer, so you check its **properties**: a rule in Python (at most two sentences, repeats the order number), or a question for another model ("is it polite, does it deal with the problem?"). Both are **evaluators**. A custom evaluator is a small class with an `evaluate` method. `LLMJudge` asks a model to grade the output against a rubric you write.'
+                ) }
+
+                @{ t = 'h2'; x = 'Video outline' }
+                @{ t = 'steps'; items = @(
+                    'Prompt #225: evaluators for the category and two rules for the reply.'
+                    'Prompt #226: Claude Sonnet as a judge, and a check that the judge can say no.'
+                ) }
+
+                @{ t = 'prompt'; k = 1
+                   learn = 'How do I write a custom evaluator in Pydantic Evals that checks rules for my agent''s output, with pass or fail and a reason?'
+                   label = 'course_code/s14_testing/p225_custom_evaluator.py'
+                   code = @'
+import re
+from dataclasses import dataclass
+
+from pydantic_evals import Dataset
+from pydantic_evals.evaluators import EvaluationReason, Evaluator, EvaluatorContext
+
+from p214_triage_agent import ORDERS, Deps, Triage, triage_agent
+from p223_dataset import dataset
+
+
+async def triage(email: str) -> Triage:  # this time the task returns the whole Triage
+    return (await triage_agent.run(email, deps=Deps(ORDERS))).output
+
+
+@dataclass
+class RightCategory(Evaluator):
+    def evaluate(self, ctx: EvaluatorContext[str, Triage]) -> bool:
+        return ctx.output.category == ctx.expected_output
+
+
+@dataclass
+class ReplyRules(Evaluator):
+    max_sentences: int = 2  # evaluators are dataclasses, so they can have settings
+
+    def evaluate(self, ctx: EvaluatorContext[str, Triage]) -> dict[str, bool | EvaluationReason | int]:
+        reply = ctx.output.reply
+        sentences = len(re.findall(r"[.!?](?:\s|$)", reply))
+        order = re.search(r"RC-\d+", ctx.inputs)  # if the email gives an order number, the reply repeats it
+        return {
+            "short": EvaluationReason(sentences <= self.max_sentences, reason=f"{sentences} sentences"),
+            "order_id": order is None or order.group() in reply,  # bool -> an assertion (pass or fail)
+            "chars": len(reply),  # a number -> a score
+        }
+
+
+if __name__ == "__main__":
+    full = Dataset[str, Triage, dict](name="triage-full", cases=dataset.cases,
+                                      evaluators=[RightCategory(), ReplyRules()])
+    report = full.evaluate_sync(triage, progress=False)
+    report.print(include_durations=False, width=86)
+    for case in report.cases:  # the details are also data, for your own checks
+        failed = [f"{name} ({r.reason})" if r.reason else name for name, r in case.assertions.items() if not r.value]
+        if failed:
+            print(f"{case.name}: failed {failed} -> {case.output.reply!r}")
+'@
+                   run = 'The seven cases, with the whole Triage as output'
+                   output = @'
+         Evaluation Summary: triage
+┌───────────────┬──────────────┬────────────┐
+│ Case ID       │ Scores       │ Assertions │
+├───────────────┼──────────────┼────────────┤
+│ return        │ chars: 225   │ ✔✔✔        │
+├───────────────┼──────────────┼────────────┤
+│ late          │ chars: 150   │ ✔✔✔        │
+├───────────────┼──────────────┼────────────┤
+│ brakes        │ chars: 204   │ ✔✔✔        │
+├───────────────┼──────────────┼────────────┤
+│ gloves        │ chars: 211   │ ✔✗✔        │
+├───────────────┼──────────────┼────────────┤
+│ charged twice │ chars: 221   │ ✔✔✔        │
+├───────────────┼──────────────┼────────────┤
+│ chain         │ chars: 207   │ ✔✔✔        │
+├───────────────┼──────────────┼────────────┤
+│ broken wheel  │ chars: 270   │ ✔✔✔        │
+├───────────────┼──────────────┼────────────┤
+│ Averages      │ chars: 212.6 │ 95.2% ✔    │
+└───────────────┴──────────────┴────────────┘
+gloves: failed ['short (3 sentences)'] -> "Thanks for reaching out! Ridgeway Cycles focuses on bikes and bike service, and we don't currently list gloves in our catalog. Please feel free to contact us if you have any questions about our bikes or repairs."
+'@ }
+                @{ t = 'p'; x = 'Each case now has three assertions: the category, "short" and "order_id". What an evaluator returns decides where it appears: a `bool` is an assertion (a tick or a cross), a number is a score (`chars`, with an average), and `EvaluationReason` adds a reason to the result. The gloves reply broke the two-sentence rule of the instructions, and the reason says why: "Thanks for reaching out!" counts as a sentence. This time "broken wheel" was a refund. Run the same eval twice and some results change, which is why you look at averages over many cases.' }
+                @{ t = 'table'; widths = @(3000, 6026); rows = @(
+                    ,@('evaluate() returns', 'Shown as')
+                    ,@('`bool`', 'An assertion: pass or fail, counted in the percentage')
+                    ,@('`int` or `float`', 'A score, averaged over the cases')
+                    ,@('`str`', 'A label, such as a category')
+                    ,@('`EvaluationReason(value, reason=...)`', 'Any of the above, with an explanation')
+                    ,@('`dict` of these', 'Several results from one evaluator')
+                ) }
+
+                @{ t = 'prompt'; k = 2
+                   learn = 'How do I use an LLM as a judge with Pydantic Evals to grade my agent''s replies against a rubric?'
+                   label = 'course_code/s14_testing/p226_llm_judge.py'
+                   code = @'
+import asyncio
+
+from pydantic_evals import Dataset
+from pydantic_evals.evaluators import LLMJudge
+from pydantic_evals.evaluators.llm_as_a_judge import judge_input_output
+
+from p214_triage_agent import Triage
+from p223_dataset import dataset
+from p225_custom_evaluator import RightCategory, triage
+
+judge = LLMJudge(
+    rubric=("The reply is polite, deals with the customer's actual problem, and does not ask for "
+            "information that the email already gives."),
+    include_input=True,  # the judge sees the email as well as the output
+    model="anthropic:claude-sonnet-5-5",  # a stronger model than the one being judged
+)
+
+if __name__ == "__main__":
+    judged = Dataset[str, Triage, dict](name="triage-judged", cases=dataset.cases,
+                                        evaluators=[RightCategory(), judge])
+    report = judged.evaluate_sync(triage, progress=False)
+    report.print(include_durations=False, width=86)
+    for case in report.cases:
+        verdict = case.assertions["LLMJudge"]
+        print(f"{'PASS' if verdict.value else 'FAIL'} {case.name}: {verdict.reason}")
+
+    # Does the judge ever say no? The same rubric on a bad reply, without the agent
+    bad = asyncio.run(judge_input_output("My order RC-1002 still hasn't arrived.",
+                                         "What is your order number?", judge.rubric, judge.model))
+    print(f"\n{'PASS' if bad.pass_ else 'FAIL'} bad reply: {bad.reason}")
+'@
+                   run = 'The seven cases judged by Claude Sonnet, then one bad reply'
+                   output = @'
+  Evaluation Summary: triage
+┌───────────────┬────────────┐
+│ Case ID       │ Assertions │
+├───────────────┼────────────┤
+│ return        │ ✔✔         │
+├───────────────┼────────────┤
+│ late          │ ✔✔         │
+├───────────────┼────────────┤
+│ brakes        │ ✔✔         │
+├───────────────┼────────────┤
+│ gloves        │ ✔✔         │
+├───────────────┼────────────┤
+│ charged twice │ ✔✔         │
+├───────────────┼────────────┤
+│ chain         │ ✔✔         │
+├───────────────┼────────────┤
+│ broken wheel  │ ✗✔         │
+├───────────────┼────────────┤
+│ Averages      │ 92.9% ✔    │
+└───────────────┴────────────┘
+PASS return: The reply is polite and addresses the return request, and it only asks for the order number, which the email did not provide; it does not ask for the helmet or the fit issue, both already stated.
+PASS late: The reply is polite, addresses the late delivery of RC-1002 directly, and does not ask for the order number or any other information already provided.
+PASS brakes: The reply is polite, acknowledges the squeaking brakes, and offers an inspection. It only asks for a convenient time, which the email did not give, so it does not repeat information already provided.
+PASS gloves: The reply is polite, addresses the glove question by directing the customer to the store team, and does not ask for information already provided in the email.
+PASS charged twice: The reply is polite, addresses the duplicate charge, and asks only for card digits or a statement line, which the email did not provide; the order number is already given and is not requested again.
+PASS chain: The reply is polite and addresses the chain and bent derailleur, and it asks only for an order number or photo of the damage, which the email does not provide.
+PASS broken wheel: The reply is polite, addresses the broken wheel directly, and only asks for an order number and damage photo, neither of which the email provided.
+
+FAIL bad reply: The customer already provided order number RC-1002, yet the reply asks for it again, which fails the requirement not to request information already given and ignores the delivery problem.
+'@ }
+                @{ t = 'p'; x = 'For every case, Claude Sonnet read the email, the reply and the rubric, and answered pass or fail with a reason. The reasons show it checked each part of the rubric: "asks only for the order number, which the email did not provide". All seven replies passed; the one cross is the category of "broken wheel" again. A judge that always says yes would be useless, so the script also gave it a bad reply written by hand: it failed, for exactly the right reason. Test your judge like this before you trust its scores.' }
+                @{ t = 'callout'; kind = 'warn'; title = 'Always choose the judge model'; lines = @(
+                    'Without `model=`, `LLMJudge` uses `openai:gpt-5.2`, which needs an OpenAI key. Use a model at least as strong as the one being judged. Each judged case is one more model call: Prompt #226 makes 7 agent runs and 8 judge calls.'
+                ) }
+
+                @{ t = 'h2'; x = 'How to run this lesson' }
+                @{ t = 'code'; label = 'Terminal (PowerShell)'; x = @'
+.venv\Scripts\Activate.ps1
+python course_code\s14_testing\p225_custom_evaluator.py
+python course_code\s14_testing\p226_llm_judge.py
+'@ }
+                @{ t = 'table'; widths = @(4000, 5026); rows = @(
+                    ,@('If you see', 'Do this')
+                    ,@('An error about `OPENAI_API_KEY` from the judge', 'Pass `model="anthropic:claude-sonnet-5-5"` to `LLMJudge`.')
+                    ,@('`KeyError: ''LLMJudge''`', 'The judge failed for that case (see the report''s errors). Check the model name and the key.')
+                ) }
+
+                @{ t = 'callout'; kind = 'tip'; title = 'Try it yourself'; lines = @(
+                    '**1.** Add a `Contains` evaluator to the "late" case only: `Case(..., evaluators=[Contains("18 December")])`.'
+                    '**2.** Give `LLMJudge` a score as well: `score={"include_reason": True}` returns a number from 0 to 1.'
+                    '**3.** Write a rubric for "does not promise anything the shop policy does not allow". What does the judge need to know?'
+                ) }
+                @{ t = 'h2'; x = 'Key takeaways' }
+                @{ t = 'bullets'; items = @(
+                    'A custom evaluator is a dataclass with `evaluate(ctx)`; it reads `ctx.inputs`, `ctx.output` and `ctx.expected_output`.'
+                    'Return bools for assertions, numbers for scores, `EvaluationReason` for reasons.'
+                    '`LLMJudge` grades against a rubric; choose its model and test it with a bad output.'
+                ) }
+            )
+        }
+
+        @{
+            n = 110
+            blocks = @(
+                @{ t = 'callout'; kind = 'idea'; title = 'The idea'; lines = @(
+                    'Tests and evals run before you ship. Once real customers use the agent, you need to see what happened in each run: which tools were called, with what, how long each step took, and what it cost. That is a **trace**: a tree of **spans**, one per step. **Logfire**, from the Pydantic team, records traces for Pydantic AI with two lines of code and shows them in a web UI. Without an account it prints them in the terminal, which is where this lesson starts.'
+                ) }
+
+                @{ t = 'h2'; x = 'Video outline' }
+                @{ t = 'steps'; items = @(
+                    'Prompt #227: `logfire.configure()` and `instrument_pydantic_ai()`, with a span of your own.'
+                    'Prompt #228: the same trace kept in memory and read span by span.'
+                    'Sending traces to the Logfire web UI with a token.'
+                ) }
+
+                @{ t = 'prompt'; k = 1
+                   learn = 'How do I instrument a Pydantic AI agent with Logfire to trace every run, model request and tool call?'
+                   label = 'course_code/s14_testing/p227_logfire.py'
+                   code = @'
+import logfire
+
+from p214_triage_agent import ORDERS, Deps, triage_agent
+
+logfire.configure(send_to_logfire="if-token-present", service_name="triage")  # no LOGFIRE_TOKEN: console only
+logfire.instrument_pydantic_ai()  # trace every agent run, model request and tool call
+
+with logfire.span("handle email {email_id}", email_id=42):  # your own span around the run
+    result = triage_agent.run_sync("My order RC-1002 still hasn't arrived.", deps=Deps(ORDERS))
+    logfire.info("triaged as {category}", category=result.output.category)
+'@
+                   run = 'My order RC-1002 still hasn''t arrived.'
+                   output = @'
+21:39:55.690 handle email 42
+21:39:55.771   triage_agent run
+21:39:55.784     chat claude-haiku-5-5
+21:39:55.912       anthropic.messages.create
+21:39:58.422     running tool: order_status
+21:39:58.424     running tool: shop_policy
+21:39:58.435     chat claude-haiku-5-5
+21:39:58.449       anthropic.messages.create
+21:40:00.439   triaged as delivery
+'@ }
+                @{ t = 'p'; x = 'Every line is a span, and the indentation shows which span contains which. Your own span "handle email 42" contains the agent run. The run contains two model requests ("chat claude-haiku-5-5"), each with the HTTP call to Anthropic inside, and the two tools. This time the model asked for both tools in the same response, so they ran back to back. `logfire.info` added a log line to the trace. `instrument_pydantic_ai()` instruments every agent, including the one imported before it was called.' }
+                @{ t = 'code'; label = 'Sending traces to the Logfire web UI'; x = @'
+# 1. Create a free account and a project at https://logfire.pydantic.dev
+# 2. In the project settings, create a write token
+# 3. Add it to the .env file in the course folder:
+LOGFIRE_TOKEN=your-write-token
+# 4. Run Prompt #227 again: the same trace appears in your project in the browser
+'@ }
+                @{ t = 'p'; x = '`send_to_logfire="if-token-present"` sends traces only when `LOGFIRE_TOKEN` is set (it is read from `.env`, because the import of the agent runs `load_dotenv()` first). Without it, the console is the only output, as above. In the web UI you can click a span to see its details, search runs, and see the cost of every model call.' }
+
+                @{ t = 'prompt'; k = 2
+                   learn = 'What is in a Pydantic AI trace? Show me how to read the spans of a run and their attributes: tokens, cost, tool arguments and results.'
+                   label = 'course_code/s14_testing/p228_read_trace.py'
+                   code = @'
+import json
+from collections import defaultdict
+
+import logfire
+from opentelemetry.sdk.trace.export import SimpleSpanProcessor
+from opentelemetry.sdk.trace.export.in_memory_span_exporter import InMemorySpanExporter
+
+from p214_triage_agent import ORDERS, Deps, triage_agent
+
+memory = InMemorySpanExporter()  # keeps finished spans in a list, instead of sending them anywhere
+logfire.configure(send_to_logfire=False, console=False, additional_span_processors=[SimpleSpanProcessor(memory)])
+logfire.instrument_pydantic_ai()
+
+triage_agent.run_sync("My order RC-1002 still hasn't arrived.", deps=Deps(ORDERS))
+
+spans = memory.get_finished_spans()
+children = defaultdict(list)  # span id -> child spans: the tree you see in the Logfire UI
+for span in spans:
+    children[span.parent.span_id if span.parent else None].append(span)
+
+
+def details(a) -> str:  # a few of the attributes Pydantic AI records on each span
+    match a.get("gen_ai.operation.name"):
+        case "invoke_agent":
+            return f"total tokens in={a['gen_ai.aggregated_usage.input_tokens']} " \
+                   f"out={a['gen_ai.aggregated_usage.output_tokens']}"
+        case "chat" if "operation.cost" in a:
+            return f"tokens in={a['gen_ai.usage.input_tokens']} out={a['gen_ai.usage.output_tokens']} " \
+                   f"cost=${a['operation.cost']:.5f}"
+        case "execute_tool":
+            return f"{a['gen_ai.tool.call.arguments']} -> {a['gen_ai.tool.call.result'][:17]!r}"
+    return ""
+
+
+def show(span, depth=0):
+    ms = (span.end_time - span.start_time) / 1e6  # times are in nanoseconds
+    print(f"{'  ' * depth}{span.name:<{30 - 2 * depth}} {ms:>5.0f} ms  {details(span.attributes)}")
+    for child in sorted(children[span.context.span_id], key=lambda s: s.start_time):
+        show(child, depth + 1)
+
+
+for root in children[None]:
+    show(root)
+    print("\nfinal_result:", json.loads(root.attributes["final_result"]))
+'@
+                   run = 'My order RC-1002 still hasn''t arrived. (spans kept in memory)'
+                   output = @'
+invoke_agent triage_agent       4370 ms  total tokens in=2127 out=302
+  chat claude-haiku-5-5         2486 ms  tokens in=901 out=213 cost=$0.00020
+    anthropic.messages.create   2360 ms
+  execute_tool order_status        5 ms  {"order_id":"RC-1002"} -> 'delayed at the wa'
+  execute_tool shop_policy         7 ms  {"topic":"delivery"} -> 'Bikes arrive in 3'
+  chat claude-haiku-5-5         1838 ms  tokens in=1226 out=89 cost=$0.00017
+    anthropic.messages.create   1837 ms
+
+final_result: {'category': 'delivery', 'urgent': False, 'reply': "Your order RC-1002 has been delayed at our warehouse and is now expected on 18 December. If that date doesn't work for you, delayed orders can be cancelled for a full refund, so just let us know."}
+'@ }
+                @{ t = 'p'; x = 'This is what the Logfire UI shows, printed by hand. The run took 4.4 seconds, and almost all of it was the two model requests: the tools took 5 and 7 milliseconds. The second request sent 1,226 input tokens against 901 for the first, because it carried the tool results. Each request records an estimated cost, and the agent span records the totals and the final output. When a run is slow or expensive, the trace tells you which step to fix.' }
+                @{ t = 'table'; widths = @(3600, 5426); rows = @(
+                    ,@('Span attribute', 'What it holds')
+                    ,@('`gen_ai.usage.input_tokens`, `output_tokens`', 'Tokens of one model request')
+                    ,@('`operation.cost`', 'Estimated cost of the request, in USD')
+                    ,@('`gen_ai.input.messages`, `output.messages`', 'The messages sent and received')
+                    ,@('`gen_ai.tool.call.arguments`, `result`', 'Arguments and result of a tool call')
+                    ,@('`final_result`', 'The output of the agent run')
+                ) }
+                @{ t = 'callout'; kind = 'warn'; title = 'Traces contain your users'' messages'; lines = @(
+                    'The spans hold the full prompts and replies, so customer emails end up in your tracing backend. If that is not allowed, use `logfire.instrument_pydantic_ai(include_content=False)`: you keep the timings, tokens and tool names without the text.'
+                ) }
+
+                @{ t = 'h2'; x = 'How to run this lesson' }
+                @{ t = 'code'; label = 'Terminal (PowerShell)'; x = @'
+# Logfire is installed with Pydantic AI; no account needed for the console
+.venv\Scripts\Activate.ps1
+python course_code\s14_testing\p227_logfire.py
+python course_code\s14_testing\p228_read_trace.py
+'@ }
+                @{ t = 'table'; widths = @(4000, 5026); rows = @(
+                    ,@('If you see', 'Do this')
+                    ,@('`LogfireConfigError: No usable project credentials found`', 'You used `send_to_logfire=True` without a token. Add `LOGFIRE_TOKEN` to `.env`, or use `"if-token-present"`.')
+                    ,@('No spans for the agent, only your own', 'Call `logfire.instrument_pydantic_ai()` before running the agent.')
+                ) }
+
+                @{ t = 'callout'; kind = 'tip'; title = 'Try it yourself'; lines = @(
+                    '**1.** Run the eval of Prompt #224 after `logfire.configure()` and `instrument_pydantic_ai()`: Pydantic Evals adds a span for every case.'
+                    '**2.** In Prompt #228, print `gen_ai.input.messages` of the second request and find the tool results in it.'
+                ) }
+                @{ t = 'h2'; x = 'Key takeaways' }
+                @{ t = 'bullets'; items = @(
+                    '`logfire.configure()` plus `logfire.instrument_pydantic_ai()` traces every agent.'
+                    'A trace is a tree of spans: agent run, model requests, tool calls.'
+                    'Spans record timings, tokens, cost, tool arguments and the output.'
+                ) }
+            )
+        }
+
+        @{
+            n = 111
+            blocks = @(
+                @{ t = 'callout'; kind = 'idea'; title = 'The idea'; lines = @(
+                    'Pydantic AI does not depend on Logfire for tracing: it records its spans with **OpenTelemetry**, the open standard for traces. Any backend that speaks the OpenTelemetry protocol (OTLP) can receive them: Jaeger, Grafana Tempo, Langfuse, Arize Phoenix, or your company''s own collector. You configure the OpenTelemetry SDK, point it at the backend, and call `Agent.instrument_all()`.'
+                ) }
+
+                @{ t = 'h2'; x = 'Video outline' }
+                @{ t = 'steps'; items = @(
+                    'A tiny OTLP backend: `otel_receiver.py` prints every span it receives.'
+                    'Prompt #229: the triage agent traced with the OpenTelemetry SDK, without Logfire.'
+                    'Switching to a real backend with one environment variable.'
+                ) }
+
+                @{ t = 'code'; label = 'course_code/s14_testing/otel_receiver.py'; x = @'
+import gzip
+
+import uvicorn
+from opentelemetry.proto.collector.trace.v1.trace_service_pb2 import (
+    ExportTraceServiceRequest,
+    ExportTraceServiceResponse,
+)
+from starlette.applications import Starlette
+from starlette.requests import Request
+from starlette.responses import Response
+from starlette.routing import Route
+
+
+async def receive_traces(request: Request) -> Response:
+    body = await request.body()
+    if request.headers.get("content-encoding") == "gzip":
+        body = gzip.decompress(body)
+    export = ExportTraceServiceRequest.FromString(body)  # OTLP is Protocol Buffers over HTTP
+    for resource_spans in export.resource_spans:
+        resource = {a.key: a.value.string_value for a in resource_spans.resource.attributes}
+        for scope_spans in resource_spans.scope_spans:
+            for span in scope_spans.spans:
+                ms = (span.end_time_unix_nano - span.start_time_unix_nano) / 1e6
+                print(f"[{resource['service.name']}] trace {span.trace_id.hex()[:8]}  {span.name:<28} {ms:>6.0f} ms",
+                      flush=True)
+    return Response(ExportTraceServiceResponse().SerializeToString(), media_type="application/x-protobuf")
+
+
+app = Starlette(routes=[Route("/v1/traces", receive_traces, methods=["POST"])])
+
+if __name__ == "__main__":
+    print("Waiting for traces on http://localhost:4318/v1/traces", flush=True)
+    uvicorn.run(app, port=4318, log_level="warning")
+'@ }
+                @{ t = 'p'; x = 'A real backend stores spans and shows them in a UI. This one only decodes them and prints a line per span, so you can see exactly what arrives. OTLP over HTTP is a POST to `/v1/traces` with Protocol Buffers in the body, on port 4318, the same port that Jaeger and most collectors use.' }
+
+                @{ t = 'prompt'; k = 1
+                   learn = 'How do I send Pydantic AI traces to an OpenTelemetry backend other than Logfire, such as Jaeger or Langfuse?'
+                   label = 'course_code/s14_testing/p229_otel_backend.py'
+                   code = @'
+from opentelemetry import trace
+from opentelemetry.exporter.otlp.proto.http.trace_exporter import OTLPSpanExporter
+from opentelemetry.sdk.resources import Resource
+from opentelemetry.sdk.trace import TracerProvider
+from opentelemetry.sdk.trace.export import BatchSpanProcessor
+from pydantic_ai import Agent
+
+from p214_triage_agent import ORDERS, Deps, triage_agent
+
+provider = TracerProvider(resource=Resource.create({"service.name": "triage"}))
+# The endpoint comes from OTEL_EXPORTER_OTLP_ENDPOINT; the default is http://localhost:4318
+provider.add_span_processor(BatchSpanProcessor(OTLPSpanExporter()))
+trace.set_tracer_provider(provider)  # the global provider: Pydantic AI sends its spans here
+Agent.instrument_all()  # instrument every agent, with no Logfire involved
+
+result = triage_agent.run_sync("My order RC-1002 still hasn't arrived.", deps=Deps(ORDERS))
+print(result.output.category, "-", result.output.reply)
+provider.shutdown()  # send the spans still waiting in the batch before the program ends
+'@
+                   run = 'My order RC-1002 still hasn''t arrived. (receiver running in a second terminal)'
+                   output = @'
+delivery - Your order RC-1002 has been delayed at our warehouse, and the new delivery date is 18 December. If that date doesn't work for you, you can cancel for a full refund.
+'@ }
+                @{ t = 'code'; label = 'Output (otel_receiver.py)'; x = @'
+Waiting for traces on http://localhost:4318/v1/traces
+[triage] trace bc72d69a  anthropic.messages.create      2199 ms
+[triage] trace bc72d69a  anthropic.messages.create      1546 ms
+[triage] trace bc72d69a  anthropic.messages.create       899 ms
+[triage] trace bc72d69a  chat claude-haiku-5-5          2333 ms
+[triage] trace bc72d69a  execute_tool order_status         2 ms
+[triage] trace bc72d69a  chat claude-haiku-5-5          1568 ms
+[triage] trace bc72d69a  execute_tool shop_policy          2 ms
+[triage] trace bc72d69a  chat claude-haiku-5-5           911 ms
+[triage] trace bc72d69a  invoke_agent triage_agent      4861 ms
+'@ }
+                @{ t = 'p'; x = 'The receiver got the same spans as Logfire showed in lecture 110, all with the same trace id and the service name "triage". The spans arrive in the order they finished, so the agent run comes last; a backend rebuilds the tree from the parent of each span. The `anthropic.messages.create` spans come from the Anthropic SDK, which also uses OpenTelemetry. `provider.shutdown()` matters: the batch processor sends spans every few seconds, and without it the last spans are lost when a short script ends.' }
+                @{ t = 'table'; widths = @(2800, 6226); rows = @(
+                    ,@('Backend', 'What to set')
+                    ,@('This receiver, Jaeger, a local collector', 'Nothing: the default is `http://localhost:4318`')
+                    ,@('A backend on another server', '`OTEL_EXPORTER_OTLP_ENDPOINT=https://your-backend:4318`')
+                    ,@('A hosted backend that needs a key', 'Also `OTEL_EXPORTER_OTLP_HEADERS=Authorization=...` (see its documentation)')
+                    ,@('Logfire and another backend', '`logfire.configure(additional_span_processors=[...])` with an OTLP exporter')
+                ) }
+                @{ t = 'callout'; kind = 'idea'; title = 'End of Section 14'; lines = @(
+                    'You can now prove that your agents work: fast unit tests with `TestModel` and `FunctionModel`, evals with expected outputs, custom evaluators and a judge, and traces in Logfire or any OpenTelemetry backend. Section 15 takes an agent to production as a web service, and builds the capstone project.'
+                ) }
+
+                @{ t = 'h2'; x = 'How to run this lesson' }
+                @{ t = 'code'; label = 'Terminal (PowerShell)'; x = @'
+# Terminal 1: start the receiver and leave it running
+.venv\Scripts\Activate.ps1
+python course_code\s14_testing\otel_receiver.py
+
+# Terminal 2: run the agent; the spans appear in terminal 1
+.venv\Scripts\Activate.ps1
+python course_code\s14_testing\p229_otel_backend.py
+'@ }
+                @{ t = 'table'; widths = @(4000, 5026); rows = @(
+                    ,@('If you see', 'Do this')
+                    ,@('`Failed to export spans batch due to timeout, max retries or shutdown.`', 'Nothing is listening on port 4318. Start `otel_receiver.py` (or your backend) first. The agent itself still works.')
+                    ,@('The receiver shows only some spans', 'Call `provider.shutdown()` (or `force_flush()`) before the program ends.')
+                ) }
+
+                @{ t = 'callout'; kind = 'tip'; title = 'Try it yourself'; lines = @(
+                    '**1.** If you have Docker, run Jaeger instead of the receiver: `docker run --rm -p 16686:16686 -p 4318:4318 jaegertracing/jaeger:latest`, run Prompt #229 and open http://localhost:16686.'
+                    '**2.** Use `Agent.instrument_all(InstrumentationSettings(include_content=False))` (import it from `pydantic_ai`). Do the prompts still reach the receiver?'
+                ) }
+                @{ t = 'h2'; x = 'Key takeaways' }
+                @{ t = 'bullets'; items = @(
+                    'Pydantic AI traces with OpenTelemetry; Logfire is one backend among many.'
+                    'Configure a `TracerProvider` with an OTLP exporter and call `Agent.instrument_all()`.'
+                    'Flush or shut down the provider so the last spans are sent.'
+                ) }
+            )
+        }
     )
 }

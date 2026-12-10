@@ -1,0 +1,42 @@
+# yaml-language-server: $schema=triage_cases_schema.json
+name: triage
+cases:
+- name: return
+  inputs: I want to return my helmet, it doesn't fit.
+  metadata: null
+  expected_output: refund
+  evaluators: []
+- name: late
+  inputs: My order RC-1002 still hasn't arrived.
+  metadata: null
+  expected_output: delivery
+  evaluators: []
+- name: brakes
+  inputs: My brakes squeak since last week, can you look at them?
+  metadata: null
+  expected_output: repair
+  evaluators: []
+- name: gloves
+  inputs: Do you sell gloves?
+  metadata: null
+  expected_output: other
+  evaluators: []
+- name: charged twice
+  inputs: I was charged twice for order RC-1001, fix this now!
+  metadata:
+    difficulty: medium
+  expected_output: refund
+  evaluators: []
+- name: chain
+  inputs: The chain came off and the derailleur looks bent.
+  metadata: null
+  expected_output: repair
+  evaluators: []
+- name: broken wheel
+  inputs: My new bike arrived yesterday with a broken wheel.
+  metadata:
+    difficulty: hard
+  expected_output: refund
+  evaluators: []
+evaluators: []
+report_evaluators: []
