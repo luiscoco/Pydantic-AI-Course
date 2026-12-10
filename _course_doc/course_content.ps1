@@ -7136,5 +7136,898 @@ python course_code\s06_dependencies\p114_escalate_to_human.py
                 ) }
             )
         }
+
+        @{
+            n = 55
+            blocks = @(
+                @{ t = 'callout'; kind = 'idea'; title = 'The idea'; lines = @(
+                    'A model has no memory of its own. Each request contains everything the model will see: the instructions, the messages and the new question. When you call `run_sync` twice, the second run starts from nothing, so the agent cannot know what was said in the first. Chat apps only seem to remember because they send the earlier messages again with every new question.'
+                ) }
+
+                @{ t = 'h2'; x = 'Video outline' }
+                @{ t = 'steps'; items = @(
+                    'Prompt #115: two runs, and the second has no idea what the first one heard.'
+                    'Where "memory" really lives: in the messages your program sends.'
+                ) }
+
+                @{ t = 'prompt'; k = 1
+                   learn = 'Why does a Pydantic AI agent forget what I told it in a previous run_sync call? Where is the conversation stored?'
+                   label = 'course_code/s07_conversations/p115_agents_forget.py'
+                   code = @'
+from pydantic_ai import Agent
+
+agent = Agent("anthropic:claude-haiku-5-5", instructions="Answer in one short sentence.")
+
+first = agent.run_sync("My name is Lucía and I love sailing.")
+print("run 1:", first.output)
+
+second = agent.run_sync("What is my name, and what do I love?")  # a new run, no history
+print("run 2:", second.output)
+print("messages the model saw in run 2:", len(second.all_messages()) - 1)  # minus its own reply
+'@
+                   run = 'My name is Lucía and I love sailing.  /  What is my name, and what do I love?'
+                   output = @'
+run 1: Hello Lucía, it's lovely to meet a fellow sailing enthusiast!
+run 2: I don't know your name or what you love, since I don't have any information about you from this conversation. If you tell me, I'll remember it for the rest of our chat.
+messages the model saw in run 2: 1
+'@ }
+                @{ t = 'p'; x = 'Run 2 saw exactly one message: its own question. The agent object did not keep anything from run 1, and that is by design. An agent is shared by every user of your app (lecture 49), so it must not remember one user''s conversation and show it to the next. Keeping a conversation is your program''s job, and the next lecture shows how.' }
+                @{ t = 'table'; widths = @(3000, 6026); rows = @(
+                    ,@('Where you might look', 'Does it remember?')
+                    ,@('The model', 'No: every request is independent.')
+                    ,@('The `Agent` object', 'No: it holds settings, tools and instructions, not conversations.')
+                    ,@('The result of a run', 'Yes: `result.all_messages()` has the whole exchange.')
+                ) }
+
+                @{ t = 'h2'; x = 'How to run this lesson' }
+                @{ t = 'code'; label = 'Terminal (PowerShell)'; x = @'
+# 1. Activate the environment (the key is read from .env)
+.venv\Scripts\Activate.ps1
+
+# 2. Two runs, no history between them
+python course_code\s07_conversations\p115_agents_forget.py
+'@ }
+                @{ t = 'table'; widths = @(4000, 5026); rows = @(
+                    ,@('If you see', 'Do this')
+                    ,@('Run 2 guesses a name', 'It made one up. Without history it cannot know; the next lecture fixes this.')
+                ) }
+
+                @{ t = 'callout'; kind = 'tip'; title = 'Try it yourself'; lines = @(
+                    '**1.** Print `first.all_messages()` and find your sentence about sailing in it.'
+                    '**2.** Ask both questions in one prompt. Does the agent get it right now? Why?'
+                ) }
+                @{ t = 'h2'; x = 'Key takeaways' }
+                @{ t = 'bullets'; items = @(
+                    'Every run starts with no memory of earlier runs.'
+                    'The agent object is shared and stateless on purpose.'
+                    'The conversation lives in the messages, which your program keeps.'
+                ) }
+            )
+        }
+
+        @{
+            n = 56
+            blocks = @(
+                @{ t = 'callout'; kind = 'idea'; title = 'The idea'; lines = @(
+                    'To continue a conversation, pass the earlier messages to the next run with `message_history=`. Pydantic AI sends them before the new question, so the model sees the whole exchange and can answer follow-ups such as "make the second one funnier". The price is that every turn sends more input tokens than the one before.'
+                ) }
+
+                @{ t = 'h2'; x = 'Video outline' }
+                @{ t = 'steps'; items = @(
+                    'Prompt #116: the forgetful example from lecture 55, fixed with one argument.'
+                    'Prompt #117: three turns that each build on the last answer, and the tokens growing.'
+                ) }
+
+                @{ t = 'prompt'; k = 1
+                   learn = 'How do I continue a conversation with a Pydantic AI agent using message_history? What do I pass to it?'
+                   label = 'course_code/s07_conversations/p116_message_history.py'
+                   code = @'
+from pydantic_ai import Agent
+
+agent = Agent("anthropic:claude-haiku-5-5", instructions="Answer in one short sentence.")
+
+first = agent.run_sync("My name is Lucía and I love sailing.")
+print("run 1:", first.output)
+
+# Send the first run's messages with the second question
+second = agent.run_sync("What is my name, and what do I love?",
+                        message_history=first.all_messages())
+print("run 2:", second.output)
+print("messages the model saw in run 2:", len(second.all_messages()) - 1)
+'@
+                   run = 'My name is Lucía and I love sailing.  /  What is my name, and what do I love?'
+                   output = @'
+run 1: Nice to meet you, Lucía! Sailing is a wonderful passion; do you have a favorite boat or a favorite place to sail?
+run 2: Your name is Lucía, and you love sailing.
+messages the model saw in run 2: 3
+'@ }
+                @{ t = 'p'; x = 'This time the model saw three messages: the first question, its own first answer, and the new question. That is all "memory" is. `first.all_messages()` returns the messages of the first run, and `message_history=` puts them in front of the new question.' }
+                @{ t = 'callout'; kind = 'tip'; title = 'The newer shortcut: conversation='; lines = @(
+                    'Recent versions of Pydantic AI also accept `agent.run_sync("...", conversation=first.conversation)`. A `Conversation` carries the messages **plus** the running token usage and the conversation ID. `message_history=` is the lower-level form we use in this section, because it shows exactly what is sent and it works with any list of messages you build yourself.'
+                ) }
+
+                @{ t = 'prompt'; k = 2
+                   learn = 'How does a Pydantic AI agent answer a follow-up question like "make the second one funnier"? What happens to the input tokens as the conversation grows?'
+                   label = 'course_code/s07_conversations/p117_follow_up.py'
+                   code = @'
+from pydantic_ai import Agent
+
+agent = Agent("anthropic:claude-haiku-5-5", instructions="Be brief: names only, no explanations.")
+
+history = []
+for question in ["Suggest 3 names for a coffee shop near a university.",
+                 "Make the second one funnier.",
+                 "Now translate that one into Spanish."]:
+    result = agent.run_sync(question, message_history=history)
+    history = result.all_messages()  # keep everything for the next turn
+    print(f"> {question}\n{result.output}")
+    print(f"  (input tokens this turn: {result.usage.input_tokens})\n")
+'@
+                   run = 'Three turns: suggest names, make the second funnier, translate it'
+                   output = @'
+> Suggest 3 names for a coffee shop near a university.
+1. Campus Brew
+2. The Study Grind
+3. Lecture Latte
+  (input tokens this turn: 41)
+
+> Make the second one funnier.
+The Cram Session Café
+  (input tokens this turn: 81)
+
+> Now translate that one into Spanish.
+Café de la Sesión Intensiva
+  (input tokens this turn: 105)
+'@ }
+                @{ t = 'p'; x = '"The second one" and "that one" only make sense with the history, and the model resolved both. Look at the input tokens: 41, 81, 105. Each turn resends everything before it, so long chats get slower and more expensive with every message. Lecture 61 shows how to keep that under control.' }
+
+                @{ t = 'h2'; x = 'How to run this lesson' }
+                @{ t = 'code'; label = 'Terminal (PowerShell)'; x = @'
+# 1. Activate the environment (the key is read from .env)
+.venv\Scripts\Activate.ps1
+
+# 2. Run both scripts
+python course_code\s07_conversations\p116_message_history.py
+python course_code\s07_conversations\p117_follow_up.py
+'@ }
+                @{ t = 'table'; widths = @(4000, 5026); rows = @(
+                    ,@('If you see', 'Do this')
+                    ,@('The agent still forgets', 'Check that you pass `result.all_messages()` of the **previous** run, and update `history` after every turn.')
+                    ,@('`UserError` about `conversation` and `message_history`', 'Use one or the other, not both in the same run.')
+                ) }
+
+                @{ t = 'callout'; kind = 'tip'; title = 'Try it yourself'; lines = @(
+                    '**1.** In Prompt #117, add a fourth turn: "Which of the three was your favourite?"'
+                    '**2.** Rewrite Prompt #116 with `conversation=first.conversation` instead of `message_history=`.'
+                    '**3.** Print `result.usage.input_tokens` for ten turns and see how fast it grows.'
+                ) }
+                @{ t = 'h2'; x = 'Key takeaways' }
+                @{ t = 'bullets'; items = @(
+                    '`message_history=result.all_messages()` continues a conversation.'
+                    'The model resolves "that one" and "the second" from the history.'
+                    'Every turn resends the whole history, so input tokens keep growing.'
+                ) }
+            )
+        }
+
+        @{
+            n = 57
+            blocks = @(
+                @{ t = 'callout'; kind = 'idea'; title = 'The idea'; lines = @(
+                    'A run result gives you two lists. `all_messages()` is the whole conversation: the history you passed in plus what this run added. `new_messages()` is only what this run added. Use the first to continue a chat in memory; use the second to **append** to storage, so you never save the same message twice.'
+                ) }
+
+                @{ t = 'h2'; x = 'Video outline' }
+                @{ t = 'steps'; items = @(
+                    'Prompt #118: `all_messages()` grows by two every turn.'
+                    'Prompt #119: `new_messages()` stays at two, and builds the same history by appending.'
+                ) }
+
+                @{ t = 'prompt'; k = 1
+                   learn = 'What exactly does result.all_messages() return in Pydantic AI when I passed message_history to the run?'
+                   label = 'course_code/s07_conversations/p118_all_messages.py'
+                   code = @'
+from pydantic_ai import Agent
+
+agent = Agent("anthropic:claude-haiku-5-5", instructions="Reply with one word.")
+
+history = []
+for question in ["Capital of France?", "And of Italy?", "And of Spain?"]:
+    result = agent.run_sync(question, message_history=history)
+    history = result.all_messages()  # every message so far: earlier turns + this one
+    kinds = " ".join(m.kind[:3] for m in history)
+    print(f"{question:<20} -> {result.output:<8} all_messages: {len(history)}  [{kinds}]")
+'@
+                   run = 'Capital of France?  /  And of Italy?  /  And of Spain?'
+                   output = @'
+Capital of France?   -> Paris    all_messages: 2  [req res]
+And of Italy?        -> Rome     all_messages: 4  [req res req res]
+And of Spain?        -> Madrid   all_messages: 6  [req res req res req res]
+'@ }
+                @{ t = 'p'; x = 'Each turn adds a request (your question) and a response (the answer). "And of Italy?" only works because the model saw the earlier question about capitals. With tools, one turn adds more than two messages: a tool call and a tool return are messages too (lecture 36).' }
+
+                @{ t = 'prompt'; k = 2
+                   learn = 'What is the difference between new_messages() and all_messages() in Pydantic AI? When should I use new_messages()?'
+                   label = 'course_code/s07_conversations/p119_new_messages.py'
+                   code = @'
+from pydantic_ai import Agent
+
+agent = Agent("anthropic:claude-haiku-5-5", instructions="Reply with one word.")
+
+saved = []  # imagine this is a database table: we only ever append
+for question in ["Capital of France?", "And of Italy?", "And of Spain?"]:
+    result = agent.run_sync(question, message_history=saved)
+    new = result.new_messages()  # only what THIS run added: the question and the answer
+    saved.extend(new)
+    print(f"{question:<20} -> {result.output:<8} new: {len(new)}  all: {len(result.all_messages())}  saved: {len(saved)}")
+
+print(result.new_messages_json()[:120], "...")  # the same, ready to store as JSON
+'@
+                   run = 'Capital of France?  /  And of Italy?  /  And of Spain?'
+                   output = @'
+Capital of France?   -> Paris    new: 2  all: 2  saved: 2
+And of Italy?        -> Rome     new: 2  all: 4  saved: 4
+And of Spain?        -> Madrid   new: 2  all: 6  saved: 6
+b'[{"parts":[{"content":"And of Spain?","timestamp":"2026-12-10T07:15:50.317568Z","part_kind":"user-prompt"}],"timestamp":' ...
+'@ }
+                @{ t = 'p'; x = '`new` is always 2 here, while `all` grows. Appending only the new messages gave exactly the same 6 messages as `all_messages()`, without rewriting anything. That is the pattern for a database: one `INSERT` per new message, never a full rewrite (lecture 60). `new_messages_json()` returns the same messages as JSON bytes.' }
+                @{ t = 'table'; widths = @(2800, 3113, 3113); rows = @(
+                    ,@('', '`all_messages()`', '`new_messages()`')
+                    ,@('Contains', 'History passed in + this run', 'Only this run')
+                    ,@('Use it to', 'Continue the chat in memory', 'Append to storage')
+                    ,@('JSON version', '`all_messages_json()`', '`new_messages_json()`')
+                ) }
+
+                @{ t = 'h2'; x = 'How to run this lesson' }
+                @{ t = 'code'; label = 'Terminal (PowerShell)'; x = @'
+# 1. Activate the environment (the key is read from .env)
+.venv\Scripts\Activate.ps1
+
+# 2. Run both scripts
+python course_code\s07_conversations\p118_all_messages.py
+python course_code\s07_conversations\p119_new_messages.py
+'@ }
+                @{ t = 'table'; widths = @(4000, 5026); rows = @(
+                    ,@('If you see', 'Do this')
+                    ,@('Messages appear twice in your saved history', 'You appended `all_messages()` instead of `new_messages()`.')
+                    ,@('`new` is more than 2', 'The model called a tool in that turn. That is correct.')
+                ) }
+
+                @{ t = 'callout'; kind = 'tip'; title = 'Try it yourself'; lines = @(
+                    '**1.** Add the `today()` tool from lecture 37 and ask "What day is it?". How many new messages does that turn add?'
+                    '**2.** In Prompt #119, use `saved.extend(result.all_messages())` instead and print `len(saved)`.'
+                ) }
+                @{ t = 'h2'; x = 'Key takeaways' }
+                @{ t = 'bullets'; items = @(
+                    '`all_messages()` is the whole conversation so far.'
+                    '`new_messages()` is only what the latest run added.'
+                    'Append `new_messages()` to storage; continue with `all_messages()` in memory.'
+                ) }
+            )
+        }
+
+        @{
+            n = 58
+            blocks = @(
+                @{ t = 'callout'; kind = 'idea'; title = 'The idea'; lines = @(
+                    'Put `input()`, `run_sync` and `message_history` in a loop and you have a chatbot in the terminal. The loop is the easy part; a good chatbot also **ends** well: it stops on "quit", ignores empty lines, survives Ctrl+C, and tells the user what the chat cost.'
+                ) }
+
+                @{ t = 'h2'; x = 'Video outline' }
+                @{ t = 'steps'; items = @(
+                    'Prompt #120: a ten-line chat loop, and the ugly traceback when it stops.'
+                    'Prompt #121: the same loop with a clean exit and a usage summary.'
+                ) }
+
+                @{ t = 'prompt'; k = 1
+                   learn = 'How do I build a simple terminal chatbot with a Pydantic AI agent, using input() in a loop and keeping the message history?'
+                   label = 'course_code/s07_conversations/p120_chat_loop.py'
+                   code = @'
+from pydantic_ai import Agent
+
+agent = Agent("anthropic:claude-haiku-5-5",
+              instructions="You are a friendly cooking assistant. Answer in at most 2 sentences.")
+
+history = []
+while True:
+    question = input("you> ")
+    result = agent.run_sync(question, message_history=history)
+    history = result.all_messages()
+    print("bot>", result.output)
+'@
+                   run = 'Typed: I have eggs, spinach and feta. What can I make?  /  How long does it take?  (then the input ends)'
+                   output = @'
+you> I have eggs, spinach and feta. What can I make?
+bot> A simple spinach and feta omelette or frittata would work well: wilt the spinach, crumble in the feta, pour in beaten eggs, and cook until set. You could also make spinach and feta scrambled eggs for a quicker option.
+you> How long does it take?
+bot> About 10 to 15 minutes: a few minutes to wilt the spinach, then roughly 5 to 8 minutes for the eggs to set in the pan. A frittata may take a few minutes longer if you finish it under the grill.
+you> Traceback (most recent call last):
+  File "...\p120_chat_loop.py", line 14, in <module>
+    question = input("you> ")
+EOFError: EOF when reading a line
+'@ }
+                @{ t = 'p'; x = 'The chat works: "How long does it take?" was understood as "how long does the omelette take", thanks to the history. Then it ended badly. `input()` raises `EOFError` when the input ends (Ctrl+Z then Enter on Windows, Ctrl+D on macOS and Linux) and `KeyboardInterrupt` on Ctrl+C. The loop also has no way to say goodbye, and an empty line would still be sent to the model, and paid for.' }
+
+                @{ t = 'prompt'; k = 2
+                   learn = 'How do I end a Pydantic AI terminal chat cleanly: a quit command, Ctrl+C, empty lines, and a summary of the tokens and cost at the end?'
+                   label = 'course_code/s07_conversations/p121_end_chat_cleanly.py'
+                   code = @'
+from pydantic_ai import Agent
+from pydantic_ai.usage import RunUsage
+
+agent = Agent("anthropic:claude-haiku-5-5",
+              instructions="You are a friendly cooking assistant. Answer in at most 2 sentences.")
+
+history = []
+total = RunUsage()
+try:
+    while True:
+        question = input("you> ").strip()
+        if not question:  # empty line: ask again, don't pay for a request
+            continue
+        if question.lower() in {"quit", "exit", "bye"}:
+            break
+        result = agent.run_sync(question, message_history=history)
+        history = result.all_messages()
+        total = total + result.usage  # add up the whole chat
+        print("bot>", result.output)
+except (KeyboardInterrupt, EOFError):  # Ctrl+C, or the input ran out
+    print()
+
+print(f"Chat ended: {total.requests} requests, {total.total_tokens} tokens, ${total.cost:.5f}")
+'@
+                   run = 'Typed: the same question, an empty line, How long does it take?, quit'
+                   output = @'
+you> I have eggs, spinach and feta. What can I make?
+bot> A spinach and feta omelette or frittata is an easy choice: wilt the spinach in a pan, pour in the beaten eggs, sprinkle crumbled feta on top, and cook until set. For a heartier option, bake the same mixture in a dish for a quick spinach and feta frittata.
+you>
+you> How long does it take?
+bot> A stovetop omelette takes about 5 to 7 minutes, while a baked frittata takes about 15 to 20 minutes at 180°C (350°F) plus a few minutes to prep.
+you> quit
+Chat ended: 2 requests, 375 tokens, $0.00010
+'@ }
+                @{ t = 'p'; x = 'The empty line was skipped without a request, "quit" ended the loop, and the summary shows the whole chat: 2 requests, 375 tokens, a hundredth of a cent. We also ran it and let the input end instead of typing "quit": the `except` caught the `EOFError` and the same summary appeared. `RunUsage` objects can be added with `+`, which makes totals easy.' }
+                @{ t = 'callout'; kind = 'tip'; title = 'About the outputs in this lecture'; lines = @(
+                    'We typed the messages shown after `you>`; in your terminal they appear as you type them. Your answers will differ, because the model writes new text every time.'
+                ) }
+
+                @{ t = 'h2'; x = 'How to run this lesson' }
+                @{ t = 'code'; label = 'Terminal (PowerShell)'; x = @'
+# 1. Activate the environment (the key is read from .env)
+.venv\Scripts\Activate.ps1
+
+# 2. Chat, then stop with Ctrl+C (Prompt #120) or "quit" (Prompt #121)
+python course_code\s07_conversations\p120_chat_loop.py
+python course_code\s07_conversations\p121_end_chat_cleanly.py
+'@ }
+                @{ t = 'table'; widths = @(4000, 5026); rows = @(
+                    ,@('If you see', 'Do this')
+                    ,@('`KeyboardInterrupt` traceback in Prompt #120', 'Expected: that is what Prompt #121 fixes.')
+                    ,@('`Chat ended: 0 requests`', 'You typed "quit" before asking anything, so nothing was sent or paid for.')
+                ) }
+
+                @{ t = 'callout'; kind = 'tip'; title = 'Try it yourself'; lines = @(
+                    '**1.** Add a `/reset` command that empties `history` and says "New chat started."'
+                    '**2.** Show the tokens after every answer, not only at the end.'
+                    '**3.** Add the `today()` tool from lecture 37 and ask "What should I cook this Sunday?"'
+                ) }
+                @{ t = 'h2'; x = 'Key takeaways' }
+                @{ t = 'bullets'; items = @(
+                    'A chatbot is `input()`, `run_sync` and `message_history` in a loop.'
+                    'Handle "quit", empty lines, Ctrl+C and end of input.'
+                    'Add up `result.usage` to show what the chat cost.'
+                ) }
+            )
+        }
+
+        @{
+            n = 59
+            blocks = @(
+                @{ t = 'callout'; kind = 'idea'; title = 'The idea'; lines = @(
+                    'A chat kept in a Python list disappears when the program stops. To keep it, save the messages as JSON with `result.all_messages_json()`, and load them back with `ModelMessagesTypeAdapter.validate_json()`. Loading rebuilds the real message objects, so you can pass them to `message_history=` and carry on as if the program had never stopped.'
+                ) }
+
+                @{ t = 'h2'; x = 'Video outline' }
+                @{ t = 'steps'; items = @(
+                    'Prompt #122: two turns about a trip, saved to `chat.json`.'
+                    'Prompt #123: a new program loads the file and continues the chat.'
+                ) }
+
+                @{ t = 'prompt'; k = 1
+                   learn = 'How do I save a Pydantic AI conversation to a JSON file? What does the JSON contain?'
+                   label = 'course_code/s07_conversations/p122_save_json.py'
+                   code = @'
+from pathlib import Path
+
+from pydantic_ai import Agent
+
+agent = Agent("anthropic:claude-haiku-5-5", instructions="Answer in one short sentence.")
+
+first = agent.run_sync("I'm planning 10 days in Japan in April, with a budget of 3000 euros.")
+second = agent.run_sync("I'm vegetarian, keep that in mind.", message_history=first.all_messages())
+print("bot:", second.output)
+
+path = Path(__file__).with_name("chat.json")
+path.write_bytes(second.all_messages_json())  # bytes of JSON: every message, every part
+print(f"saved {len(second.all_messages())} messages to {path.name} ({path.stat().st_size} bytes)")
+print(path.read_text(encoding="utf-8")[:150], "...")
+'@
+                   run = 'I''m planning 10 days in Japan in April, with a budget of 3000 euros.  /  I''m vegetarian, keep that in mind.'
+                   output = @'
+bot: Noted, and vegetarian travel in Japan is manageable with planning since dashi, bonito flakes, and meat broths appear in many dishes, so I'll factor in vegetarian-friendly restaurants and ask about your departure city and interests so I can build the itinerary.
+saved 4 messages to chat.json (6416 bytes)
+[{"parts":[{"content":"I'm planning 10 days in Japan in April, with a budget of 3000 euros.","timestamp":"2026-12-10T07:17:10.994669Z","part_kind":"us ...
+'@ }
+                @{ t = 'p'; x = 'Four messages took 6.4 KB, because the JSON keeps everything: the text, timestamps, part kinds, the model name, token usage and the instructions of each request. Nothing is lost, so a loaded conversation is identical to the original. `Path(__file__).with_name(...)` puts the file next to the script, wherever you run it from.' }
+
+                @{ t = 'prompt'; k = 2
+                   learn = 'How do I load a saved Pydantic AI conversation from JSON with ModelMessagesTypeAdapter and continue it?'
+                   label = 'course_code/s07_conversations/p123_load_json.py'
+                   code = @'
+from pathlib import Path
+
+from pydantic_ai import Agent, ModelMessagesTypeAdapter
+
+agent = Agent("anthropic:claude-haiku-5-5", instructions="Answer in one short sentence.")
+
+# JSON -> a list of real message objects (ModelRequest, ModelResponse), validated by Pydantic
+history = ModelMessagesTypeAdapter.validate_json(Path(__file__).with_name("chat.json").read_bytes())
+print("loaded:", [type(m).__name__ for m in history])
+
+result = agent.run_sync("What's my budget, and is there anything I don't eat?", message_history=history)
+print("bot:", result.output)
+'@
+                   run = 'What''s my budget, and is there anything I don''t eat? (after Prompt #122)'
+                   output = @'
+loaded: ['ModelRequest', 'ModelResponse', 'ModelRequest', 'ModelResponse']
+bot: Your budget is 3,000 euros, and you've told me you're vegetarian, but not whether you also avoid fish, eggs, or dairy, so please let me know if any of those are off the table.
+'@ }
+                @{ t = 'p'; x = 'A separate program, started later, remembered both facts. `ModelMessagesTypeAdapter` is a Pydantic `TypeAdapter` for `list[ModelMessage]`: it reads the `part_kind` and `kind` fields in the JSON and rebuilds the right classes. It also validates the file, so a damaged file fails with a clear `ValidationError` instead of a confusing error later.' }
+                @{ t = 'callout'; kind = 'warn'; title = 'Treat saved chats as private data'; lines = @(
+                    'The JSON contains everything the user wrote, in plain text. Keep chat files out of version control (this course''s `.gitignore` excludes `chat.json`), and store them where only your app can read them.'
+                ) }
+
+                @{ t = 'h2'; x = 'How to run this lesson' }
+                @{ t = 'code'; label = 'Terminal (PowerShell)'; x = @'
+# 1. Activate the environment (the key is read from .env)
+.venv\Scripts\Activate.ps1
+
+# 2. Save first, then load (Prompt #123 reads the file Prompt #122 wrote)
+python course_code\s07_conversations\p122_save_json.py
+python course_code\s07_conversations\p123_load_json.py
+'@ }
+                @{ t = 'table'; widths = @(4000, 5026); rows = @(
+                    ,@('If you see', 'Do this')
+                    ,@('`FileNotFoundError: chat.json`', 'Run Prompt #122 first.')
+                    ,@('`ValidationError` when loading', 'The file is not a saved message list, or it was edited by hand.')
+                ) }
+
+                @{ t = 'callout'; kind = 'tip'; title = 'Try it yourself'; lines = @(
+                    '**1.** Open `chat.json` in your editor and find the token usage of the first answer.'
+                    '**2.** Make Prompt #123 save the longer conversation back to `chat.json`, and run it twice.'
+                    '**3.** Save with `new_messages_json()` instead. What is missing when you load it?'
+                ) }
+                @{ t = 'h2'; x = 'Key takeaways' }
+                @{ t = 'bullets'; items = @(
+                    '`all_messages_json()` turns a conversation into JSON bytes.'
+                    '`ModelMessagesTypeAdapter.validate_json()` turns them back into messages.'
+                    'A loaded history works with `message_history=` exactly like the original.'
+                ) }
+            )
+        }
+
+        @{
+            n = 60
+            blocks = @(
+                @{ t = 'callout'; kind = 'idea'; title = 'The idea'; lines = @(
+                    'One JSON file per chat does not scale to many users. A database does: one row per message, tagged with the conversation it belongs to. Every run reports a `conversation_id`, so it is the natural key. Save each run''s `new_messages()`, and load a conversation by selecting its rows in order.'
+                ) }
+
+                @{ t = 'h2'; x = 'Video outline' }
+                @{ t = 'steps'; items = @(
+                    'Prompt #124: two conversations stored side by side in `chats.db`.'
+                    'Prompt #125: a separate program lists them and continues one by its ID.'
+                ) }
+
+                @{ t = 'prompt'; k = 1
+                   learn = 'How do I store Pydantic AI conversations in a SQLite database, one row per message, keyed by conversation_id?'
+                   label = 'course_code/s07_conversations/p124_save_sqlite.py'
+                   code = @'
+import sqlite3
+from pathlib import Path
+
+from pydantic_ai import Agent, ModelMessagesTypeAdapter
+
+db = sqlite3.connect(Path(__file__).with_name("chats.db"))
+db.execute("""CREATE TABLE IF NOT EXISTS messages (
+    conversation_id TEXT, position INTEGER, message_json TEXT)""")
+
+agent = Agent("anthropic:claude-haiku-5-5", instructions="Answer in one short sentence.")
+
+
+def load(conversation_id: str) -> list:
+    rows = db.execute("SELECT message_json FROM messages WHERE conversation_id = ? ORDER BY position",
+                      [conversation_id]).fetchall()
+    return ModelMessagesTypeAdapter.validate_json("[" + ",".join(r[0] for r in rows) + "]")
+
+
+def chat(question: str, conversation_id: str | None = None) -> str:
+    history = load(conversation_id) if conversation_id else []
+    result = agent.run_sync(question, message_history=history)
+    start = len(history)
+    for i, msg in enumerate(result.new_messages()):  # store only what this run added
+        json_text = ModelMessagesTypeAdapter.dump_json([msg]).decode()[1:-1]  # one message, no [ ]
+        db.execute("INSERT INTO messages VALUES (?, ?, ?)", [result.conversation_id, start + i, json_text])
+    db.commit()
+    print(f"[{result.conversation_id[-8:]}] {question} -> {result.output}")
+    return result.conversation_id  # every run reports the id of its conversation (a UUIDv7: it starts with a timestamp)
+
+
+a = chat("My dog is called Rufus.")
+b = chat("I'm learning to play the cello.")
+chat("What's my dog's name?", a)
+chat("Which instrument am I learning?", b)
+
+for cid, n in db.execute("SELECT conversation_id, COUNT(*) FROM messages GROUP BY conversation_id"):
+    print(f"conversation {cid[-8:]}: {n} messages")
+'@
+                   run = 'Two conversations, two turns each, interleaved'
+                   output = @'
+[4d4edb49] My dog is called Rufus. -> That's a great name for a dog! Rufus is a classic choice.
+[a3db248a] I'm learning to play the cello. -> That's wonderful! Learning the cello is a rewarding journey, and I'd be happy to help with tips, practice routines, technique questions, or repertoire suggestions, so what would you like to focus on?
+[4d4edb49] What's my dog's name? -> Your dog's name is Rufus.
+[a3db248a] Which instrument am I learning? -> You're learning the cello.
+conversation 4d4edb49: 4 messages
+conversation a3db248a: 4 messages
+'@ }
+                @{ t = 'p'; x = 'The two conversations were mixed in time but never in content: each follow-up found its own history by ID. A run without history starts a new conversation with a new ID; a run with history keeps the ID of that history. We print the **last** 8 characters because these IDs are UUIDv7, which start with a timestamp: two IDs created in the same second begin with the same characters.' }
+
+                @{ t = 'prompt'; k = 2
+                   learn = 'How do I load a stored Pydantic AI conversation by its ID from SQLite and continue it in a new program?'
+                   label = 'course_code/s07_conversations/p125_load_by_id.py'
+                   code = @'
+import sqlite3
+import sys
+from pathlib import Path
+
+from pydantic_ai import Agent, ModelMessagesTypeAdapter
+
+db = sqlite3.connect(Path(__file__).with_name("chats.db"))
+ids = [row[0] for row in db.execute("SELECT DISTINCT conversation_id FROM messages")]
+print("stored conversations:", [i[-8:] for i in ids])
+
+conversation_id = sys.argv[1] if len(sys.argv) > 1 else ids[0]  # the id from the command line
+rows = db.execute("SELECT message_json FROM messages WHERE conversation_id = ? ORDER BY position",
+                  [conversation_id]).fetchall()
+if not rows:
+    sys.exit(f"No conversation with id {conversation_id!r}")
+history = ModelMessagesTypeAdapter.validate_json("[" + ",".join(r[0] for r in rows) + "]")
+
+agent = Agent("anthropic:claude-haiku-5-5")
+result = agent.run_sync("Remind me what we talked about, in one sentence.", message_history=history)
+print(f"[{conversation_id[-8:]}] loaded {len(history)} messages")
+print("bot:", result.output)
+print("same conversation id:", result.conversation_id == conversation_id)
+'@
+                   run = 'Remind me what we talked about, in one sentence. (after Prompt #124)'
+                   output = @'
+stored conversations: ['4d4edb49', 'a3db248a']
+[4d4edb49] loaded 4 messages
+bot: You told me your dog is called Rufus, and I responded that it's a great name, then confirmed your dog's name is Rufus.
+same conversation id: True
+'@ }
+                @{ t = 'p'; x = 'The new program found both conversations, loaded the first, and continued it: the summary mentions only Rufus, not the cello. The continued run kept the same `conversation_id`, so its new messages would go to the same rows. Pass a full ID on the command line to pick another conversation.' }
+                @{ t = 'callout'; kind = 'tip'; title = 'Ready-made storage'; lines = @(
+                    'Pydantic AI also ships a `ConversationStore` (in `pydantic_ai.conversation_store`) that saves and loads conversations, checks for two writers at once, and can branch a chat. Building the table yourself, as here, shows what such a store does; for a real app, look at the store before writing your own.'
+                ) }
+
+                @{ t = 'h2'; x = 'How to run this lesson' }
+                @{ t = 'code'; label = 'Terminal (PowerShell)'; x = @'
+# 1. Activate the environment (the key is read from .env)
+.venv\Scripts\Activate.ps1
+
+# 2. Store two conversations, then continue one
+python course_code\s07_conversations\p124_save_sqlite.py
+python course_code\s07_conversations\p125_load_by_id.py
+
+# 3. Or choose one by its full ID
+python course_code\s07_conversations\p125_load_by_id.py 01a25ed0-...
+'@ }
+                @{ t = 'table'; widths = @(4000, 5026); rows = @(
+                    ,@('If you see', 'Do this')
+                    ,@('`IndexError: list index out of range` in Prompt #125', '`chats.db` is empty. Run Prompt #124 first.')
+                    ,@('More conversations each time you run Prompt #124', 'Correct: it adds two new ones every run. Delete `chats.db` to start over.')
+                ) }
+
+                @{ t = 'callout'; kind = 'tip'; title = 'Try it yourself'; lines = @(
+                    '**1.** Add a `user` column, and list only the conversations of one user.'
+                    '**2.** Combine Prompt #121 and Prompt #124: a terminal chat that saves every turn.'
+                    '**3.** Open `chats.db` in a SQLite viewer and read one `message_json` row.'
+                ) }
+                @{ t = 'h2'; x = 'Key takeaways' }
+                @{ t = 'bullets'; items = @(
+                    'Store one row per message, keyed by `result.conversation_id`.'
+                    'Insert `new_messages()` after each run; load the rows in order.'
+                    'A run with loaded history keeps the same conversation ID.'
+                ) }
+            )
+        }
+
+        @{
+            n = 61
+            blocks = @(
+                @{ t = 'callout'; kind = 'idea'; title = 'The idea'; lines = @(
+                    'Long chats get slow and expensive, because every turn resends the whole history (lecture 56). A **history processor** is a function that runs before each model request and returns the messages to send. It can drop old messages, or replace them with a short summary. You add it with `capabilities=[ProcessHistory(fn)]`.'
+                ) }
+
+                @{ t = 'h2'; x = 'Video outline' }
+                @{ t = 'steps'; items = @(
+                    'Prompt #126: keep only the last 5 messages, and watch the agent forget a name.'
+                    'Prompt #127: replace old messages with a summary written by a cheaper model.'
+                ) }
+
+                @{ t = 'prompt'; k = 1
+                   learn = 'How do I write a history processor in Pydantic AI that keeps only the last N messages? What does the model lose?'
+                   label = 'course_code/s07_conversations/p126_keep_last_n.py'
+                   code = @'
+from pydantic_ai import Agent, ModelMessage
+from pydantic_ai.capabilities import ProcessHistory
+
+
+def keep_last_5(messages: list[ModelMessage]) -> list[ModelMessage]:
+    # Called before every model request. The list ends with the new question, so an odd
+    # number keeps whole question/answer pairs: request, response, request, response, request
+    kept = messages[-5:]
+    print(f"  [history] {len(messages)} messages -> sending {len(kept)}")
+    return kept
+
+
+agent = Agent("anthropic:claude-haiku-5-5", instructions="Answer in one short sentence.",
+              capabilities=[ProcessHistory(keep_last_5)])
+
+history = []
+for question in ["Hi, I'm Lucía.", "What's 2 + 2?", "Name a planet.", "Name a colour.",
+                 "What's my name?"]:
+    result = agent.run_sync(question, message_history=history)
+    history = result.all_messages()
+    print(f"{question:<16} -> {result.output}  (input tokens: {result.usage.input_tokens})")
+'@
+                   run = 'Five turns: the name in turn 1, asked for in turn 5'
+                   output = @'
+  [history] 1 messages -> sending 1
+Hi, I'm Lucía.   -> Hi Lucía, nice to meet you! How can I help you today?  (input tokens: 31)
+  [history] 3 messages -> sending 3
+What's 2 + 2?    -> 2 + 2 = 4.  (input tokens: 66)
+  [history] 5 messages -> sending 5
+Name a planet.   -> Mars.  (input tokens: 86)
+  [history] 7 messages -> sending 5
+Name a colour.   -> Blue.  (input tokens: 62)
+  [history] 7 messages -> sending 5
+What's my name?  -> I don't know your name. You haven't told me, and I can't see any information about you in our conversation. What is it?  (input tokens: 52)
+'@ }
+                @{ t = 'p'; x = 'The input tokens stopped growing: from turn 4 the processor sent only 5 messages. But "Hi, I''m Lucía" was among the dropped ones, so in turn 5 the agent had no way to know the name. Notice that the history stayed at 7 messages: the processor''s result also replaces the stored history, so trimmed messages are gone for good. That is the trade-off of trimming: cheap and simple, but old facts disappear.' }
+
+                @{ t = 'prompt'; k = 2
+                   learn = 'How do I summarize old messages with a cheaper model in a Pydantic AI history processor, so the agent keeps the important facts but sends fewer tokens?'
+                   label = 'course_code/s07_conversations/p127_summarize_old.py'
+                   code = @'
+from pydantic_ai import Agent, ModelMessage, ModelRequest
+from pydantic_ai.capabilities import ProcessHistory
+from pydantic_ai.messages import CompactionPart
+
+# The cheap, fast model only writes summaries
+summarizer = Agent("anthropic:claude-haiku-5-5",
+                   instructions="Summarize the conversation in at most 50 words. "
+                                "Keep every name, number, date and preference.")
+
+
+async def summarize_old(messages: list[ModelMessage]) -> list[ModelMessage]:
+    if len(messages) <= 5:
+        return messages
+    old, recent = messages[:-3], messages[-3:]  # recent = question, answer, new question
+    summary = await summarizer.run("Summarize our conversation so far.", message_history=old)
+    print(f"  [summary of {len(old)} messages] {summary.output}")
+    # The summary replaces the old messages; CompactionPart tells the model a summarizer wrote it
+    return [ModelRequest(parts=[CompactionPart(content=summary.output)]), *recent]
+
+
+# The main agent can use a bigger model: it only ever sees a short history
+agent = Agent("anthropic:claude-sonnet-5-5", instructions="You are a travel planner. Answer in one sentence.",
+              capabilities=[ProcessHistory(summarize_old)])
+
+history = []
+for question in ["I'm planning 10 days in Japan in April with 3000 euros.",
+                 "I'm vegetarian.",
+                 "I prefer trains to planes.",
+                 "Which city should I start in?",
+                 "Remind me: what's my budget, and what don't I eat?"]:
+    result = agent.run_sync(question, message_history=history)
+    history = result.all_messages()
+    print(f"> {question}\n  {result.output}  [{len(history)} messages kept]")
+'@
+                   run = 'Five turns planning a trip to Japan'
+                   output = @'
+> I'm planning 10 days in Japan in April with 3000 euros.
+  With 3,000 euros for 10 days in April (cherry blossom season), I'd suggest splitting your time between Tokyo (4 nights), Kyoto (3 nights), and Osaka/Nara (3 nights), budgeting roughly €900-1,000 for flights, €900 for mid-range hotels or ryokan, €300 for rail passes and local transport, and €700-800 for food, sights, and extras, while booking flights and accommodation as early as possible since April is peak season.  [2 messages kept]
+> I'm vegetarian.
+  Being vegetarian in Japan is manageable with planning: stay within your same Tokyo-Kyoto-Osaka route, but lean on Kyoto's shojin ryori (Buddhist temple cuisine) and the HappyCow app for vegetarian restaurants, stock up on convenience-store staples like onigiri with plum or kelp, and learn to say "niku to sakana nuki de onegaishimasu" (without meat or fish), since dashi (fish stock) hides in many dishes like miso soup and noodle broths, which may mean budgeting a bit more (around €10-15 extra per day) for dedicated vegetarian restaurants.  [4 messages kept]
+> I prefer trains to planes.
+  Good news: Japan's rail network is ideal for that, so you can skip domestic flights entirely and ride the Shinkansen from Tokyo to Kyoto (about 2h15, roughly €90) and then use local trains to Osaka and Nara (all under an hour), but since the nationwide JR Pass is now so expensive (about €300 for 7 days) it likely won't pay off on this route, so buy individual tickets via the SmartEX app and an IC card like Suica instead, which frees up budget for an optional day trip by train to Hiroshima or Himeji (you'll still need a return flight from Europe, since the overland route isn't realistic in 10 days).  [6 messages kept]
+  [summary of 4 messages] You're planning 10 days in Japan in April with a €3,000 budget, and you're vegetarian. Suggested route: Tokyo (4 nights), Kyoto (3), Osaka/Nara (3). Budget: €900–1,000 flights, €900 accommodation, €300 transport, €700–800 food and sights. Vegetarian tips: HappyCow app, shojin ryori, konbini onigiri, dashi caution, €10–15 extra daily.
+> Which city should I start in?
+  Start in Tokyo and finish in Osaka, flying into Tokyo (Haneda or Narita) and home from Kansai Airport (KIX) on an open-jaw ticket so you never backtrack by train, which also follows the April cherry blossom front westward since Tokyo typically peaks first and Kyoto and Osaka a few days later.  [5 messages kept]
+> Remind me: what's my budget, and what don't I eat?
+  Your budget is €3,000 for the 10 days (roughly €900-1,000 flights, €900 accommodation, €300 transport, €700-800 food and sights), and you're vegetarian, so no meat or fish, with dashi (fish-based stock) being the hidden ingredient to watch for.  [6 messages kept]
+'@ }
+                @{ t = 'p'; x = 'In turn 4 the history passed the limit, so Haiku summarized the first four messages in 50 words. Sonnet never saw those messages again, yet in turn 5 it still knew the budget and that the user is vegetarian, because both were in the summary. Compare with Prompt #126, where the name was simply lost. The summary costs one extra, cheap request, but every later turn sends a short summary instead of a long history.' }
+                @{ t = 'table'; widths = @(2600, 3213, 3213); rows = @(
+                    ,@('', 'Keep the last N', 'Summarize the old part')
+                    ,@('Extra cost', 'None', 'One cheap request when it summarizes')
+                    ,@('Old facts', 'Lost', 'Kept, if the summary includes them')
+                    ,@('Good for', 'Short tasks, chit-chat', 'Long planning or support chats')
+                ) }
+                @{ t = 'callout'; kind = 'warn'; title = 'Do not cut a tool call from its result'; lines = @(
+                    'With tools, a tool call and its tool return are separate messages, and providers reject a history that has one without the other. Pydantic AI repairs a broken pair automatically before each request, but it is cleaner to cut at a user question, as both processors here do. For production, look at the ready-made compaction capabilities before writing your own.'
+                ) }
+
+                @{ t = 'h2'; x = 'How to run this lesson' }
+                @{ t = 'code'; label = 'Terminal (PowerShell)'; x = @'
+# 1. Activate the environment (the key is read from .env)
+.venv\Scripts\Activate.ps1
+
+# 2. Trimming, then summarizing (Prompt #127 uses Claude Sonnet: a few cents)
+python course_code\s07_conversations\p126_keep_last_n.py
+python course_code\s07_conversations\p127_summarize_old.py
+'@ }
+                @{ t = 'table'; widths = @(4000, 5026); rows = @(
+                    ,@('If you see', 'Do this')
+                    ,@('`TypeError: Agent.__init__() got an unexpected keyword argument ''history_processors''`', 'Older tutorials use that argument. In this version, use `capabilities=[ProcessHistory(fn)]`.')
+                    ,@('The summary loses a fact', 'Tell the summarizer exactly what to keep, as its instructions do here.')
+                ) }
+
+                @{ t = 'callout'; kind = 'tip'; title = 'Try it yourself'; lines = @(
+                    '**1.** In Prompt #126, change 5 to 9 and run it again. Does the agent remember the name now?'
+                    '**2.** Make the processor in Prompt #126 always keep the **first** message plus the last 4.'
+                    '**3.** In Prompt #127, print `result.usage` for each turn and compare with a version without the processor.'
+                ) }
+                @{ t = 'h2'; x = 'Key takeaways' }
+                @{ t = 'bullets'; items = @(
+                    'A history processor decides which messages each request sends.'
+                    'Trimming is simple and cheap, but forgets old facts.'
+                    'Summarizing with a cheaper model keeps the facts and keeps requests short.'
+                ) }
+            )
+        }
+
+        @{
+            n = 62
+            blocks = @(
+                @{ t = 'callout'; kind = 'idea'; title = 'The idea'; lines = @(
+                    'Every message in a history is either a `ModelRequest` (what your program sent, the "user" side) or a `ModelResponse` (what the model sent back, the "assistant" side). Each message holds a list of **parts**: a user prompt, text, a tool call, a tool return, thinking. Knowing these classes lets you inspect, filter, log or build histories yourself.'
+                ) }
+
+                @{ t = 'h2'; x = 'Video outline' }
+                @{ t = 'steps'; items = @(
+                    'Prompt #128: the fields of a request and a response.'
+                    'Prompt #129: every part of a run with a tool call.'
+                ) }
+
+                @{ t = 'prompt'; k = 1
+                   learn = 'What are ModelRequest and ModelResponse in Pydantic AI? Which fields do they have, and which roles do they map to?'
+                   label = 'course_code/s07_conversations/p128_request_response.py'
+                   code = @'
+from pydantic_ai import Agent, ModelRequest, ModelResponse
+
+agent = Agent("anthropic:claude-haiku-5-5", instructions="Answer in one short sentence.")
+result = agent.run_sync("What is the boiling point of water in Fahrenheit?")
+
+for msg in result.all_messages():
+    if isinstance(msg, ModelRequest):  # what your program sent: role "user" (and instructions)
+        print(f"ModelRequest  kind={msg.kind!r}")
+        print(f"  instructions: {msg.instructions!r}")
+        print(f"  parts:        {[p.part_kind for p in msg.parts]}")
+    elif isinstance(msg, ModelResponse):  # what the model sent back: role "assistant"
+        print(f"ModelResponse kind={msg.kind!r}")
+        print(f"  model:        {msg.model_name} ({msg.provider_name})")
+        print(f"  parts:        {[p.part_kind for p in msg.parts]}")
+        print(f"  usage:        {msg.usage.input_tokens} in, {msg.usage.output_tokens} out")
+        print(f"  finish:       {msg.finish_reason!r}, at {msg.timestamp:%H:%M:%S} UTC")
+'@
+                   run = 'What is the boiling point of water in Fahrenheit?'
+                   output = @'
+ModelRequest  kind='request'
+  instructions: 'Answer in one short sentence.'
+  parts:        ['user-prompt']
+ModelResponse kind='response'
+  model:        claude-haiku-5-5 (anthropic)
+  parts:        ['text']
+  usage:        37 in, 27 out
+  finish:       'stop', at 07:19:18 UTC
+'@ }
+                @{ t = 'p'; x = 'The request records the instructions it was sent with, which is why a saved history can show later exactly what the model was told. The response records which model and provider answered, its own token usage, and why it stopped: `stop` means the model finished; `length` would mean it hit `max_tokens` (lecture 22). The `kind` field is what `ModelMessagesTypeAdapter` reads to rebuild the right class from JSON.' }
+
+                @{ t = 'prompt'; k = 2
+                   learn = 'Which kinds of parts can a Pydantic AI message contain? Show a user prompt, a tool call, a tool return and a text answer, and how they are linked.'
+                   label = 'course_code/s07_conversations/p129_message_parts.py'
+                   code = @'
+from datetime import date
+
+from pydantic_ai import Agent
+
+agent = Agent("anthropic:claude-haiku-5-5", instructions="Answer in one short sentence.")
+
+
+@agent.tool_plain
+def today() -> str:
+    """Today's date in ISO format."""
+    return date.today().isoformat()
+
+
+result = agent.run_sync("How many days until New Year's Eve?")
+
+for i, msg in enumerate(result.all_messages(), 1):
+    print(f"message {i}: {type(msg).__name__}")
+    for part in msg.parts:
+        if part.part_kind == "tool-call":
+            detail = f"{part.tool_name}({part.args_as_dict()})  id={part.tool_call_id[:12]}"
+        elif part.part_kind == "tool-return":
+            detail = f"{part.tool_name} -> {part.content!r}  id={part.tool_call_id[:12]}"
+        elif part.part_kind == "thinking":
+            detail = f"({len(part.content)} characters of thinking)"
+        else:
+            detail = repr(part.content)
+        print(f"   {part.part_kind:<12} {detail}")
+'@
+                   run = 'How many days until New Year''s Eve?'
+                   output = @'
+message 1: ModelRequest
+   user-prompt  "How many days until New Year's Eve?"
+message 2: ModelResponse
+   tool-call    today({})  id=toolu_019Miv
+message 3: ModelRequest
+   tool-return  today -> '2026-12-10'  id=toolu_019Miv
+message 4: ModelResponse
+   thinking     (0 characters of thinking)
+   text         "There are 21 days until New Year's Eve (December 31, 2026) from today, December 10, 2026."
+'@ }
+                @{ t = 'p'; x = 'The tool return travels in a `ModelRequest`: from the model''s point of view, your program is the one answering the tool call. The call and its return share the same `tool_call_id`, which is how the model matches them when it asks for several tools at once. The last response holds a thinking part and the text. Here the thinking part was empty: the model decided this answer needed no visible thinking.' }
+                @{ t = 'table'; widths = @(2600, 2400, 4026); rows = @(
+                    ,@('part_kind', 'Found in', 'Holds')
+                    ,@('`user-prompt`', '`ModelRequest`', 'The user''s message')
+                    ,@('`tool-return`', '`ModelRequest`', 'Your tool''s result, linked by `tool_call_id`')
+                    ,@('`retry-prompt`', '`ModelRequest`', 'A `ModelRetry` message or a validation error')
+                    ,@('`text`', '`ModelResponse`', 'The model''s answer')
+                    ,@('`tool-call`', '`ModelResponse`', 'Tool name and arguments')
+                    ,@('`thinking`', '`ModelResponse`', 'The model''s reasoning, when it shows it')
+                ) }
+
+                @{ t = 'h2'; x = 'How to run this lesson' }
+                @{ t = 'code'; label = 'Terminal (PowerShell)'; x = @'
+# 1. Activate the environment (the key is read from .env)
+.venv\Scripts\Activate.ps1
+
+# 2. Run both scripts
+python course_code\s07_conversations\p128_request_response.py
+python course_code\s07_conversations\p129_message_parts.py
+'@ }
+                @{ t = 'table'; widths = @(4000, 5026); rows = @(
+                    ,@('If you see', 'Do this')
+                    ,@('No `thinking` part', 'Normal: the model does not always produce one.')
+                    ,@('A `retry-prompt` part', 'A tool raised `ModelRetry` or the output failed validation; the model was asked to try again.')
+                ) }
+
+                @{ t = 'callout'; kind = 'tip'; title = 'Try it yourself'; lines = @(
+                    '**1.** In Prompt #129, also print `msg.timestamp` for each message. How long did the tool round trip take?'
+                    '**2.** Build a history by hand: a `ModelRequest` with a `UserPromptPart` and a `ModelResponse` with a `TextPart`, then pass it to `message_history=`.'
+                    '**3.** Run Prompt #87 from lecture 42 and find its `retry-prompt` part.'
+                ) }
+                @{ t = 'h2'; x = 'Key takeaways' }
+                @{ t = 'bullets'; items = @(
+                    '`ModelRequest` is the user side; `ModelResponse` is the model''s side.'
+                    'Each message is a list of parts, told apart by `part_kind`.'
+                    'Tool calls and their returns are linked by `tool_call_id`.'
+                ) }
+            )
+        }
     )
 }

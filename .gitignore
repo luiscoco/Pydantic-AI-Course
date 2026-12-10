@@ -18,3 +18,7 @@ infographics/prompts/live/auto/article.txt
 infographics/prompts/live/auto/invoice.pdf
 infographics/prompts/live/auto/dog.jpg
 infographics/prompts/live/auto/todo_app.py
+
+# Created when the section 7 scripts run
+course_code/s07_conversations/chat.json
+course_code/s07_conversations/chats.db
