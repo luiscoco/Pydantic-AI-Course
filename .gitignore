@@ -22,3 +22,6 @@ infographics/prompts/live/auto/todo_app.py
 # Created when the section 7 scripts run
 course_code/s07_conversations/chat.json
 course_code/s07_conversations/chats.db
+
+# Created when the section 9 scripts run
+course_code/s09_multimodal/expenses.csv
