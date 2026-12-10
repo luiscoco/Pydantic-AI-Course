@@ -13255,5 +13255,1070 @@ python course_code\s12_mcp\p200_notes_agent.py
                 ) }
             )
         }
+
+        @{
+            n = 97
+            blocks = @(
+                @{ t = 'callout'; kind = 'idea'; title = 'The idea'; lines = @(
+                    'A model knows nothing about your shop, your contracts or your manuals. **RAG (Retrieval-Augmented Generation)** fixes that in three steps: **retrieve** the parts of your documents that match the question, **augment** the conversation with them, and let the model **generate** an answer from them. With Pydantic AI, retrieval is just a tool. This section builds RAG step by step for a fictional bike shop, Ridgeway Cycles, starting with the simplest retrieval of all: a keyword search.'
+                ) }
+
+                @{ t = 'h2'; x = 'Video outline' }
+                @{ t = 'steps'; items = @(
+                    'The documents: five Markdown pages and a PDF manual in `course_code/s13_rag/docs`.'
+                    'Retrieve, augment, generate: the three steps of RAG.'
+                    'Prompt #201: an agent with a keyword search tool, and where keywords fail.'
+                ) }
+
+                @{ t = 'prompt'; k = 1
+                   learn = 'What is RAG (Retrieval-Augmented Generation)? Show me the simplest version in Pydantic AI: an agent with a keyword search tool over a folder of documents.'
+                   label = 'course_code/s13_rag/p201_keyword_search.py'
+                   code = @'
+from pathlib import Path
+
+from pydantic_ai import Agent
+
+DOCS = Path(__file__).with_name("docs")
+
+agent = Agent("anthropic:claude-haiku-5-5", instructions=(
+    "You are the customer assistant of Ridgeway Cycles. Answer only with facts from the documents "
+    "you find with search_docs. If they do not answer the question, say so. Answer in two sentences."))
+
+
+@agent.tool_plain
+def search_docs(keyword: str) -> list[str]:
+    """Search the shop's documents for one keyword. Returns the paragraphs that contain it."""
+    hits = [paragraph for file in sorted(DOCS.glob("*.md"))
+            for paragraph in file.read_text(encoding="utf-8").split("\n\n")
+            if keyword.lower() in paragraph.lower()]
+    print(f"  search_docs({keyword!r}) -> {len(hits)} paragraphs")
+    return hits[:5]  # Retrieval: the matching text goes into the conversation...
+
+
+for question in ["How many days do I have to send a bike back?", "Can I pay for a bike month by month?"]:
+    print(question)
+    print(agent.run_sync(question).output, "\n")  # ...and Generation: the model answers from it
+'@
+                   run = 'How many days do I have to send a bike back? / Can I pay for a bike month by month?'
+                   output = @'
+How many days do I have to send a bike back?
+  search_docs('return') -> 8 paragraphs
+You can return most products within 30 days of delivery. Bikes and e-bikes must also have fewer than 50 km on the odometer and no damage, and helmets can only be returned unopened.
+
+Can I pay for a bike month by month?
+  search_docs('monthly') -> 1 paragraphs
+  search_docs('installment') -> 0 paragraphs
+Yes, for orders over 400 GBP you can pay in 3, 6 or 12 monthly instalments with no interest. Approval takes about two minutes at checkout.
+'@ }
+                @{ t = 'p'; x = 'Both answers are right, and both come from the documents: the model searched, read the paragraphs and answered from them. But look at the second question. The model guessed the keywords: "monthly" found one paragraph, and "installment" (American spelling) found nothing, because the document says "instalments". Keyword search only finds the exact words. People ask "Can I get my money back?" when the document says "refund". The next lecture searches by **meaning** instead.' }
+                @{ t = 'table'; widths = @(2600, 3400, 3026); rows = @(
+                    ,@('Approach', 'How it works', 'Good for')
+                    ,@('All documents in the prompt', 'Paste everything into the instructions', 'A few pages; costs tokens on every run')
+                    ,@('Keyword search', 'Find paragraphs that contain a word', 'Codes, names, exact terms (E07, invoice numbers)')
+                    ,@('Vector search', 'Find paragraphs with a similar meaning', 'Questions in the user''s own words (lectures 98 to 102)')
+                ) }
+                @{ t = 'callout'; kind = 'tip'; title = 'Do you need RAG?'; lines = @(
+                    'The five Markdown files have about 850 words, roughly 1,100 tokens: you could put them all in the instructions. RAG pays off when the documents are too many or too long for the prompt, change often, or when you need to show which document an answer came from.'
+                ) }
+
+                @{ t = 'h2'; x = 'How to run this lesson' }
+                @{ t = 'code'; label = 'Terminal (PowerShell)'; x = @'
+# 1. Activate the environment (the key is read from .env)
+.venv\Scripts\Activate.ps1
+
+# 2. The documents are in course_code\s13_rag\docs; run the keyword agent
+python course_code\s13_rag\p201_keyword_search.py
+'@ }
+                @{ t = 'table'; widths = @(4000, 5026); rows = @(
+                    ,@('If you see', 'Do this')
+                    ,@('`search_docs(...) -> 0 paragraphs` and "I don''t know"', 'That is the weakness of keywords. Try another wording, or wait for vector search.')
+                ) }
+
+                @{ t = 'callout'; kind = 'tip'; title = 'Try it yourself'; lines = @(
+                    '**1.** Ask "Can I get my money back?" and watch which keywords the model tries.'
+                    '**2.** Add a sixth document to `docs` with your own policy and ask about it.'
+                ) }
+                @{ t = 'h2'; x = 'Key takeaways' }
+                @{ t = 'bullets'; items = @(
+                    'RAG: retrieve relevant text, add it to the conversation, answer from it.'
+                    'In Pydantic AI, retrieval is a tool; the model decides what to search for.'
+                    'Keyword search misses answers written with other words.'
+                ) }
+            )
+        }
+
+        @{
+            n = 98
+            blocks = @(
+                @{ t = 'callout'; kind = 'idea'; title = 'The idea'; lines = @(
+                    'An **embedding** is a list of numbers that represents the meaning of a text. An embedding model turns "We refund the full price" and "How do I get my money back?" into two lists that point in almost the same direction, even though they share no important word. **Cosine similarity** measures that direction: close to 1 means similar meaning. Pydantic AI creates embeddings with the `Embedder` class, for local and cloud models.'
+                ) }
+
+                @{ t = 'h2'; x = 'Video outline' }
+                @{ t = 'steps'; items = @(
+                    'Download a free local embedding model with Ollama.'
+                    'Prompt #202: three sentences become three vectors of 768 numbers.'
+                    'Prompt #203: cosine similarity finds the refund sentence for "money back".'
+                ) }
+
+                @{ t = 'prompt'; k = 1
+                   learn = 'What are embeddings? Show me how to create embeddings in Pydantic AI with the Embedder class and a local Ollama model.'
+                   label = 'course_code/s13_rag/p202_create_embeddings.py'
+                   code = @'
+from pydantic_ai import Embedder
+from pydantic_ai.embeddings.openai import OpenAIEmbeddingModel
+from pydantic_ai.providers.ollama import OllamaProvider
+
+# A small local embedding model in Ollama: free, and your documents never leave your computer
+embedder = Embedder(OpenAIEmbeddingModel("nomic-embed-text",
+                                         provider=OllamaProvider(base_url="http://localhost:11434/v1")))
+# Or a cloud model (needs OPENAI_API_KEY in .env):  embedder = Embedder("openai:text-embedding-3-small")
+
+if __name__ == "__main__":  # the next prompts import `embedder` without running this demo
+    sentences = ["We refund the full price within 14 days.",
+                 "Bikes arrive in 3 to 5 working days.",
+                 "Our workshop services any brand of bike."]
+    result = embedder.embed_documents_sync(sentences)  # one call, one vector per text
+
+    print(f"model: {result.model_name}, tokens: {result.usage.input_tokens}")
+    for text, vector in zip(result.inputs, result.embeddings):
+        print(f"{len(vector)} numbers {[round(x, 3) for x in vector[:4]]}...  <- {text}")
+'@
+                   run = 'Three sentences from the shop documents'
+                   output = @'
+model: nomic-embed-text, tokens: 33
+768 numbers [0.09, 0.054, -0.159, -0.002]...  <- We refund the full price within 14 days.
+768 numbers [-0.037, 0.068, -0.206, 0.029]...  <- Bikes arrive in 3 to 5 working days.
+768 numbers [-0.063, 0.048, -0.164, -0.019]...  <- Our workshop services any brand of bike.
+'@ }
+                @{ t = 'p'; x = 'One call to `embed_documents_sync` returned one vector per sentence, each with 768 numbers. One number alone means nothing; together they place the sentence in a "meaning space". The model runs in Ollama (lecture 24), so it costs nothing and the text stays on your computer. `nomic-embed-text` is not a chat model, and Pydantic AI reaches it through Ollama''s OpenAI-compatible API, as in lecture 24.' }
+                @{ t = 'table'; widths = @(3200, 2600, 3226); rows = @(
+                    ,@('Embedding model', 'Vector size', 'Notes')
+                    ,@('`nomic-embed-text` in Ollama', '768', 'Free and local; `ollama pull nomic-embed-text` (270 MB)')
+                    ,@('`openai:text-embedding-3-small`', '1536', 'Cloud, very cheap; needs `OPENAI_API_KEY`')
+                    ,@('`voyageai:voyage-3.5`', '1024', 'Cloud; Anthropic has no embedding API of its own and points to Voyage AI')
+                ) }
+
+                @{ t = 'prompt'; k = 2
+                   learn = 'What is cosine similarity, and how do I use it to compare a question with sentences using embeddings?'
+                   label = 'course_code/s13_rag/p203_cosine_similarity.py'
+                   code = @'
+import math
+
+from p202_create_embeddings import embedder
+
+
+def cosine(a: list[float], b: list[float]) -> float:
+    """1.0 = same direction (same meaning), around 0 = unrelated."""
+    dot = sum(x * y for x, y in zip(a, b))
+    return dot / (math.sqrt(sum(x * x for x in a)) * math.sqrt(sum(y * y for y in b)))
+
+
+if __name__ == "__main__":
+    sentences = ["We refund the full price within 14 days.",
+                 "Bikes arrive in 3 to 5 working days.",
+                 "Our workshop services any brand of bike.",
+                 "You can pay in 3, 6 or 12 monthly instalments."]
+    question = "How do I get my money back?"  # shares no important word with the refund sentence
+
+    docs = embedder.embed_documents_sync(sentences).embeddings
+    query = embedder.embed_query_sync(question).embeddings[0]
+
+    print(question)
+    for score, text in sorted(((cosine(query, d), s) for d, s in zip(docs, sentences)), reverse=True):
+        print(f"  {score:.3f}  {text}")
+'@
+                   run = 'How do I get my money back?'
+                   output = @'
+How do I get my money back?
+  0.594  We refund the full price within 14 days.
+  0.422  You can pay in 3, 6 or 12 monthly instalments.
+  0.392  Bikes arrive in 3 to 5 working days.
+  0.353  Our workshop services any brand of bike.
+'@ }
+                @{ t = 'p'; x = 'The refund sentence won clearly (0.594 against 0.422 for the next one), without a single shared keyword: this is the search the keyword tool of lecture 97 could not do. The question was embedded with `embed_query` and the sentences with `embed_documents`; some models treat questions and documents differently, so use the right method for each. The scores are only meaningful compared with each other, and with the same model: unrelated texts score about 0.35 here, not 0.' }
+                @{ t = 'callout'; kind = 'warn'; title = 'One model for documents and questions'; lines = @(
+                    'Vectors from different embedding models cannot be compared: they live in different spaces, often with a different size. If you change the embedding model, embed all your documents again.'
+                ) }
+
+                @{ t = 'h2'; x = 'How to run this lesson' }
+                @{ t = 'code'; label = 'Terminal (PowerShell)'; x = @'
+# 1. Download the embedding model once (Ollama must be installed, lecture 24)
+ollama pull nomic-embed-text
+
+# 2. Activate the environment and run both prompts (no API key needed)
+.venv\Scripts\Activate.ps1
+python course_code\s13_rag\p202_create_embeddings.py
+python course_code\s13_rag\p203_cosine_similarity.py
+'@ }
+                @{ t = 'table'; widths = @(4000, 5026); rows = @(
+                    ,@('If you see', 'Do this')
+                    ,@('`ModelNotFoundError: status_code: 404, model_name: nomic-embed-text`', 'Run `ollama pull nomic-embed-text`.')
+                    ,@('`httpx.ConnectError`', 'Ollama is not running. Start the Ollama app, or run `ollama serve`.')
+                ) }
+
+                @{ t = 'callout'; kind = 'tip'; title = 'Try it yourself'; lines = @(
+                    '**1.** Switch to `Embedder("openai:text-embedding-3-small")` (with `OPENAI_API_KEY` in `.env`). Is the ranking the same? The scores?'
+                    '**2.** Add the sentence "Refunds are not possible on Sundays." Does it beat the real refund sentence?'
+                    '**3.** Ask in Spanish: "¿Cómo recupero mi dinero?"'
+                ) }
+                @{ t = 'h2'; x = 'Key takeaways' }
+                @{ t = 'bullets'; items = @(
+                    'An embedding is a vector that represents meaning; `Embedder` creates them.'
+                    'Cosine similarity compares two vectors: higher means closer in meaning.'
+                    'Use the same embedding model for documents and questions.'
+                ) }
+            )
+        }
+
+        @{
+            n = 99
+            blocks = @(
+                @{ t = 'callout'; kind = 'idea'; title = 'The idea'; lines = @(
+                    'To search real documents by meaning, you first prepare them once: cut them into **chunks** small enough to be precise, embed every chunk, and store text and vectors in a **vector store**. Then each question needs only one new embedding and a comparison with the stored vectors. Here the store is a plain SQLite table, so you can see exactly what a vector database does.'
+                ) }
+
+                @{ t = 'h2'; x = 'Video outline' }
+                @{ t = 'steps'; items = @(
+                    'Prompt #204: chunks by Markdown section, with the title and heading in every chunk.'
+                    'Prompt #205: 20 chunks and their vectors in a SQLite table.'
+                    'Prompt #206: the 3 nearest chunks for a question.'
+                ) }
+
+                @{ t = 'prompt'; k = 1
+                   learn = 'How do I split documents into chunks for RAG? Show me a simple chunker for Markdown files that keeps the title and heading with each chunk.'
+                   label = 'course_code/s13_rag/p204_chunking.py'
+                   code = @'
+from dataclasses import dataclass
+from pathlib import Path
+
+DOCS = Path(__file__).with_name("docs")
+
+
+@dataclass
+class Chunk:
+    source: str   # the file the chunk comes from
+    heading: str  # the section it belongs to
+    text: str     # what gets embedded and shown to the model
+
+
+def chunk_markdown(path: Path, max_chars: int = 800) -> list[Chunk]:
+    """One chunk per '## ' section; long sections are split at paragraph breaks."""
+    title, *sections = path.read_text(encoding="utf-8").split("\n## ")
+    title = title.strip().removeprefix("# ").splitlines()[0]
+    chunks = []
+    for section in sections:
+        heading, _, body = section.partition("\n")
+        piece = ""
+        for paragraph in body.strip().split("\n\n"):
+            if piece and len(piece) + len(paragraph) > max_chars:
+                chunks.append(Chunk(path.name, heading, f"{title} > {heading}\n{piece.strip()}"))
+                piece = ""
+            piece += paragraph + "\n\n"
+        chunks.append(Chunk(path.name, heading, f"{title} > {heading}\n{piece.strip()}"))  # title + heading: context
+    return chunks
+
+
+if __name__ == "__main__":
+    chunks = [c for file in sorted(DOCS.glob("*.md")) for c in chunk_markdown(file)]
+    print(f"{len(chunks)} chunks from {len(list(DOCS.glob('*.md')))} files, "
+          f"{min(len(c.text) for c in chunks)} to {max(len(c.text) for c in chunks)} characters")
+    for c in chunks[:4]:
+        print(f"  {c.source:<12} {c.heading:<38} {len(c.text):>4} chars")
+    small = chunk_markdown(DOCS / "repairs.md", max_chars=250)  # a smaller limit splits long sections
+    print(f"repairs.md: {len(chunk_markdown(DOCS / 'repairs.md'))} chunks with max_chars=800, "
+          f"{len(small)} with max_chars=250")
+    print("\nOne chunk, as the model will see it:\n" + chunks[10].text)
+'@
+                   run = 'Chunk the five Markdown documents'
+                   output = @'
+20 chunks from 5 files, 148 to 465 characters
+  faq.md       Do you have a physical shop?            177 chars
+  faq.md       Can I pay in instalments?               197 chars
+  faq.md       Do you price match?                     170 chars
+  faq.md       How do I choose the right frame size?   258 chars
+repairs.md: 3 chunks with max_chars=800, 4 with max_chars=250
+
+One chunk, as the model will see it:
+Returns and refunds > Refunds
+We refund the full price to the original payment method within 14 days after the return arrives at our warehouse. The original delivery cost is refunded only if the product was faulty or we sent the wrong item. Gift cards are refunded as a new gift card.
+'@ }
+                @{ t = 'p'; x = 'Each `##` section became one chunk, and long sections are split at paragraph breaks (with a smaller limit, the price list of `repairs.md` became two chunks). Every chunk starts with "Returns and refunds > Refunds": without that line, a chunk such as "Gift cards are refunded as a new gift card." would lose its context, both for the embedding and for the model that reads it. Good chunks follow the structure of the document.' }
+                @{ t = 'table'; widths = @(2400, 6626); rows = @(
+                    ,@('Chunk size', 'Effect')
+                    ,@('Too small', 'A sentence without its context; the answer is spread over many chunks.')
+                    ,@('Too large', 'Several topics in one vector, so the meaning is blurred, and more tokens per answer.')
+                    ,@('A section or a few paragraphs', 'A good start: one topic per chunk, with its heading.')
+                ) }
+
+                @{ t = 'prompt'; k = 2
+                   learn = 'How do I store document chunks and their embeddings in a database, such as SQLite, for vector search?'
+                   label = 'course_code/s13_rag/p205_vector_store.py'
+                   code = @'
+import sqlite3
+from array import array
+from pathlib import Path
+
+from p202_create_embeddings import embedder
+from p204_chunking import DOCS, chunk_markdown
+
+DB = Path(__file__).with_name("rag.db")
+
+
+def connect() -> sqlite3.Connection:
+    db = sqlite3.connect(DB, check_same_thread=False)  # tools may run in another thread (lecture 52)
+    db.execute("""CREATE TABLE IF NOT EXISTS chunks (
+        id INTEGER PRIMARY KEY, source TEXT, heading TEXT, text TEXT, embedding BLOB)""")
+    return db
+
+
+def index_docs(db: sqlite3.Connection) -> int:
+    chunks = [c for file in sorted(DOCS.glob("*.md")) for c in chunk_markdown(file)]
+    vectors = embedder.embed_documents_sync([c.text for c in chunks]).embeddings  # one call for all chunks
+    db.execute("DELETE FROM chunks")  # simple: rebuild the whole index
+    db.executemany("INSERT INTO chunks (source, heading, text, embedding) VALUES (?, ?, ?, ?)",
+                   [(c.source, c.heading, c.text, array("f", v).tobytes())  # 768 floats -> 3072 bytes
+                    for c, v in zip(chunks, vectors)])
+    db.commit()
+    return len(chunks)
+
+
+if __name__ == "__main__":
+    db = connect()
+    print("indexed chunks:", index_docs(db))
+    for row in db.execute("SELECT id, source, heading, length(text), length(embedding) FROM chunks LIMIT 3"):
+        print(" ", row)
+    print(f"{DB.name}: {DB.stat().st_size / 1024:.0f} KB")
+'@
+                   run = 'Index the five Markdown documents'
+                   output = @'
+indexed chunks: 20
+  (1, 'faq.md', 'Do you have a physical shop?', 177, 3072)
+  (2, 'faq.md', 'Can I pay in instalments?', 197, 3072)
+  (3, 'faq.md', 'Do you price match?', 170, 3072)
+rag.db: 88 KB
+'@ }
+                @{ t = 'p'; x = 'All 20 chunks were embedded in **one** call and stored with their source and heading. A vector of 768 floats is saved as 3,072 bytes with `array("f", ...)`, so the whole store is 88 KB. `check_same_thread=False` is the setting from lecture 52: the agent of the next lecture may use the connection from another thread.' }
+
+                @{ t = 'prompt'; k = 3
+                   learn = 'How do I find the chunks nearest to a question in my vector store, with embeddings and cosine similarity?'
+                   label = 'course_code/s13_rag/p206_nearest_chunks.py'
+                   code = @'
+import asyncio
+import sqlite3
+from array import array
+from dataclasses import dataclass
+
+from p202_create_embeddings import embedder
+from p203_cosine_similarity import cosine
+from p205_vector_store import connect
+
+
+@dataclass
+class Hit:
+    id: int
+    source: str
+    heading: str
+    text: str
+    score: float
+
+
+async def search(db: sqlite3.Connection, query: str, k: int = 3) -> list[Hit]:
+    """Embed the query, compare it with every stored chunk, return the k most similar."""
+    q = (await embedder.embed_query(query)).embeddings[0]  # async: agents call it from inside their run
+    hits = [Hit(id, source, heading, text, cosine(q, array("f", blob)))
+            for id, source, heading, text, blob in db.execute("SELECT id, source, heading, text, embedding FROM chunks")]
+    return sorted(hits, key=lambda h: h.score, reverse=True)[:k]
+
+
+async def main():
+    db = connect()  # the index built by Prompt #205
+    for question in ["How do I get my money back?", "Who can fix my old bike from another brand?"]:
+        print(question)
+        for hit in await search(db, question):
+            print(f"  {hit.score:.3f}  #{hit.id:<3} {hit.source} > {hit.heading}")
+
+
+if __name__ == "__main__":
+    asyncio.run(main())  # one event loop for all searches
+'@
+                   run = 'How do I get my money back? / Who can fix my old bike from another brand?'
+                   output = @'
+How do I get my money back?
+  0.647  #10  returns.md > How to start a return
+  0.643  #11  returns.md > Refunds
+  0.595  #9   returns.md > Return period
+Who can fix my old bike from another brand?
+  0.699  #6   repairs.md > Booking a service
+  0.627  #8   repairs.md > Collection and delivery
+  0.627  #17  warranty.md > What the warranty covers
+'@ }
+                @{ t = 'p'; x = '`search` embeds the question, compares it with every stored vector and keeps the best `k`. Both questions found the right sections: three chunks about returns for "money back", and "Booking a service" ("our workshops service any brand") for the old bike. `search` is `async` because the agents of the next lectures call it from inside their run; `asyncio.run(main())` runs both searches in one event loop.' }
+                @{ t = 'callout'; kind = 'tip'; title = 'When you need a real vector database'; lines = @(
+                    'Comparing with every chunk in Python is fine up to a few tens of thousands of chunks. Beyond that, use a store with a vector index, which finds the nearest vectors without comparing all of them: `sqlite-vec` (an SQLite extension), PostgreSQL with `pgvector`, Chroma or Qdrant. The steps stay the same: chunk, embed, store, search.'
+                ) }
+
+                @{ t = 'h2'; x = 'How to run this lesson' }
+                @{ t = 'code'; label = 'Terminal (PowerShell)'; x = @'
+# 1. Activate the environment (Ollama must be running with nomic-embed-text)
+.venv\Scripts\Activate.ps1
+
+# 2. Chunk, index (creates rag.db), then search
+python course_code\s13_rag\p204_chunking.py
+python course_code\s13_rag\p205_vector_store.py
+python course_code\s13_rag\p206_nearest_chunks.py
+'@ }
+                @{ t = 'table'; widths = @(4000, 5026); rows = @(
+                    ,@('If you see', 'Do this')
+                    ,@('`ModuleNotFoundError: No module named p202_create_embeddings`', 'Run the scripts as files from the course folder, as above, so Python finds the files next to them.')
+                    ,@('`RuntimeError: Event loop is closed`', 'Run all searches inside one `asyncio.run(main())`, not one `asyncio.run` per search.')
+                    ,@('Prompt #206 prints nothing', 'The store is empty: run Prompt #205 first.')
+                ) }
+
+                @{ t = 'callout'; kind = 'tip'; title = 'Try it yourself'; lines = @(
+                    '**1.** Remove the "title > heading" line from the chunks, index again and compare the scores in Prompt #206.'
+                    '**2.** Search with `k=5` and look at where the scores drop.'
+                    '**3.** Ask a question none of the documents answers. How high is the best score?'
+                ) }
+                @{ t = 'h2'; x = 'Key takeaways' }
+                @{ t = 'bullets'; items = @(
+                    'Chunk by the structure of the document, and keep the title and heading in each chunk.'
+                    'Embed all chunks once and store text, source and vector together.'
+                    'Search: embed the question, compare, keep the `k` nearest chunks.'
+                ) }
+            )
+        }
+
+        @{
+            n = 100
+            blocks = @(
+                @{ t = 'callout'; kind = 'idea'; title = 'The idea'; lines = @(
+                    'Now the search becomes a **tool**. The agent writes its own search query, calls `retrieve`, and answers from the chunks it gets back. The database comes in through the dependencies, as in Section 6. Then we control how much text reaches the model: fewer chunks cost fewer tokens, and a **minimum score** keeps unrelated chunks out completely.'
+                ) }
+
+                @{ t = 'h2'; x = 'Video outline' }
+                @{ t = 'steps'; items = @(
+                    'Prompt #207: a `retrieve` tool over the vector store.'
+                    'Prompt #208: `k` and `min_score`, and what they do to tokens and to off-topic questions.'
+                ) }
+
+                @{ t = 'prompt'; k = 1
+                   learn = 'How do I give a Pydantic AI agent a retrieve tool that searches my vector store, with the database passed as a dependency?'
+                   label = 'course_code/s13_rag/p207_retrieve_tool.py'
+                   code = @'
+import sqlite3
+from dataclasses import dataclass
+
+from pydantic_ai import Agent, RunContext
+
+from p205_vector_store import connect
+from p206_nearest_chunks import search
+
+
+@dataclass
+class Deps:
+    db: sqlite3.Connection  # the vector store, injected like any dependency (lecture 49)
+
+
+agent = Agent("anthropic:claude-haiku-5-5", deps_type=Deps, instructions=(
+    "You are the customer assistant of Ridgeway Cycles. Use retrieve to find information, and answer "
+    "only from what it returns. If it does not answer the question, say you don't know. Two sentences."))
+
+
+@agent.tool
+async def retrieve(ctx: RunContext[Deps], query: str) -> str:
+    """Find the parts of the shop's documents that are most relevant to a search query."""
+    hits = await search(ctx.deps.db, query, k=3)
+    print(f"  retrieve({query!r}) -> {[f'#{h.id}' for h in hits]}")
+    return "\n\n".join(h.text for h in hits)
+
+
+if __name__ == "__main__":
+    deps = Deps(db=connect())
+    for question in ["Can I get my money back if I don't like my bike?", "Do you fix bikes from other brands?"]:
+        print(question)
+        print(agent.run_sync(question, deps=deps).output, "\n")
+'@
+                   run = 'Can I get my money back if I don''t like my bike? / Do you fix bikes from other brands?'
+                   output = @'
+Can I get my money back if I don't like my bike?
+  retrieve('return policy refund for bikes') -> ['#9', '#10', '#11']
+Yes, you can return a bike within 30 days of delivery if it has fewer than 50 km on the odometer and no damage. We'll refund the full price to your original payment method within 14 days after the return reaches our warehouse, though the original delivery cost is refunded only if the bike was faulty or we sent the wrong item.
+
+Do you fix bikes from other brands?
+  retrieve('Do you repair bikes from other brands?') -> ['#6', '#7', '#17']
+Yes, our workshops in Leeds and York service any brand of bike, not just Ridgeway. You can book online or call 0113 496 0123, and most services are ready the next working day.
+'@ }
+                @{ t = 'p'; x = 'The model wrote its own queries ("return policy refund for bikes"), got three chunks each time and answered with the exact details: 30 days, 50 km, 14 days, the phone number. The tool is `async` and awaits `search`.' }
+                @{ t = 'callout'; kind = 'warn'; title = 'Use await inside the tool'; lines = @(
+                    'In a first version, the tool was a normal `def` and called `embed_query_sync`. The run never finished: the synchronous call waited for the event loop that was busy running the agent. Inside a tool, always use the async version, `await embedder.embed_query(...)`, in an `async def` tool.'
+                ) }
+
+                @{ t = 'prompt'; k = 2
+                   learn = 'How do I limit the retrieved context in a RAG agent: the number of chunks and a minimum similarity score?'
+                   label = 'course_code/s13_rag/p208_limit_context.py'
+                   code = @'
+import sqlite3
+from dataclasses import dataclass
+
+from pydantic_ai import Agent, RunContext
+
+from p205_vector_store import connect
+from p206_nearest_chunks import search
+
+
+@dataclass
+class Deps:
+    db: sqlite3.Connection
+    k: int = 3              # at most k chunks...
+    min_score: float = 0.0  # ...and only chunks at least this similar to the query
+
+
+agent = Agent("anthropic:claude-haiku-5-5", deps_type=Deps, instructions=(
+    "You are the customer assistant of Ridgeway Cycles. Use retrieve to find information, and answer "
+    "only from what it returns. If it does not answer the question, say you don't know. One sentence."))
+
+
+@agent.tool
+async def retrieve(ctx: RunContext[Deps], query: str) -> str:
+    """Find the parts of the shop's documents that are most relevant to a search query."""
+    hits = [h for h in await search(ctx.deps.db, query, k=ctx.deps.k) if h.score >= ctx.deps.min_score]
+    print(f"  retrieve({query!r}) -> {[f'#{h.id} {h.score:.2f}' for h in hits]}")
+    return "\n\n".join(h.text for h in hits) or "No relevant documents found."
+
+
+if __name__ == "__main__":
+    db = connect()
+    for deps in [Deps(db, k=20), Deps(db, k=3), Deps(db, k=3, min_score=0.6)]:
+        print(f"--- k={deps.k}, min_score={deps.min_score}")
+        for question in ["How much is an e-bike service?", "What is the capital of Australia?"]:
+            result = agent.run_sync(question, deps=deps)
+            print(f"  {result.output}  [input tokens: {result.usage.input_tokens}]")
+'@
+                   run = 'How much is an e-bike service? / What is the capital of Australia? (three settings)'
+                   output = @'
+--- k=20, min_score=0.0
+  retrieve('e-bike service price') -> ['#7 0.77', '#14 0.69', '#8 0.64', '#6 0.62', '#17 0.61', '#9 0.59', '#15 0.56', '#10 0.56', '#5 0.53', '#13 0.52', '#19 0.51', '#1 0.51', '#2 0.46', '#11 0.46', '#18 0.45', '#3 0.44', '#12 0.43', '#20 0.42', '#4 0.41', '#16 0.40']
+  An e-bike service at Ridgeway Cycles costs 149 GBP, which covers a full service plus a motor and battery check with software update (parts are charged separately).  [input tokens: 2638]
+  retrieve('capital of Australia') -> ['#8 0.44', '#9 0.42', '#1 0.41', '#10 0.39', '#6 0.39', '#13 0.39', '#16 0.38', '#15 0.38', '#14 0.37', '#11 0.37', '#12 0.37', '#4 0.36', '#5 0.36', '#18 0.36', '#7 0.35', '#20 0.35', '#3 0.35', '#2 0.34', '#19 0.32', '#17 0.32']
+  I can only answer from Ridgeway Cycles' documents, and they don't say anything about the capital of Australia, so I don't know. I can help with questions about our shops, deliveries, returns, repairs, warranties, or payment options.  [input tokens: 2701]
+--- k=3, min_score=0.0
+  retrieve('e-bike service price') -> ['#7 0.77', '#14 0.69', '#8 0.64']
+  An e-bike service costs 149 GBP, which includes a full service plus a motor and battery check with a software update, and parts are charged separately.  [input tokens: 1336]
+  retrieve('capital of Australia') -> ['#8 0.44', '#9 0.42', '#1 0.41']
+  I'm sorry, but I don't know the capital of Australia, since my search only returned information about Ridgeway Cycles' services, returns, and shop locations. I can help with questions about those topics, such as collection and delivery for repairs, our return policy, or our Leeds and York shop hours.  [input tokens: 1241]
+--- k=3, min_score=0.6
+  retrieve('e-bike service price') -> ['#7 0.77', '#14 0.69', '#8 0.64']
+  An e-bike service costs 149 GBP, which includes a full service plus a motor and battery check with a software update, and parts are charged separately.  [input tokens: 1336]
+  retrieve('capital of Australia') -> []
+  I don't know; the Ridgeway Cycles documents don't contain that information.  [input tokens: 1091]
+'@ }
+                @{ t = 'p'; x = 'With `k=20` the model received the whole library for every question: 2,638 input tokens, and the same answer as with `k=3` at 1,336 tokens. Half the cost, for nothing. The off-topic question shows the second problem: search always returns the *nearest* chunks, even when nothing is near. With `min_score=0.6`, no chunk passed (the best scored 0.44), the tool said "No relevant documents found", and the model gave a short "I don''t know" at the lowest cost.' }
+                @{ t = 'table'; widths = @(2600, 3200, 3226); rows = @(
+                    ,@('Setting', 'Input tokens, e-bike question', 'Off-topic question')
+                    ,@('`k=20`', '2,638', '20 unrelated chunks sent')
+                    ,@('`k=3`', '1,336', '3 unrelated chunks sent')
+                    ,@('`k=3, min_score=0.6`', '1,336', 'nothing sent')
+                ) }
+                @{ t = 'callout'; kind = 'tip'; title = 'Choose min_score from your own data'; lines = @(
+                    'Scores depend on the embedding model: here related chunks scored 0.6 to 0.8 and unrelated ones about 0.3 to 0.45. Print the scores for some real questions, as Prompt #208 does, before you choose a threshold.'
+                ) }
+
+                @{ t = 'h2'; x = 'How to run this lesson' }
+                @{ t = 'code'; label = 'Terminal (PowerShell)'; x = @'
+# 1. Activate the environment (key in .env, Ollama running, rag.db from Prompt #205)
+.venv\Scripts\Activate.ps1
+
+# 2. Run both agents
+python course_code\s13_rag\p207_retrieve_tool.py
+python course_code\s13_rag\p208_limit_context.py
+'@ }
+                @{ t = 'table'; widths = @(4000, 5026); rows = @(
+                    ,@('If you see', 'Do this')
+                    ,@('The run hangs after the first `retrieve`', 'The tool calls a `_sync` method. Make it `async def` and `await` the search.')
+                    ,@('`sqlite3.ProgrammingError: SQLite objects created in a thread ...`', 'Open the database with `check_same_thread=False` (lecture 52).')
+                    ,@('The model answers from its own knowledge', 'Make the instructions strict: "answer only from what retrieve returns".')
+                ) }
+
+                @{ t = 'callout'; kind = 'tip'; title = 'Try it yourself'; lines = @(
+                    '**1.** Set `min_score=0.75`. Which real questions now get "I don''t know"?'
+                    '**2.** Print the `query` the model sends for five questions of your own. Is it better than your question?'
+                    '**3.** Combine both tools: give the agent the keyword search of Prompt #201 for codes and names.'
+                ) }
+                @{ t = 'h2'; x = 'Key takeaways' }
+                @{ t = 'bullets'; items = @(
+                    'Retrieval is an `async` tool; the vector store comes in through the deps.'
+                    'Fewer, better chunks: same answers, fewer tokens.'
+                    'A minimum score keeps unrelated text out and makes "I don''t know" easy.'
+                ) }
+            )
+        }
+
+        @{
+            n = 101
+            blocks = @(
+                @{ t = 'callout'; kind = 'idea'; title = 'The idea'; lines = @(
+                    'An answer from your documents is only useful if people can check it. So we ask for **structured output with sources**: the ids of the chunks the answer is based on. Then we go further: every citation must quote a sentence, and an output validator checks that the chunk was really retrieved and that the quote is really in it. If not, the model is asked to try again.'
+                ) }
+
+                @{ t = 'h2'; x = 'Video outline' }
+                @{ t = 'steps'; items = @(
+                    'Prompt #209: an `Answer` model with the ids of its sources.'
+                    'Prompt #210: citations with quotes, and a validator that checks them.'
+                ) }
+
+                @{ t = 'prompt'; k = 1
+                   learn = 'How do I make a Pydantic AI RAG agent return an answer with its sources as structured output?'
+                   label = 'course_code/s13_rag/p209_answer_sources.py'
+                   code = @'
+import sqlite3
+from dataclasses import dataclass
+
+from pydantic import BaseModel, Field
+from pydantic_ai import Agent, RunContext
+
+from p205_vector_store import connect
+from p206_nearest_chunks import search
+
+
+class Answer(BaseModel):
+    answer: str
+    sources: list[int] = Field(description="The ids of the chunks that support the answer, such as [11]")
+
+
+@dataclass
+class Deps:
+    db: sqlite3.Connection
+
+
+agent = Agent("anthropic:claude-haiku-5-5", deps_type=Deps, output_type=Answer, instructions=(
+    "You are the customer assistant of Ridgeway Cycles. Use retrieve, answer only from what it returns, "
+    "in at most three sentences, and list the chunk ids you used."))
+
+
+@agent.tool
+async def retrieve(ctx: RunContext[Deps], query: str) -> str:
+    """Find the parts of the shop's documents that are most relevant to a search query."""
+    hits = await search(ctx.deps.db, query, k=3)
+    return "\n\n".join(f"[chunk #{h.id}] {h.text}" for h in hits)  # each chunk carries its id
+
+
+if __name__ == "__main__":
+    db = connect()
+    question = "I ordered a bike for 29 GBP delivery and want to send it back. What do I get back?"
+    result = agent.run_sync(question, deps=Deps(db))
+    print(result.output.answer)
+    for chunk_id in result.output.sources:  # turn ids into readable sources
+        source, heading = db.execute("SELECT source, heading FROM chunks WHERE id = ?", (chunk_id,)).fetchone()
+        print(f"  source #{chunk_id}: {source} > {heading}")
+'@
+                   run = 'I ordered a bike for 29 GBP delivery and want to send it back. What do I get back?'
+                   output = @'
+You can return a bike within 30 days of delivery if it has fewer than 50 km on the odometer and no damage, and you get the full price refunded to your original payment method within 14 days after it reaches our warehouse. However, the original 29 GBP delivery cost is refunded only if the bike was faulty or we sent the wrong item, so for a standard return the 29 GBP would not come back.
+  source #9: returns.md > Return period
+  source #11: returns.md > Refunds
+  source #14: shipping.md > Delivery costs
+'@ }
+                @{ t = 'p'; x = 'The tool labels each chunk with its id (`[chunk #11]`), and `Answer.sources` asks for the ids that support the answer. The model used three chunks from two files, and your code turned the ids into readable sources with one SQL query. Ids are short, easy for the model to copy, and you can always look them up: much safer than asking the model to write file names.' }
+
+                @{ t = 'prompt'; k = 2
+                   learn = 'How do I check that the sources in a RAG answer really exist, with an output validator that verifies chunk ids and quotes?'
+                   label = 'course_code/s13_rag/p210_check_sources.py'
+                   code = @'
+import re
+import sqlite3
+from dataclasses import dataclass, field
+
+from pydantic import BaseModel, Field
+from pydantic_ai import Agent, ModelRetry, RunContext
+
+from p205_vector_store import connect
+from p206_nearest_chunks import search
+
+
+class Citation(BaseModel):
+    chunk_id: int
+    quote: str = Field(description="One sentence copied word for word from that chunk")
+
+
+class Answer(BaseModel):
+    answer: str
+    citations: list[Citation]
+
+
+@dataclass
+class Deps:
+    db: sqlite3.Connection
+    retrieved: dict[int, str] = field(default_factory=dict)  # every chunk this run has seen, by id
+
+
+agent = Agent("anthropic:claude-haiku-5-5", deps_type=Deps, output_type=Answer, instructions=(
+    "You are the customer assistant of Ridgeway Cycles. Use retrieve, answer only from what it returns, "
+    "in at most three sentences, and support the answer with citations."))
+
+
+@agent.tool
+async def retrieve(ctx: RunContext[Deps], query: str) -> str:
+    """Find the parts of the shop's documents that are most relevant to a search query."""
+    hits = await search(ctx.deps.db, query, k=3)
+    ctx.deps.retrieved.update({h.id: h.text for h in hits})
+    return "\n\n".join(f"[chunk #{h.id}] {h.text}" for h in hits)
+
+
+def normalize(text: str) -> str:
+    return re.sub(r"\s+", " ", text).strip().lower()
+
+
+def find_problem(answer: Answer, retrieved: dict[int, str]) -> str | None:
+    """Return what is wrong with the citations, or None if every citation is real."""
+    for c in answer.citations:
+        if c.chunk_id not in retrieved:  # an id the model never received: invented
+            return f"Chunk #{c.chunk_id} was never retrieved. Cite only chunks returned by retrieve."
+        if normalize(c.quote) not in normalize(retrieved[c.chunk_id]):  # not really in the chunk
+            return f"The quote {c.quote!r} is not in chunk #{c.chunk_id}. Copy the sentence exactly."
+    return None
+
+
+@agent.output_validator
+def check_citations(ctx: RunContext[Deps], output: Answer) -> Answer:
+    if problem := find_problem(output, ctx.deps.retrieved):
+        print("  rejected:", problem)
+        raise ModelRetry(problem)  # the model gets the problem and tries again (lecture 32)
+    return output
+
+
+if __name__ == "__main__":
+    question = ("My e-bike battery is 18 months old and only holds half its charge. "
+                "Is that covered, and how do I claim?")
+    deps = Deps(connect())
+    result = agent.run_sync(question, deps=deps)
+    print(result.output.answer)
+    for c in result.output.citations:
+        print(f"  #{c.chunk_id}: \"{c.quote}\"")
+
+    # The check, tested on two bad answers (no model needed)
+    for bad in [Citation(chunk_id=3, quote="Batteries have a 5-year warranty."),
+                Citation(chunk_id=20, quote="Batteries under 60% capacity are replaced.")]:
+        print("check:", find_problem(Answer(answer="...", citations=[bad]), deps.retrieved))
+'@
+                   run = 'My e-bike battery is 18 months old and only holds half its charge. Is that covered, and how do I claim?'
+                   output = @'
+Your battery is likely covered: at 18 months it is within the 2-year warranty, and holding half its charge is below the 60% threshold, though the warranty ends earlier if the battery reaches 500 full charge cycles first. To claim, email warranty@ridgeway-cycles.example with your order number, photos of the problem, and a short description; technicians reply within 3 working days.
+  #17: "E-bike motors and batteries have a 2-year warranty, or 500 full charge cycles, whichever comes first."
+  #20: "A battery that keeps less than 60 percent of its original capacity within the warranty period is considered faulty and is replaced."
+  #19: "Email warranty@ridgeway-cycles.example with your order number, photos of the problem and a short description."
+check: Chunk #3 was never retrieved. Cite only chunks returned by retrieve.
+check: The quote 'Batteries under 60% capacity are replaced.' is not in chunk #20. Copy the sentence exactly.
+'@ }
+                @{ t = 'p'; x = 'The answer combined three facts from two chunks of the warranty page, and each citation quotes the exact sentence. `retrieve` records every chunk it returns in `deps.retrieved`, so the validator knows what the model has really seen. In our runs, Haiku quoted correctly the first time, so the validator never had to reject anything. That is why the last two lines test `find_problem` directly on two bad answers: an id that was never retrieved, and a quote that sounds right but is not in the chunk. Both were caught, and in a run each would become a `ModelRetry` with the reason (lecture 32).' }
+                @{ t = 'callout'; kind = 'tip'; title = 'Keep checks in plain functions'; lines = @(
+                    'Putting the logic in `find_problem` and calling it from the validator makes the check easy to test without a model. Section 14 builds on this idea.'
+                ) }
+
+                @{ t = 'h2'; x = 'How to run this lesson' }
+                @{ t = 'code'; label = 'Terminal (PowerShell)'; x = @'
+# 1. Activate the environment (key in .env, Ollama running, rag.db from Prompt #205)
+.venv\Scripts\Activate.ps1
+
+# 2. Run both prompts
+python course_code\s13_rag\p209_answer_sources.py
+python course_code\s13_rag\p210_check_sources.py
+'@ }
+                @{ t = 'table'; widths = @(4000, 5026); rows = @(
+                    ,@('If you see', 'Do this')
+                    ,@('`TypeError: cannot unpack non-iterable NoneType object` in Prompt #209', 'The model cited an id that does not exist. Prompt #210 shows how to catch that.')
+                    ,@('`UnexpectedModelBehavior: Exceeded maximum output retries`', 'The model could not fix its citations. Raise the retries (lecture 77) or relax the check, for example compare without punctuation.')
+                ) }
+
+                @{ t = 'callout'; kind = 'tip'; title = 'Try it yourself'; lines = @(
+                    '**1.** Ask a question about two topics, such as returns and the warranty. Are both sources cited?'
+                    '**2.** In `find_problem`, also reject answers with no citations at all.'
+                    '**3.** Print `result.all_messages()` after a run and find the retrieved chunks.'
+                ) }
+                @{ t = 'h2'; x = 'Key takeaways' }
+                @{ t = 'bullets'; items = @(
+                    'Label chunks with ids and ask for the ids of the sources in the output model.'
+                    'Your code, not the model, turns ids into file names and headings.'
+                    'An output validator can check that every cited chunk and quote is real.'
+                ) }
+            )
+        }
+
+        @{
+            n = 102
+            blocks = @(
+                @{ t = 'callout'; kind = 'idea'; title = 'The idea'; lines = @(
+                    'The section project puts everything together for a whole folder: the five Markdown pages and a 5-page PDF manual for the Volt 500 e-bike. The indexer stores the **page number** of every PDF chunk and skips files that have not changed. A chat agent answers follow-up questions, and the final agent cites its sources down to the page, so a customer can open the manual at the right place.'
+                ) }
+
+                @{ t = 'h2'; x = 'Video outline' }
+                @{ t = 'steps'; items = @(
+                    'Prompt #211: index a folder of Markdown and PDF files, with page numbers and change detection.'
+                    'Prompt #212: chat with the documents; follow-up questions become complete searches.'
+                    'Prompt #213: answers that cite file and page.'
+                ) }
+
+                @{ t = 'prompt'; k = 1
+                   learn = 'How do I index a folder of Markdown and PDF documents for RAG, keep the page number of each PDF chunk, and skip files that have not changed?'
+                   label = 'course_code/s13_rag/p211_index_folder.py'
+                   code = @'
+import asyncio
+import hashlib
+import sqlite3
+from array import array
+from dataclasses import dataclass
+from pathlib import Path
+
+from pypdf import PdfReader
+
+from p202_create_embeddings import embedder
+from p203_cosine_similarity import cosine
+from p204_chunking import DOCS, chunk_markdown
+
+LIBRARY = Path(__file__).with_name("library.db")
+
+
+def connect() -> sqlite3.Connection:
+    db = sqlite3.connect(LIBRARY, check_same_thread=False)
+    db.executescript("""
+        CREATE TABLE IF NOT EXISTS files (name TEXT PRIMARY KEY, sha256 TEXT);
+        CREATE TABLE IF NOT EXISTS chunks (id INTEGER PRIMARY KEY, source TEXT, page INTEGER,
+                                           heading TEXT, text TEXT, embedding BLOB);""")
+    return db
+
+
+def read_chunks(path: Path) -> list[tuple[int | None, str, str]]:
+    """(page, heading, text) for each chunk. PDFs: one chunk per page, so every chunk knows its page."""
+    if path.suffix == ".md":
+        return [(None, c.heading, c.text) for c in chunk_markdown(path)]
+    chunks = []
+    for number, page in enumerate(PdfReader(path).pages, start=1):
+        text = page.extract_text().strip()
+        chunks.append((number, text.splitlines()[0], f"{path.name}, page {number}\n{text}"))
+    return chunks
+
+
+async def index_folder(db: sqlite3.Connection, folder: Path = DOCS) -> None:
+    for path in sorted(p for p in folder.iterdir() if p.suffix in (".md", ".pdf")):
+        sha = hashlib.sha256(path.read_bytes()).hexdigest()
+        if db.execute("SELECT 1 FROM files WHERE name = ? AND sha256 = ?", (path.name, sha)).fetchone():
+            print(f"  {path.name:<16} unchanged, skipped")  # no need to pay for embeddings again
+            continue
+        chunks = read_chunks(path)
+        vectors = (await embedder.embed_documents([text for _, _, text in chunks])).embeddings
+        db.execute("DELETE FROM chunks WHERE source = ?", (path.name,))  # replace the old version
+        db.executemany("INSERT INTO chunks (source, page, heading, text, embedding) VALUES (?, ?, ?, ?, ?)",
+                       [(path.name, page, heading, text, array("f", v).tobytes())
+                        for (page, heading, text), v in zip(chunks, vectors)])
+        db.execute("INSERT OR REPLACE INTO files VALUES (?, ?)", (path.name, sha))
+        db.commit()
+        print(f"  {path.name:<16} {len(chunks)} chunks indexed")
+
+
+@dataclass
+class Hit:
+    id: int
+    source: str
+    page: int | None
+    text: str
+    score: float
+
+
+async def search(db: sqlite3.Connection, query: str, k: int = 3) -> list[Hit]:
+    q = (await embedder.embed_query(query)).embeddings[0]
+    hits = [Hit(id, source, page, text, cosine(q, array("f", blob)))
+            for id, source, page, text, blob in db.execute("SELECT id, source, page, text, embedding FROM chunks")]
+    return sorted(hits, key=lambda h: h.score, reverse=True)[:k]
+
+
+if __name__ == "__main__":
+    db = connect()
+    asyncio.run(index_folder(db))
+    files, chunks = db.execute("SELECT (SELECT count(*) FROM files), (SELECT count(*) FROM chunks)").fetchone()
+    print(f"library: {files} files, {chunks} chunks")
+'@
+                   run = 'Index course_code/s13_rag/docs, then run again'
+                   output = @'
+  faq.md           5 chunks indexed
+  repairs.md       3 chunks indexed
+  returns.md       4 chunks indexed
+  shipping.md      4 chunks indexed
+  volt_manual.pdf  5 chunks indexed
+  warranty.md      4 chunks indexed
+library: 6 files, 25 chunks
+'@ }
+                @{ t = 'code'; label = 'Output (second run)'; x = @'
+  faq.md           unchanged, skipped
+  repairs.md       unchanged, skipped
+  returns.md       unchanged, skipped
+  shipping.md      unchanged, skipped
+  volt_manual.pdf  unchanged, skipped
+  warranty.md      unchanged, skipped
+library: 6 files, 25 chunks
+'@ }
+                @{ t = 'p'; x = '`pypdf` reads the text of each PDF page, and each page became one chunk with its number in the `page` column (pages longer than a few paragraphs should be split further, as in Prompt #204). The `files` table stores a SHA-256 fingerprint of every file: the second run found all six unchanged and embedded nothing. Edit one file and only that file is indexed again, its old chunks replaced. The indexer reuses the embedder, the cosine function and the Markdown chunker of the previous lectures.' }
+
+                @{ t = 'prompt'; k = 2
+                   learn = 'How do I build a chat with my documents in Pydantic AI, where follow-up questions use the conversation history?'
+                   label = 'course_code/s13_rag/p212_chat_docs.py'
+                   code = @'
+import sqlite3
+from dataclasses import dataclass
+
+from pydantic_ai import Agent, RunContext
+
+from p211_index_folder import connect, search
+
+
+@dataclass
+class Deps:
+    db: sqlite3.Connection
+
+
+agent = Agent("anthropic:claude-haiku-5-5", deps_type=Deps, instructions=(
+    "You are the assistant of Ridgeway Cycles. For every question, call retrieve with a complete search query "
+    "(not 'and that?'), and answer only from what it returns. If it does not say, answer that you don't know. "
+    "Two sentences at most."))
+
+
+@agent.tool
+async def retrieve(ctx: RunContext[Deps], query: str) -> str:
+    """Search the shop's documents and the e-bike manual."""
+    hits = await search(ctx.deps.db, query, k=3)
+    print(f"  retrieve({query!r}) -> {[h.source + (f' p.{h.page}' if h.page else '') for h in hits]}")
+    return "\n\n".join(h.text for h in hits)
+
+
+if __name__ == "__main__":
+    deps = Deps(connect())  # the library built by Prompt #211
+    history = []
+    for question in ["How long does it take to charge the Volt 500?",
+                     "And if I only charge it to 80 percent?",
+                     "Can I do that in my garage in winter?",
+                     "Thanks! Is your York shop open on Sundays?"]:
+        print(f"> {question}")
+        result = agent.run_sync(question, deps=deps, message_history=history)
+        history = result.all_messages()
+        print(f"  {result.output}\n")
+'@
+                   run = 'Four chat turns about charging an e-bike'
+                   output = @'
+> How long does it take to charge the Volt 500?
+  retrieve('How long does it take to fully charge the Volt 500 e-bike battery?') -> ['volt_manual.pdf p.2', 'volt_manual.pdf p.1', 'volt_manual.pdf p.5']
+  A full charge from empty takes about 4.5 hours with the 4 A charger, and going from 0 to 80 percent takes about 2.5 hours. Charge indoors at 10 to 30 °C, and use only the Ridgeway charger.
+
+> And if I only charge it to 80 percent?
+  retrieve('How long does it take to charge the Volt 500 e-bike battery from empty to 80 percent with the 4 A charger?') -> ['volt_manual.pdf p.2', 'volt_manual.pdf p.1', 'volt_manual.pdf p.5']
+  Charging from empty to 80 percent takes about 2.5 hours with the 4 A charger, according to the manual. The manual doesn't say how long the last 20 percent takes, so I don't know how long a full charge from 80 to 100 percent would add.
+
+> Can I do that in my garage in winter?
+  retrieve('Volt 500 e-bike battery charging in a garage in winter, temperature limits for charging indoors and storing below freezing') -> ['volt_manual.pdf p.2', 'volt_manual.pdf p.1', 'volt_manual.pdf p.3']
+  Yes, if the garage stays between 10 and 30 °C, since the manual says to charge indoors within that range. The manual doesn't mention garages specifically, so if yours is unheated and colder than 10 °C, charge the battery indoors instead.
+
+> Thanks! Is your York shop open on Sundays?
+  retrieve('Ridgeway Cycles York shop opening hours on Sundays') -> ['faq.md', 'repairs.md', 'volt_manual.pdf p.5']
+  No, the York shop is open Monday to Saturday from 9:00 to 18:00, so it is closed on Sundays. For anything else, you can call the Leeds and York workshops on 0113 496 0123.
+'@ }
+                @{ t = 'p'; x = 'Look at the queries. "And if I only charge it to 80 percent?" means nothing on its own, but with the history the model searched for "...the Volt 500 e-bike battery from empty to 80 percent...". "Can I do that in my garage in winter?" became a search about charging temperatures. The instructions ask for complete queries, and the message history (Section 7) gives the model what it needs to write them. The last question moved to the FAQ without trouble. The model also said clearly what the manual does not say.' }
+
+                @{ t = 'prompt'; k = 3
+                   learn = 'How do I make a RAG agent cite the file and the page number of each source, using the page numbers stored in my index?'
+                   label = 'course_code/s13_rag/p213_page_numbers.py'
+                   code = @'
+import sqlite3
+from dataclasses import dataclass
+
+from pydantic import BaseModel, Field
+from pydantic_ai import Agent, RunContext
+
+from p211_index_folder import connect, search
+
+
+class Answer(BaseModel):
+    answer: str
+    sources: list[int] = Field(description="The ids of the chunks that support the answer")
+
+
+@dataclass
+class Deps:
+    db: sqlite3.Connection
+
+
+agent = Agent("anthropic:claude-haiku-5-5", deps_type=Deps, output_type=Answer, instructions=(
+    "You are the assistant of Ridgeway Cycles. Use retrieve once for each part of the question, answer only "
+    "from what it returns, in at most three sentences, and list the chunk ids you used."))
+
+
+@agent.tool
+async def retrieve(ctx: RunContext[Deps], query: str) -> str:
+    """Search the shop's documents and the e-bike manual."""
+    hits = await search(ctx.deps.db, query, k=4)
+    return "\n\n".join(f"[chunk #{h.id}] {h.text}" for h in hits)
+
+
+def cite(db: sqlite3.Connection, chunk_id: int) -> str:
+    """Your code, not the model, turns an id into a citation: the page numbers are always right."""
+    source, page, heading = db.execute("SELECT source, page, heading FROM chunks WHERE id = ?",
+                                       (chunk_id,)).fetchone()
+    return f"{source}, page {page} ({heading})" if page else f"{source} ({heading})"
+
+
+if __name__ == "__main__":
+    deps = Deps(connect())
+    for question in ["My display shows E07 halfway up a long hill. What should I do?",
+                     "How often does my Volt 500 need a service, and what does it cost?"]:
+        result = agent.run_sync(question, deps=deps)
+        print(f"> {question}\n{result.output.answer}")
+        for chunk_id in sorted(set(result.output.sources)):
+            print(f"  [{chunk_id}] {cite(deps.db, chunk_id)}")
+        print()
+'@
+                   run = 'My display shows E07 halfway up a long hill. What should I do? / How often does my Volt 500 need a service, and what does it cost?'
+                   output = @'
+> My display shows E07 halfway up a long hill. What should I do?
+E07 means the motor has overheated. Stop and let it rest for 15 minutes; on long climbs, switch to a lower assistance mode to reduce the load. If the code returns after that, turn the system off and on again and follow the manual's error table.
+  [20] volt_manual.pdf, page 4 (Error codes)
+
+> How often does my Volt 500 need a service, and what does it cost?
+The Volt 500 needs an e-bike service every 3,000 km or once a year, which includes a motor and battery check and software update, and it costs 149 GBP. Checks for brake pads and chain wear are due every 1,000 km or 6 months. Your first service is free at a Ridgeway workshop after the first 6 weeks, and parts are charged separately.
+  [7] repairs.md (Service prices)
+  [21] volt_manual.pdf, page 5 (Maintenance schedule)
+'@ }
+                @{ t = 'p'; x = 'The E07 answer points to page 4 of the manual, where the error table is. The second question needed two documents: the schedule is in the manual (page 5) and the price is in `repairs.md`. In a first version the agent searched once, found only the manual, and said the cost was not listed; "use retrieve once for each part of the question" fixed it. The model only returns chunk ids; `cite` reads the file, page and heading from the database, so a page number can never be invented.' }
+                @{ t = 'callout'; kind = 'idea'; title = 'End of Section 13'; lines = @(
+                    'Your agents can now answer from your own documents: chunked, embedded, stored, retrieved by meaning, and cited down to the page. Section 14 shows how to prove that agents like these work, with tests, evaluations and tracing.'
+                ) }
+
+                @{ t = 'h2'; x = 'How to run this lesson' }
+                @{ t = 'code'; label = 'Terminal (PowerShell)'; x = @'
+# 1. Activate the environment and install the PDF reader once
+.venv\Scripts\Activate.ps1
+pip install pypdf
+
+# 2. Index the folder (creates library.db; Ollama must be running), then chat
+python course_code\s13_rag\p211_index_folder.py
+python course_code\s13_rag\p212_chat_docs.py
+python course_code\s13_rag\p213_page_numbers.py
+'@ }
+                @{ t = 'table'; widths = @(4000, 5026); rows = @(
+                    ,@('If you see', 'Do this')
+                    ,@('`ModuleNotFoundError: No module named pypdf`', 'Run `pip install pypdf` in the activated environment.')
+                    ,@('A PDF page gives no text', 'It is a scanned image. Use a PDF with real text, or send the page to a model as a document (lecture 72).')
+                    ,@('The answer covers only part of a question', 'Tell the agent to call retrieve once for each part of the question.')
+                ) }
+
+                @{ t = 'callout'; kind = 'tip'; title = 'Try it yourself'; lines = @(
+                    '**1.** Put a PDF of your own in `docs`, run Prompt #211 and ask about it in Prompt #212.'
+                    '**2.** Turn Prompt #212 into a real chat with `input()` (lecture 58).'
+                    '**3.** Add the quote check of Prompt #210 to Prompt #213.'
+                ) }
+                @{ t = 'h2'; x = 'Key takeaways' }
+                @{ t = 'bullets'; items = @(
+                    'Index a folder once; store the page of each PDF chunk and a fingerprint of each file.'
+                    'With message history, the model turns follow-ups into complete search queries.'
+                    'Ask for chunk ids and build citations with file and page in your own code.'
+                ) }
+            )
+        }
     )
 }
