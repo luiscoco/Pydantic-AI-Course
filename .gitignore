@@ -28,3 +28,6 @@ course_code/s09_multimodal/expenses.csv
 
 # Created when the section 11 scripts run (deleted when the pipeline finishes)
 course_code/s11_multi_agent/pipeline_state.json
+
+# Created when the section 12 notes server runs
+course_code/s12_mcp/notes.json

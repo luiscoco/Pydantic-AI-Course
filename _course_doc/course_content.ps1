@@ -173,11 +173,11 @@ $Course = @{
         ) }
         @{ title = 'MCP and Agent Protocols'; goal = 'Connect agents to external tools and to each other.'; lectures = @(
             ,@('What MCP is and why it matters', 6, @('MCP servers, clients and tools'))
-            ,@('Connecting to a local MCP server', 7, @('MCPServerStdio', 'An MCP server as a toolset'))
-            ,@('Remote MCP servers over HTTP', 7, @('MCPServerStreamableHTTP', 'Tool prefixes to avoid name clashes'))
+            ,@('Connecting to a local MCP server', 7, @('MCPToolset with a local server (stdio)', 'An MCP server as a toolset'))
+            ,@('Remote MCP servers over HTTP', 7, @('MCPToolset with a server URL (Streamable HTTP)', 'Tool prefixes to avoid name clashes'))
             ,@('Building your own MCP server with FastMCP', 8, @('A FastMCP server with one tool', 'A Pydantic AI agent inside an MCP tool'))
-            ,@('Agent-to-Agent (A2A) protocol', 7, @('Exposing an agent with to_a2a()', 'Calling an A2A agent'))
-            ,@('AG-UI: connecting agents to frontends', 7, @('Exposing an agent with to_ag_ui()', 'Sharing state with the frontend'))
+            ,@('Agent-to-Agent (A2A) protocol', 7, @('Exposing an agent with agent_to_a2a()', 'Calling an A2A agent'))
+            ,@('AG-UI: connecting agents to frontends', 7, @('Exposing an agent with AGUIAdapter', 'Sharing state with the frontend'))
             ,@('Project: agent with your own MCP server', 9, @('A notes MCP server', 'An agent that uses the notes server'))
         ) }
         @{ title = 'RAG: Chat with Your Documents'; goal = 'Answer questions from your own data, with sources.'; lectures = @(
@@ -12101,6 +12101,1157 @@ python course_code\s11_multi_agent\p187_research_team.py
                     'A team: planner, parallel researchers, writer, each in its own file.'
                     'Plain Python orchestrates them, with shared usage and one budget.'
                     'Choose the model per agent: cheap where you can, strong where it matters.'
+                ) }
+            )
+        }
+
+        @{
+            n = 90
+            blocks = @(
+                @{ t = 'callout'; kind = 'idea'; title = 'The idea'; lines = @(
+                    'Every tool so far was a Python function inside your program. The **Model Context Protocol (MCP)** is an open standard that moves tools out of the program: an **MCP server** offers tools, and any **MCP client** can list them and call them. Write a tool once as a server, and Claude Desktop, an IDE, or your own Pydantic AI agent can all use it. In Pydantic AI, `MCPToolset` is the client: it turns a server into a toolset for your agent.'
+                ) }
+
+                @{ t = 'h2'; x = 'Video outline' }
+                @{ t = 'steps'; items = @(
+                    'The words of MCP: host, client, server, tool, transport.'
+                    'Install FastMCP, the library for writing MCP servers.'
+                    'Prompt #188: one server, seen first by a plain client and then by an agent.'
+                ) }
+
+                @{ t = 'table'; widths = @(1800, 4200, 3026); rows = @(
+                    ,@('Word', 'What it is', 'In this section')
+                    ,@('Server', 'A program that offers tools (and data, called resources)', '`FastMCP` (lectures 93, 96)')
+                    ,@('Client', 'Connects to one server, lists its tools and calls them', '`MCPToolset`, `fastmcp.Client`')
+                    ,@('Host', 'The application the user talks to; it owns the clients', 'Your agent, Claude Desktop, an IDE')
+                    ,@('Tool', 'A function with a name, a description and a JSON Schema', 'Same idea as `@agent.tool`')
+                    ,@('Transport', 'How client and server talk', 'stdio (lecture 91), HTTP (lecture 92)')
+                ) }
+                @{ t = 'p'; x = '`pip install pydantic-ai` installs the MCP **client** only. To write **servers**, install FastMCP once in the activated environment: `pip install fastmcp`.' }
+
+                @{ t = 'prompt'; k = 1
+                   learn = 'What is MCP (Model Context Protocol)? Explain servers, clients and tools, and show me a tiny MCP server used by a Pydantic AI agent.'
+                   label = 'course_code/s12_mcp/p188_mcp_basics.py'
+                   code = @'
+import asyncio
+
+from fastmcp import Client, FastMCP
+from pydantic_ai import Agent
+from pydantic_ai.mcp import MCPToolset
+
+# 1. The SERVER offers tools (lecture 93 shows how to write one; here it runs inside this script)
+server = FastMCP("weather")
+
+
+@server.tool
+def get_forecast(city: str) -> str:
+    """Get today's weather forecast for a city."""
+    return f"{city}: sunny, 24 °C, light wind, 0% chance of rain"
+
+
+async def main():
+    # 2. A CLIENT speaks the protocol: it lists the tools and calls one, with no model involved
+    async with Client(server) as client:
+        for tool in await client.list_tools():
+            print(f"tool: {tool.name}  {tool.description!r}  params: {list(tool.input_schema['properties'])}")
+        result = await client.call_tool("get_forecast", {"city": "Valencia"})
+        print("call:", result.data)
+
+    # 3. An AGENT uses the same server: MCPToolset is the MCP client, and the model decides when to call
+    agent = Agent("anthropic:claude-haiku-5-5", toolsets=[MCPToolset(server)],
+                  instructions="Answer in one sentence.")
+    result = await agent.run("Is it a good day for a picnic in Valencia?")
+    print("agent:", result.output)
+
+
+asyncio.run(main())
+'@
+                   run = 'Is it a good day for a picnic in Valencia?'
+                   output = @'
+tool: get_forecast  "Get today's weather forecast for a city."  params: ['city']
+call: Valencia: sunny, 24 °C, light wind, 0% chance of rain
+agent: Yes, it looks like a great day for a picnic in Valencia: it's sunny, 24 °C, with light wind and no chance of rain.
+'@ }
+                @{ t = 'p'; x = 'The script shows the three roles. The **server** has one tool, written like a Pydantic AI tool: the name, docstring and type hints become its definition. A plain **client** lists the tools and calls `get_forecast` with no model involved; that is all the protocol does. Then an **agent** gets the same server through `MCPToolset(server)`, and the model decides by itself to call the tool. Passing the `FastMCP` object runs the server inside the script, which is handy for learning and tests; the next lectures run servers as separate programs.' }
+                @{ t = 'callout'; kind = 'warn'; title = 'Older tutorials use other class names'; lines = @(
+                    'Pydantic AI 2 replaced `MCPServerStdio`, `MCPServerSSE` and `MCPServerStreamableHTTP` with one class, `MCPToolset`, which chooses the transport from what you pass: a server object, a `.py` file or a URL. If you see the old names in a tutorial, use `MCPToolset`.'
+                ) }
+
+                @{ t = 'h2'; x = 'How to run this lesson' }
+                @{ t = 'code'; label = 'Terminal (PowerShell)'; x = @'
+# 1. Activate the environment (the key is read from .env)
+.venv\Scripts\Activate.ps1
+
+# 2. Install FastMCP once, for the MCP servers of this section
+pip install fastmcp
+
+# 3. Run the prompt
+python course_code\s12_mcp\p188_mcp_basics.py
+'@ }
+                @{ t = 'table'; widths = @(4000, 5026); rows = @(
+                    ,@('If you see', 'Do this')
+                    ,@('`ImportError: FastMCP server support is not installed`', 'Run `pip install fastmcp` in the activated environment.')
+                    ,@('`ImportError: cannot import name MCPServerStdio`', 'The class was removed in Pydantic AI 2. Use `MCPToolset`.')
+                ) }
+
+                @{ t = 'callout'; kind = 'tip'; title = 'Try it yourself'; lines = @(
+                    '**1.** Add a second tool, `get_sunset(city: str) -> str`, and ask the agent when to start the picnic.'
+                    '**2.** Print `tool.input_schema` in the client loop and compare it with the tool schemas of lecture 38.'
+                ) }
+                @{ t = 'h2'; x = 'Key takeaways' }
+                @{ t = 'bullets'; items = @(
+                    'MCP is a standard way to offer tools to any AI application.'
+                    'A server offers tools; a client lists and calls them; the host is the app that uses them.'
+                    '`MCPToolset` is the Pydantic AI client; FastMCP (`pip install fastmcp`) builds servers.'
+                ) }
+            )
+        }
+
+        @{
+            n = 91
+            blocks = @(
+                @{ t = 'callout'; kind = 'idea'; title = 'The idea'; lines = @(
+                    'Most MCP servers you install run on your own computer. The client starts the server as a child process and talks to it through standard input and output: the **stdio transport**. Give `MCPToolset` the path of a server file and it does the rest. To your agent, the server is then just a toolset: you can filter it, prefix it and mix it with your own tools.'
+                ) }
+
+                @{ t = 'h2'; x = 'Video outline' }
+                @{ t = 'steps'; items = @(
+                    'The weather server: a small file with two tools.'
+                    'Prompt #189: `MCPToolset` starts the server and the agent uses its tools.'
+                    'Prompt #190: filter the server tools, add your own, and keep the server running with `async with agent`.'
+                ) }
+
+                @{ t = 'p'; x = 'Both prompts use this server. You never start it yourself: the client does.' }
+                @{ t = 'code'; label = 'course_code/s12_mcp/weather_server.py'; x = @'
+from fastmcp import FastMCP
+
+mcp = FastMCP("weather")
+
+FORECASTS = {
+    "bilbao": "rain all day, 14 °C, strong wind from the north-west",
+    "seville": "sunny, 31 °C, no wind",
+    "valencia": "sunny, 24 °C, light wind",
+}
+ALERTS = {"bilbao": ["Yellow alert: coastal winds up to 70 km/h from 14:00 to 22:00"]}
+
+
+@mcp.tool
+def get_forecast(city: str) -> str:
+    """Get tomorrow's weather forecast for a Spanish city."""
+    return FORECASTS.get(city.lower(), f"No forecast available for {city}")
+
+
+@mcp.tool
+def get_alerts(city: str) -> list[str]:
+    """Get the active weather alerts for a Spanish city."""
+    return ALERTS.get(city.lower(), [])
+
+
+if __name__ == "__main__":
+    mcp.run(show_banner=False)  # stdio is the default transport
+'@ }
+
+                @{ t = 'prompt'; k = 1
+                   learn = 'How do I connect a Pydantic AI agent to a local MCP server that runs over stdio, with MCPToolset?'
+                   label = 'course_code/s12_mcp/p189_stdio_server.py'
+                   code = @'
+import asyncio
+from pathlib import Path
+
+from pydantic_ai import Agent, ToolCallPart
+from pydantic_ai.mcp import MCPToolset
+
+# A path to a .py file means: start "python weather_server.py" and talk to it over stdio
+weather = MCPToolset(Path(__file__).with_name("weather_server.py"),
+                     init_timeout=30)  # Python servers can take a few seconds to start
+
+agent = Agent("anthropic:claude-haiku-5-5", toolsets=[weather],
+              instructions="You help people plan trips. Answer in two sentences.")
+
+
+async def main():
+    async with agent:  # starts the server process; it stops when the block ends
+        print("connected to:", weather.server_info.name)
+        print("tools:", [tool.name for tool in await weather.list_tools()])
+
+        result = await agent.run("I'm going to Bilbao tomorrow. Do I need an umbrella?")
+        for message in result.new_messages():
+            for part in message.parts:
+                if isinstance(part, ToolCallPart):
+                    print(f"  tool call: {part.tool_name}({part.args})")
+        print(result.output)
+
+
+asyncio.run(main())
+'@
+                   run = 'I''m going to Bilbao tomorrow. Do I need an umbrella?'
+                   output = @'
+[12/10/26 14:37:14] INFO     Starting MCP server 'weather' with transport 'stdio'
+connected to: weather
+tools: ['get_forecast', 'get_alerts']
+  tool call: get_forecast({"city": "Bilbao"})
+  tool call: get_alerts({"city": "Bilbao"})
+Yes, bring an umbrella, since rain is forecast all day in Bilbao tomorrow at about 14 °C. A yellow wind alert for coastal winds up to 70 km/h runs from 14:00 to 22:00, so a waterproof rain jacket may be more practical than an umbrella in the afternoon and evening.
+'@ }
+                @{ t = 'p'; x = 'A path to a `.py` file tells `MCPToolset` to run `python weather_server.py` and talk to it over stdio. The first line comes from the server itself: its log messages go to the same terminal. `async with agent` starts the server, so `server_info` and `list_tools()` work, and stops it at the end of the block. The model called both tools, and its answer used the alert as well as the forecast.' }
+                @{ t = 'callout'; kind = 'warn'; title = 'Python servers can be slow to start'; lines = @(
+                    '`MCPToolset` waits 5 seconds by default for a server to start. A Python server must first import its libraries, which took about 10 seconds on our Windows test machine, so the connection failed with `Failed to initialize server session`. `init_timeout=30` gives the server more time.'
+                ) }
+
+                @{ t = 'prompt'; k = 2
+                   learn = 'How do I use an MCP server as a toolset in Pydantic AI: filter its tools, combine it with my own tools, and keep the connection open across runs?'
+                   label = 'course_code/s12_mcp/p190_mcp_toolset.py'
+                   code = @'
+import asyncio
+import time
+from pathlib import Path
+
+from pydantic_ai import Agent, ToolCallPart
+from pydantic_ai.mcp import MCPToolset
+
+weather = MCPToolset(Path(__file__).with_name("weather_server.py"), init_timeout=30)
+
+# An MCP server is a toolset like any other (lecture 44): filter it, prefix it, combine it
+forecasts_only = weather.filtered(lambda ctx, tool_def: tool_def.name != "get_alerts")
+
+agent = Agent("anthropic:claude-haiku-5-5", toolsets=[forecasts_only],
+              instructions="Always check the forecast before you give packing advice. Answer in two short sentences.")
+
+
+@agent.tool_plain  # your own Python tools sit next to the server's tools
+def suitcase_size(days: int) -> str:
+    """Recommend a suitcase size for a trip of a number of days."""
+    return "cabin bag" if days <= 4 else "large suitcase"
+
+
+async def ask(question: str):
+    start = time.perf_counter()
+    result = await agent.run(question)
+    calls = [p.tool_name for m in result.new_messages() for p in m.parts if isinstance(p, ToolCallPart)]
+    print(f"[{time.perf_counter() - start:.1f} s] tools: {calls}\n{result.output}\n")
+
+
+async def main():
+    await ask("What should I pack for 3 days in Bilbao?")  # starts the server, then stops it
+    async with agent:  # keeps one server process for every run inside the block
+        await ask("What should I pack for 3 days in Seville?")
+        await ask("And for a week in Valencia?")
+
+
+asyncio.run(main())
+'@
+                   run = 'What should I pack for 3 days in Bilbao? (then Seville and Valencia)'
+                   output = @'
+[8.1 s] tools: ['get_forecast', 'suitcase_size']
+Tomorrow in Bilbao looks wet and windy at 14 °C, so pack a waterproof jacket, an umbrella, and layers. A cabin bag will fit everything for a 3-day trip.
+
+[2.0 s] tools: ['get_forecast', 'suitcase_size']
+Tomorrow in Seville looks sunny and hot at 31 °C with no wind, so pack light, breathable clothes, sunscreen, a hat, and sunglasses. A cabin bag is the right size for a 3-day trip.
+
+[2.1 s] tools: ['get_forecast', 'suitcase_size']
+Tomorrow in Valencia looks sunny, 24 °C, with light wind, so pack light summer clothes and sunscreen. For a week away, a large suitcase should cover it.
+'@ }
+                @{ t = 'p'; x = 'Three things happened. `filtered` hid `get_alerts`, so the model only saw `get_forecast` (no wind alert for Bilbao this time). Your own tool `suitcase_size` sat next to the server tools; the model does not know which tools are local and which are remote. And the times: the first run, outside `async with agent`, started the server and stopped it again (8 seconds). Inside the block, the runs reused the running server and took about 2 seconds each. In an application, enter `async with agent` once and keep it open.' }
+
+                @{ t = 'h2'; x = 'How to run this lesson' }
+                @{ t = 'code'; label = 'Terminal (PowerShell)'; x = @'
+# 1. Activate the environment (the key is read from .env)
+.venv\Scripts\Activate.ps1
+
+# 2. Run both prompts (they start weather_server.py themselves)
+python course_code\s12_mcp\p189_stdio_server.py
+python course_code\s12_mcp\p190_mcp_toolset.py
+'@ }
+                @{ t = 'table'; widths = @(4000, 5026); rows = @(
+                    ,@('If you see', 'Do this')
+                    ,@('`RuntimeError: Client failed to connect: Failed to initialize server session`', 'The server did not start in time, or crashed. Run `python course_code\s12_mcp\weather_server.py` to see its errors (stop it with Ctrl+C), and raise `init_timeout`.')
+                    ,@('`AttributeError: MCPToolset.server_info is only available after initialization`', 'Read it inside `async with agent:`, when the server is running.')
+                ) }
+
+                @{ t = 'callout'; kind = 'tip'; title = 'Try it yourself'; lines = @(
+                    '**1.** Remove the filter in Prompt #190. Does the model mention the Bilbao wind alert now?'
+                    '**2.** Add a tool `get_humidity` to `weather_server.py` and run Prompt #189 again: the client finds it with no change.'
+                    '**3.** Prefix the server with `.prefixed("weather")` and look at the tool names in the output.'
+                ) }
+                @{ t = 'h2'; x = 'Key takeaways' }
+                @{ t = 'bullets'; items = @(
+                    '`MCPToolset("server.py")` starts a local server and talks to it over stdio.'
+                    'An MCP server is a toolset: filter it, prefix it, mix it with your own tools.'
+                    '`async with agent` keeps the server running across runs; give slow servers a longer `init_timeout`.'
+                ) }
+            )
+        }
+
+        @{
+            n = 92
+            blocks = @(
+                @{ t = 'callout'; kind = 'idea'; title = 'The idea'; lines = @(
+                    'Some MCP servers run on the internet, not on your computer: a company offers its product as tools, and you connect with a URL. The transport is **Streamable HTTP**, and with Pydantic AI the only change is the argument: a URL instead of a file. When you connect to several servers, two of them may use the same tool name; **prefixes** keep the names apart.'
+                ) }
+
+                @{ t = 'h2'; x = 'Video outline' }
+                @{ t = 'steps'; items = @(
+                    'Prompt #191: an agent uses DeepWiki, a public MCP server on the internet.'
+                    'Prompt #192: two servers with a tool called `search`, and the prefixes that fix the clash.'
+                ) }
+
+                @{ t = 'prompt'; k = 1
+                   learn = 'How do I connect a Pydantic AI agent to a remote MCP server over HTTP with MCPToolset and a URL?'
+                   label = 'course_code/s12_mcp/p191_remote_http.py'
+                   code = @'
+from pydantic_ai import Agent, ToolCallPart
+from pydantic_ai.mcp import MCPToolset
+
+# DeepWiki: a free public MCP server that answers questions about GitHub repositories (no key needed)
+deepwiki = MCPToolset("https://mcp.deepwiki.com/mcp")
+
+agent = Agent("anthropic:claude-haiku-5-5", toolsets=[deepwiki],
+              instructions="Answer in at most three sentences.")
+
+result = agent.run_sync("In the pydantic/pydantic-ai repository, what is MCPToolset and "
+                        "which transports can it use?")
+for message in result.new_messages():
+    for part in message.parts:
+        if isinstance(part, ToolCallPart):
+            print(f"tool call: {part.tool_name}({part.args})")
+print(result.output)
+print(f"requests: {result.usage.requests}, tokens: {result.usage.total_tokens}")
+'@
+                   run = 'In the pydantic/pydantic-ai repository, what is MCPToolset and which transports can it use?'
+                   output = @'
+tool call: ask_wiki_question({"repoName": "pydantic/pydantic-ai", "question": "What is MCPToolset and which transports can it use?"})
+`MCPToolset` is Pydantic AI's toolset for connecting an agent to an MCP server, wrapping a FastMCP `Client` so the server's tools become available to the agent. It can use Streamable HTTP (recommended for remote servers), SSE (deprecated for new deployments), and stdio transports, plus in-process FastMCP servers. For multi-server JSON configurations, use `load_mcp_toolsets()`.
+requests: 2, tokens: 2329
+'@ }
+                @{ t = 'p'; x = 'DeepWiki offers three tools that answer questions about GitHub repositories. The agent chose `ask_wiki_question`, and DeepWiki answered from the Pydantic AI source code, so the answer describes the library you are using. Note that `run_sync` works here: the agent connects to the server when the run starts and disconnects at the end. A URL means HTTP; for a local HTTP server you would write `MCPToolset("http://localhost:8000/mcp")`, as in the next lecture.' }
+                @{ t = 'callout'; kind = 'warn'; title = 'Only connect to servers you trust'; lines = @(
+                    'The tool descriptions of a server are sent to your model, and the tool results become part of the conversation. A bad server can try to give your agent instructions this way. Use servers from people you trust, keep the tools of an agent to the ones it needs (`filtered`), and ask for approval before tools that change things (lecture 81).'
+                    'Most real servers also need a key: pass `headers={"Authorization": "Bearer ..."}` or `auth="..."` to `MCPToolset`, and read the key from `.env`.'
+                ) }
+
+                @{ t = 'prompt'; k = 2
+                   learn = 'Two MCP servers have tools with the same name. How do I use both in one Pydantic AI agent with tool prefixes?'
+                   label = 'course_code/s12_mcp/p192_tool_prefixes.py'
+                   code = @'
+from fastmcp import FastMCP
+from pydantic_ai import Agent, ToolCallPart, UserError
+from pydantic_ai.mcp import MCPToolset
+
+# Two servers from two different teams: both call their tool "search"
+hotels = FastMCP("hotels")
+restaurants = FastMCP("restaurants")
+
+
+@hotels.tool
+def search(city: str) -> list[str]:
+    """Search hotels in a city."""
+    return ["Hotel Alhambra Palace (4 stars)", "Casa Morisca (3 stars)"]
+
+
+@restaurants.tool
+def search(city: str) -> list[str]:
+    """Search restaurants in a city."""
+    return ["Bodegas Castañeda (tapas)", "Carmen Mirador de Aixa (Andalusian)"]
+
+
+question = "I need a hotel and a restaurant in Granada."
+
+# Without prefixes: two tools called "search" -> the agent refuses to start
+clash = Agent("anthropic:claude-haiku-5-5", toolsets=[MCPToolset(hotels), MCPToolset(restaurants)])
+try:
+    clash.run_sync(question)
+except UserError as e:
+    print("UserError: name clash on", str(e).split(": ", 1)[-1])
+
+# With prefixes: hotels_search and restaurants_search
+agent = Agent("anthropic:claude-haiku-5-5",
+              toolsets=[MCPToolset(hotels).prefixed("hotels"), MCPToolset(restaurants).prefixed("restaurants")],
+              instructions="Answer in two short sentences.")
+result = agent.run_sync(question)
+print("tool calls:", [p.tool_name for m in result.new_messages() for p in m.parts if isinstance(p, ToolCallPart)])
+print(result.output)
+'@
+                   run = 'I need a hotel and a restaurant in Granada.'
+                   output = @'
+UserError: name clash on 'search'. Wrap the toolset with `.prefixed("...")` to disambiguate tool names from multiple MCP servers.
+tool calls: ['hotels_search', 'restaurants_search']
+For a hotel in Granada, try Hotel Alhambra Palace (4 stars) or Casa Morisca (3 stars). For a restaurant, consider Bodegas Castañeda for tapas or Carmen Mirador de Aixa for Andalusian cuisine.
+'@ }
+                @{ t = 'p'; x = 'Tool names must be unique in an agent. With two tools called `search`, Pydantic AI stopped before calling the model, with an error that even says how to fix it. `.prefixed("hotels")` renames the tools to `hotels_search` and `restaurants_search`, and the model called each one. The servers do not change: the prefix only exists on the client side. The two servers run inside the script here, but prefixes work the same for stdio and HTTP servers.' }
+
+                @{ t = 'h2'; x = 'How to run this lesson' }
+                @{ t = 'code'; label = 'Terminal (PowerShell)'; x = @'
+# 1. Activate the environment (the key is read from .env)
+.venv\Scripts\Activate.ps1
+
+# 2. Prompt #191 needs an internet connection; Prompt #192 does not
+python course_code\s12_mcp\p191_remote_http.py
+python course_code\s12_mcp\p192_tool_prefixes.py
+'@ }
+                @{ t = 'table'; widths = @(4000, 5026); rows = @(
+                    ,@('If you see', 'Do this')
+                    ,@('`httpx.ConnectError` or a timeout', 'Check your internet connection and the URL; it usually ends in `/mcp`.')
+                    ,@('`401 Unauthorized`', 'The server needs a key: pass `headers=` or `auth=` to `MCPToolset`.')
+                    ,@('`UserError: ... conflicts with existing tool`', 'Add `.prefixed("...")` to one of the toolsets, or to both.')
+                ) }
+
+                @{ t = 'callout'; kind = 'tip'; title = 'Try it yourself'; lines = @(
+                    '**1.** Ask DeepWiki about another repository you use, such as `pydantic/pydantic` or `fastapi/fastapi`.'
+                    '**2.** Allow only `read_wiki_structure` with `.filtered(...)` and ask for the main topics of a repository.'
+                    '**3.** In Prompt #192, use `.renamed({"find_hotel": "search"})` on the hotels server instead of a prefix.'
+                ) }
+                @{ t = 'h2'; x = 'Key takeaways' }
+                @{ t = 'bullets'; items = @(
+                    'A URL in `MCPToolset` means a remote server over Streamable HTTP.'
+                    'Only connect to servers you trust; most need a key in `headers` or `auth`.'
+                    '`.prefixed()` keeps tool names unique when several servers are used together.'
+                ) }
+            )
+        }
+
+        @{
+            n = 93
+            blocks = @(
+                @{ t = 'callout'; kind = 'idea'; title = 'The idea'; lines = @(
+                    'Now you write the server. **FastMCP** builds MCP servers the way Pydantic AI builds tools: decorate a function with `@mcp.tool`, and its name, docstring and type hints become the tool definition. A server can run over stdio for local clients or over HTTP for clients anywhere. And a tool can do anything Python can, including running a Pydantic AI agent: your agent becomes a tool that any MCP application can use.'
+                ) }
+
+                @{ t = 'h2'; x = 'Video outline' }
+                @{ t = 'steps'; items = @(
+                    'Prompt #193: a dice server over HTTP, used by an agent in a second terminal.'
+                    'Prompt #194: a review-analysis agent inside an MCP tool, called by a plain MCP client.'
+                ) }
+
+                @{ t = 'prompt'; k = 1
+                   learn = 'How do I build an MCP server with FastMCP that has one tool, serve it over HTTP, and use it from a Pydantic AI agent?'
+                   label = 'course_code/s12_mcp/p193_dice_server.py'
+                   code = @'
+import random
+
+from fastmcp import FastMCP
+from pydantic import BaseModel, Field
+
+mcp = FastMCP("dice", instructions="Fair dice for board games and role-playing games.")
+
+
+class DiceRoll(BaseModel):
+    rolls: list[int]
+    total: int
+
+
+@mcp.tool  # the name, docstring and type hints become the tool definition, as in Pydantic AI
+def roll_dice(sides: int = Field(6, ge=2, le=100, description="Number of sides of each die"),
+              count: int = Field(1, ge=1, le=10, description="How many dice to roll")) -> DiceRoll:
+    """Roll fair dice and return the result of each die."""
+    rolls = [random.randint(1, sides) for _ in range(count)]
+    print(f"roll_dice(sides={sides}, count={count}) -> {rolls}")  # appears in the server terminal
+    return DiceRoll(rolls=rolls, total=sum(rolls))
+
+
+if __name__ == "__main__":
+    mcp.run(transport="http", port=8000)  # serves MCP at http://localhost:8000/mcp
+'@
+                   run = 'Roll for my character''s strength: 3 six-sided dice. (from p193_use_dice.py)'
+                   output = @'
+Your character's strength roll came up 2, 4, and 5, for a total of 11. That's a solid, middling result, so your character is steady but not exceptionally strong.
+'@ }
+                @{ t = 'p'; x = 'The agent that used the server, in a second terminal:' }
+                @{ t = 'code'; label = 'course_code/s12_mcp/p193_use_dice.py'; x = @'
+from pydantic_ai import Agent
+from pydantic_ai.mcp import MCPToolset
+
+dice = MCPToolset("http://localhost:8000/mcp")
+agent = Agent("anthropic:claude-haiku-5-5", toolsets=[dice],
+              instructions="You are a game master. Always roll real dice with your tool. Answer in two sentences.")
+
+result = agent.run_sync("Roll for my character's strength: 3 six-sided dice.")
+print(result.output)
+'@ }
+                @{ t = 'code'; label = 'Server terminal'; x = @'
+INFO     Starting MCP server 'dice' with transport 'http' on http://127.0.0.1:8000/mcp
+INFO:     Uvicorn running on http://127.0.0.1:8000 (Press CTRL+C to quit)
+roll_dice(sides=6, count=3) -> [2, 4, 5]
+'@ }
+                @{ t = 'p'; x = 'The server terminal proves that the dice were real: the model asked for 3 dice with 6 sides, and the server rolled 2, 4 and 5. `Field(...)` gives the parameters limits and descriptions, exactly as in Pydantic models, and FastMCP checks them before your function runs. `mcp.run(transport="http", port=8000)` serves the tools at `http://localhost:8000/mcp`; without arguments, `mcp.run()` uses stdio, as in lecture 91.' }
+                @{ t = 'callout'; kind = 'tip'; title = 'Return an object, not a bare list'; lines = @(
+                    'In a first version, `roll_dice` returned `list[int]`. The model then read the three dice as one string, "544". A small Pydantic model with named fields (`rolls` and `total`) is clearer for the model, and for any other client.'
+                ) }
+
+                @{ t = 'prompt'; k = 2
+                   learn = 'How do I run a Pydantic AI agent inside an MCP tool, so any MCP client can use my agent?'
+                   label = 'course_code/s12_mcp/p194_review_server.py'
+                   code = @'
+from typing import Literal
+
+from dotenv import load_dotenv
+from fastmcp import FastMCP
+from pydantic import BaseModel
+from pydantic_ai import Agent
+
+load_dotenv()  # the server runs the agent, so the server needs the API key
+
+
+class Review(BaseModel):
+    sentiment: Literal["positive", "mixed", "negative"]
+    summary: str
+    action: str  # what the shop should do next
+
+
+reviewer = Agent("anthropic:claude-haiku-5-5", output_type=Review,
+                 instructions="You analyse customer reviews for a small online shop.")
+
+mcp = FastMCP("reviews")
+
+
+@mcp.tool
+async def analyse_review(review: str) -> Review:
+    """Analyse a customer review: sentiment, a one-line summary and the next action for the shop."""
+    result = await reviewer.run(review)  # an agent with its own model, instructions and output type
+    return result.output  # FastMCP sends the Pydantic model as structured content
+
+
+if __name__ == "__main__":
+    mcp.run(show_banner=False)
+'@
+                   run = 'The mug arrived quickly and looks great, but the handle came off after two weeks. (from p194_use_review.py)'
+                   output = @'
+[12/10/26 14:18:33] INFO     Starting MCP server 'reviews' with transport 'stdio'
+structured content: {'sentiment': 'mixed', 'summary': "The customer praised the fast delivery and the mug's appearance, but the handle detached after two weeks of use.", 'action': 'Check the handle attachment and build quality with the supplier, and offer the customer a replacement or refund.'}
+as text: {"sentiment":"mixed","summary":"The customer praised the fast delivery and the mug's appearance, but the handle detached after two weeks of use.","action":"Check the handle attachment and build quality with the supplier, and offer the customer a replacement or refund."}
+'@ }
+                @{ t = 'p'; x = 'The client that called the tool has no model and no API key: a few lines of `fastmcp.Client`.' }
+                @{ t = 'code'; label = 'course_code/s12_mcp/p194_use_review.py'; x = @'
+import asyncio
+from pathlib import Path
+
+from fastmcp import Client
+
+REVIEW = "The mug arrived quickly and looks great, but the handle came off after two weeks."
+
+
+async def main():
+    # Any MCP client works: Claude Desktop, an IDE, another agent... or these few lines
+    async with Client(Path(__file__).with_name("p194_review_server.py"), init_timeout=30) as client:
+        result = await client.call_tool("analyse_review", {"review": REVIEW})
+        print("structured content:", result.structured_content)
+        print("as text:", result.content[0].text)
+
+
+asyncio.run(main())
+'@ }
+                @{ t = 'p'; x = 'The tool is `async` and awaits the agent, as in lecture 83. It returns the agent''s `Review`, and FastMCP sends it twice: as **structured content** (a dict that matches the output schema of the tool) and as JSON text for clients that only read text. The server loads `.env` itself, because the agent runs on the server; the client needs no key. Add this server to Claude Desktop or your IDE, and they can analyse reviews with your agent.' }
+
+                @{ t = 'h2'; x = 'How to run this lesson' }
+                @{ t = 'code'; label = 'Terminal 1 (PowerShell)'; x = @'
+# Start the dice server and leave it running (Ctrl+C stops it)
+.venv\Scripts\Activate.ps1
+python course_code\s12_mcp\p193_dice_server.py
+'@ }
+                @{ t = 'code'; label = 'Terminal 2 (PowerShell)'; x = @'
+.venv\Scripts\Activate.ps1
+python course_code\s12_mcp\p193_use_dice.py
+
+# Prompt #194 starts its server itself (stdio)
+python course_code\s12_mcp\p194_use_review.py
+'@ }
+                @{ t = 'table'; widths = @(4000, 5026); rows = @(
+                    ,@('If you see', 'Do this')
+                    ,@('`httpx.ConnectError` in terminal 2', 'Start the dice server in terminal 1 first, and wait for "Uvicorn running".')
+                    ,@('The server stops at once with an error about port 8000', 'Another program uses port 8000. Stop it, or use another port in both files.')
+                    ,@('Prompt #194 fails with an authentication error', 'The server needs `ANTHROPIC_API_KEY`: check that `.env` is in the course folder.')
+                ) }
+
+                @{ t = 'callout'; kind = 'tip'; title = 'Try it yourself'; lines = @(
+                    '**1.** Ask the dice agent for 2 dice with 20 sides, then for 15 dice. What happens with the limit `le=10`?'
+                    '**2.** Add a second tool to the dice server, `flip_coin() -> str`.'
+                    '**3.** Connect Prompt #190 style to the review server: give an agent `MCPToolset` for `p194_review_server.py` and paste it three reviews.'
+                ) }
+                @{ t = 'h2'; x = 'Key takeaways' }
+                @{ t = 'bullets'; items = @(
+                    '`@mcp.tool` turns a typed, documented function into an MCP tool.'
+                    '`mcp.run()` serves over stdio; `mcp.run(transport="http")` serves at a URL.'
+                    'An agent inside an MCP tool makes your agent usable from any MCP application.'
+                ) }
+            )
+        }
+
+        @{
+            n = 94
+            blocks = @(
+                @{ t = 'callout'; kind = 'idea'; title = 'The idea'; lines = @(
+                    'MCP connects an agent to **tools**. The **Agent-to-Agent (A2A)** protocol connects an agent to **other agents**, which may be written with another framework and run by another team. An A2A server publishes an **agent card** that says who it is, receives messages, and works on them as **tasks** with a status. The `fasta2a` package turns a Pydantic AI agent into an A2A server with one call to `agent_to_a2a()`.'
+                ) }
+
+                @{ t = 'h2'; x = 'Video outline' }
+                @{ t = 'steps'; items = @(
+                    'MCP or A2A: tools or agents.'
+                    'Prompt #195: a translator agent served with `agent_to_a2a()`, and its agent card.'
+                    'Prompt #196: a client discovers the agent, sends two messages in one conversation and waits for the tasks.'
+                ) }
+
+                @{ t = 'table'; widths = @(2000, 3500, 3526); rows = @(
+                    ,@('', 'MCP', 'A2A')
+                    ,@('Connects', 'An agent to tools and data', 'An agent to another agent')
+                    ,@('The other side', 'Runs a function and returns a result', 'Thinks, may take long, keeps its own history')
+                    ,@('Discovery', '`list_tools`', 'The agent card at `/.well-known/agent-card.json`')
+                    ,@('Unit of work', 'A tool call', 'A task with a status: submitted, working, completed...')
+                ) }
+
+                @{ t = 'prompt'; k = 1
+                   learn = 'How do I expose a Pydantic AI agent as an A2A server with agent_to_a2a() from fasta2a?'
+                   label = 'course_code/s12_mcp/p195_a2a_server.py'
+                   code = @'
+import uvicorn
+from fasta2a.pydantic_ai import agent_to_a2a
+from pydantic_ai import Agent
+
+translator = Agent("anthropic:claude-haiku-5-5", name="translator",
+                   instructions="You are a translation service. The user sends English text to translate into "
+                                "Spanish, or asks you to adjust your last translation (for example: more formal, "
+                                "shorter). Reply with the Spanish text only.")
+
+# One line turns the agent into an A2A server (an ASGI app), with an agent card that describes it
+app = agent_to_a2a(translator, url="http://localhost:8001",
+                   description="Translates English text into Spanish.")
+
+if __name__ == "__main__":
+    uvicorn.run(app, port=8001)
+'@
+                   run = 'Open http://localhost:8001/.well-known/agent-card.json in a browser'
+                   output = @'
+{
+  "name": "translator",
+  "description": "Translates English text into Spanish.",
+  "version": "1.0.0",
+  "supportedInterfaces": [{"protocolBinding": "JSONRPC", "url": "http://localhost:8001", "protocolVersion": "1.0"}],
+  "skills": [],
+  "defaultInputModes": ["application/json"],
+  "defaultOutputModes": ["application/json"],
+  "capabilities": {"streaming": true, "pushNotifications": false}
+}
+'@ }
+                @{ t = 'p'; x = '`agent_to_a2a()` returns an ASGI application, the same kind of web app that FastAPI builds, and `uvicorn` serves it. The agent card is the public description of the agent: its name, what it does, where to reach it and what it can do (here: streaming). Other agents read it before they send work.' }
+                @{ t = 'callout'; kind = 'warn'; title = 'agent.to_a2a() was removed'; lines = @(
+                    'Pydantic AI 2 removed `Agent.to_a2a()`. The replacement is `agent_to_a2a(agent, ...)` from `fasta2a.pydantic_ai`. If the import fails, run `pip install "fasta2a[pydantic-ai]"`.'
+                ) }
+
+                @{ t = 'prompt'; k = 2
+                   learn = 'How do I call an A2A agent from Python: read its agent card, send a message, and get the result of the task?'
+                   label = 'course_code/s12_mcp/p196_a2a_client.py'
+                   code = @'
+import asyncio
+import uuid
+
+from fasta2a.client import A2AClient
+from fasta2a.schema import Message, Part
+
+
+async def ask(client: A2AClient, text: str, context_id: str) -> None:
+    message = Message(role="user", parts=[Part(text=text)], message_id=str(uuid.uuid4()),
+                      context_id=context_id)  # same context_id = same conversation
+    task = (await client.send_message(message))["result"]["task"]  # the server answers with a task at once
+    print(f"> {text}\n  task {task['id'][:8]}: {task['status']['state']}")
+
+    while task["status"]["state"] not in ("completed", "failed"):  # the agent works in the background
+        await asyncio.sleep(0.5)
+        task = (await client.get_task(task["id"]))["result"]
+    print(f"  task {task['id'][:8]}: {task['status']['state']} -> {task['artifacts'][-1]['parts'][0]['text']}")
+
+
+async def main():
+    # Discovery: every A2A server publishes an agent card at a well-known URL
+    client = A2AClient("http://localhost:8001", fetch_card=True)
+    card = client.agent_card
+    print(f"agent card: {card['name']} - {card['description']} (version {card['version']})")
+
+    context_id = str(uuid.uuid4())
+    await ask(client, "Can you send me the report tomorrow?", context_id)
+    await ask(client, "Now make it formal.", context_id)
+
+
+asyncio.run(main())
+'@
+                   run = 'Can you send me the report tomorrow? / Now make it formal.'
+                   output = @'
+agent card: translator - Translates English text into Spanish. (version 1.0.0)
+> Can you send me the report tomorrow?
+  task 635e613f: submitted
+  task 635e613f: completed -> ¿Puedes enviarme el informe mañana?
+> Now make it formal.
+  task 1d406122: submitted
+  task 1d406122: completed -> ¿Podría enviarme el informe mañana, por favor?
+'@ }
+                @{ t = 'p'; x = 'The client found the agent through its card, then sent a message. The server did not wait for the model: it answered at once with a task in the state `submitted`, and the agent worked in the background until the task was `completed`, with the translation as an **artifact**. The second message used the same `context_id`, so the server added it to the same conversation: "make it formal" changed *puedes* (informal) into *podría* (formal). The client code has no Pydantic AI in it: the translator could be written in any language.' }
+                @{ t = 'callout'; kind = 'tip'; title = 'Tasks and conversations live in memory'; lines = @(
+                    'By default, `agent_to_a2a()` keeps tasks and conversations in memory, so they are lost when the server stops. For production, pass a `storage=` that saves them in a database.'
+                ) }
+
+                @{ t = 'h2'; x = 'How to run this lesson' }
+                @{ t = 'code'; label = 'Terminal 1 (PowerShell)'; x = @'
+# Start the A2A server and leave it running (Ctrl+C stops it)
+.venv\Scripts\Activate.ps1
+python course_code\s12_mcp\p195_a2a_server.py
+'@ }
+                @{ t = 'code'; label = 'Terminal 2 (PowerShell)'; x = @'
+.venv\Scripts\Activate.ps1
+python course_code\s12_mcp\p196_a2a_client.py
+'@ }
+                @{ t = 'table'; widths = @(4000, 5026); rows = @(
+                    ,@('If you see', 'Do this')
+                    ,@('`ModuleNotFoundError: No module named fasta2a`', 'Run `pip install "fasta2a[pydantic-ai]"`.')
+                    ,@('`httpx.ConnectError` in terminal 2', 'Start the server in terminal 1 first.')
+                    ,@('A task ends as `failed`', 'Look at terminal 1: the agent error is there (often a missing API key).')
+                ) }
+
+                @{ t = 'callout'; kind = 'tip'; title = 'Try it yourself'; lines = @(
+                    '**1.** Send the second message with a new `context_id`. What does the translator do with "Now make it formal." now?'
+                    '**2.** Change the translator into an agent with `output_type=` a Pydantic model and look at the artifact parts.'
+                    '**3.** Give a Pydantic AI agent a tool that calls the translator over A2A: an agent team across two programs.'
+                ) }
+                @{ t = 'h2'; x = 'Key takeaways' }
+                @{ t = 'bullets'; items = @(
+                    'MCP connects agents to tools; A2A connects agents to agents.'
+                    '`agent_to_a2a()` serves an agent with an agent card, tasks and conversations.'
+                    'A client sends messages, gets a task at once and reads the result from its artifacts.'
+                ) }
+            )
+        }
+
+        @{
+            n = 95
+            blocks = @(
+                @{ t = 'callout'; kind = 'idea'; title = 'The idea'; lines = @(
+                    'A chat page needs more than the final answer: it wants to show the text as it arrives, which tools run, and data such as a shopping list that the user can see and edit. **AG-UI** (Agent-User Interaction) is an open protocol for exactly this: the frontend sends the conversation and its **state**, and the agent streams back typed **events**. Frontend libraries such as CopilotKit speak AG-UI, and `AGUIAdapter` makes any Pydantic AI agent speak it too.'
+                ) }
+
+                @{ t = 'h2'; x = 'Video outline' }
+                @{ t = 'steps'; items = @(
+                    'Prompt #197: a bike shop agent behind an AG-UI endpoint, and a terminal "frontend" that prints the events.'
+                    'Prompt #198: a shopping list shared by the frontend and the agent.'
+                ) }
+
+                @{ t = 'prompt'; k = 1
+                   learn = 'How do I expose a Pydantic AI agent to a frontend with the AG-UI protocol, using AGUIAdapter?'
+                   label = 'course_code/s12_mcp/p197_ag_ui_server.py'
+                   code = @'
+import uvicorn
+from pydantic_ai import Agent
+from pydantic_ai.ui.ag_ui import AGUIAdapter
+from starlette.applications import Starlette
+from starlette.requests import Request
+from starlette.routing import Route
+
+agent = Agent("anthropic:claude-haiku-5-5",
+              instructions="You are the assistant of a small bike shop. Answer in two short sentences.")
+
+
+@agent.tool_plain
+def check_stock(product: str) -> int:
+    """Check how many units of a product are in stock."""
+    return {"helmet": 4, "bell": 0}.get(product.lower().removesuffix("s"), 2)
+
+
+async def run_agent(request: Request):
+    # Reads the AG-UI request, runs the agent and streams AG-UI events back (server-sent events)
+    return await AGUIAdapter.dispatch_request(request, agent=agent)
+
+
+app = Starlette(routes=[Route("/", run_agent, methods=["POST"])])
+
+if __name__ == "__main__":
+    uvicorn.run(app, port=8002)
+'@
+                   run = 'Do you have helmets and bells? (from p197_ag_ui_client.py)'
+                   output = @'
+[RUN_STARTED]
+[TEXT_MESSAGE_START]
+
+[TEXT_MESSAGE_END]
+[TOOL_CALL_START] check_stock {"product": "helmet"} [TOOL_CALL_END]
+[TOOL_CALL_START] check_stock {"product": "bell"} [TOOL_CALL_END]
+[TOOL_CALL_RESULT] 4
+[TOOL_CALL_RESULT] 0
+[TEXT_MESSAGE_START]
+Yes, we have 4 helmets in stock, but we're currently out of bells. Let us know if you'd like us to check on restocking bells for you.
+[TEXT_MESSAGE_END]
+[RUN_FINISHED]
+'@ }
+                @{ t = 'p'; x = 'The "frontend" is a short script that sends what a web page would send and prints every event it receives:' }
+                @{ t = 'code'; label = 'course_code/s12_mcp/p197_ag_ui_client.py'; x = @'
+import json
+import uuid
+
+import httpx
+
+run_input = {  # what a web frontend (for example CopilotKit) sends on every run
+    "threadId": "thread-1",
+    "runId": str(uuid.uuid4()),
+    "messages": [{"id": "msg-1", "role": "user", "content": "Do you have helmets and bells?"}],
+}
+
+with httpx.stream("POST", "http://localhost:8002/", json=run_input, timeout=60,
+                  headers={"Accept": "text/event-stream"}) as response:
+    for line in response.iter_lines():
+        if not line.startswith("data: "):
+            continue
+        event = json.loads(line[6:])  # one AG-UI event per server-sent event
+        kind = event["type"]
+        if kind in ("TEXT_MESSAGE_CONTENT", "TOOL_CALL_ARGS"):
+            print(event["delta"], end="", flush=True)  # the answer (or tool arguments), piece by piece
+        elif kind == "TOOL_CALL_START":
+            print(f"[{kind}] {event['toolCallName']} ", end="")
+        elif kind == "TOOL_CALL_RESULT":
+            print(f"[{kind}] {event['content']}")
+        elif kind in ("TEXT_MESSAGE_START", "TOOL_CALL_END"):
+            print(f" [{kind}]" if kind == "TOOL_CALL_END" else f"[{kind}]")
+        elif kind == "TEXT_MESSAGE_END":
+            print(f"\n[{kind}]")
+        else:
+            print(f"[{kind}]")
+'@ }
+                @{ t = 'p'; x = 'The server is one route: `AGUIAdapter.dispatch_request` reads the AG-UI request, runs the agent and streams the events back as server-sent events. The client printed them in order: the run started, the model called `check_stock` twice (the arguments arrive in small `TOOL_CALL_ARGS` pieces), the results came back, and the answer streamed in `TEXT_MESSAGE_CONTENT` pieces. The first, empty text message is real too: the model began a text block before it decided to call tools. A web page would draw each event: a spinner for the tool call, the answer word by word.' }
+                @{ t = 'callout'; kind = 'warn'; title = 'agent.to_ag_ui() was removed'; lines = @(
+                    'Older tutorials call `agent.to_ag_ui()`. In Pydantic AI 2, put `AGUIAdapter.dispatch_request(request, agent=agent)` in a route of any Starlette or FastAPI app. In some runs you will also see `REASONING_*` events: they carry the model''s thinking, encrypted, so the frontend can send it back on the next turn.'
+                ) }
+
+                @{ t = 'prompt'; k = 2
+                   learn = 'How do I share state between a frontend and a Pydantic AI agent with AG-UI, using StateDeps and state snapshot events?'
+                   label = 'course_code/s12_mcp/p198_state_server.py'
+                   code = @'
+import uvicorn
+from ag_ui.core import StateSnapshotEvent
+from pydantic import BaseModel
+from pydantic_ai import Agent, RunContext, ToolReturn
+from pydantic_ai.ui import StateDeps
+from pydantic_ai.ui.ag_ui import AGUIAdapter
+from starlette.applications import Starlette
+from starlette.requests import Request
+from starlette.routing import Route
+
+
+class ShoppingList(BaseModel):  # the state that the frontend and the agent share
+    items: list[str] = []
+
+
+agent = Agent("anthropic:claude-haiku-5-5", deps_type=StateDeps[ShoppingList],
+              instructions="You manage the user's shopping list. Check the list before you add items. "
+                           "Answer in one short sentence.")
+
+
+@agent.tool
+def get_list(ctx: RunContext[StateDeps[ShoppingList]]) -> list[str]:
+    """Get the items on the shopping list."""
+    return list(ctx.deps.state.items)  # a copy of the state that the frontend sent
+
+
+@agent.tool
+def add_items(ctx: RunContext[StateDeps[ShoppingList]], items: list[str]) -> ToolReturn:
+    """Add items to the shopping list."""
+    new = [i for i in items if i not in ctx.deps.state.items]
+    ctx.deps.state.items += new
+    return ToolReturn(return_value=f"Added: {new}",
+                      metadata=StateSnapshotEvent(snapshot=ctx.deps.state))  # the new state, for the frontend
+
+
+async def run_agent(request: Request):
+    # AGUIAdapter puts the state from the request into deps.state before the run starts
+    return await AGUIAdapter.dispatch_request(request, agent=agent, deps=StateDeps(ShoppingList()))
+
+
+app = Starlette(routes=[Route("/", run_agent, methods=["POST"])])
+
+if __name__ == "__main__":
+    uvicorn.run(app, port=8002)
+'@
+                   run = 'I''m making pancakes tomorrow. Add what I still need. (from p198_state_client.py)'
+                   output = @'
+state before: {'items': ['milk', 'eggs']}
+STATE_SNAPSHOT: {'items': ['milk', 'eggs', 'flour', 'baking powder', 'sugar', 'butter']}
+I added flour, baking powder, sugar, and butter to your list, since milk and eggs were already on it.
+state after: {'items': ['milk', 'eggs', 'flour', 'baking powder', 'sugar', 'butter']}
+'@ }
+                @{ t = 'p'; x = 'The frontend sends its state with the request and replaces it when a snapshot arrives:' }
+                @{ t = 'code'; label = 'course_code/s12_mcp/p198_state_client.py'; x = @'
+import json
+import uuid
+
+import httpx
+
+state = {"items": ["milk", "eggs"]}  # what the frontend shows right now
+print("state before:", state)
+
+run_input = {
+    "threadId": "thread-1",
+    "runId": str(uuid.uuid4()),
+    "state": state,
+    "messages": [{"id": "msg-1", "role": "user", "content": "I'm making pancakes tomorrow. Add what I still need."}],
+}
+
+with httpx.stream("POST", "http://localhost:8002/", json=run_input, timeout=60,
+                  headers={"Accept": "text/event-stream"}) as response:
+    for line in response.iter_lines():
+        if line.startswith("data: "):
+            event = json.loads(line[6:])
+            if event["type"] == "STATE_SNAPSHOT":
+                state = event["snapshot"]  # a real frontend would redraw the list here
+                print("STATE_SNAPSHOT:", state)
+            elif event["type"] == "TEXT_MESSAGE_CONTENT":
+                print(event["delta"], end="", flush=True)
+
+print("\nstate after:", state)
+'@ }
+                @{ t = 'p'; x = 'State travels both ways. **In:** the frontend sent `{"items": ["milk", "eggs"]}`; because the deps are a `StateDeps[ShoppingList]`, the adapter validated it and put it in `ctx.deps.state` before the run. **Out:** `add_items` changed the state and returned a `ToolReturn` whose `metadata` is a `StateSnapshotEvent`. The model only sees `return_value`; the adapter sends the metadata event to the frontend, which redrew the list. The agent did not add milk and eggs, because `get_list` showed they were there.' }
+                @{ t = 'callout'; kind = 'warn'; title = 'State that changes during a run'; lines = @(
+                    'In a first version, the list was in dynamic instructions (lecture 21). Instructions are written again before every model request, so after `add_items` ran, the instructions already listed the new items, and the model said they "were already on the list". Reading the state with a tool (`get_list`) keeps the order of events clear. Return a copy (`list(...)`), so later changes do not rewrite what the tool returned.'
+                ) }
+
+                @{ t = 'h2'; x = 'How to run this lesson' }
+                @{ t = 'code'; label = 'Terminal 1 (PowerShell)'; x = @'
+# Start one server at a time on port 8002 (Ctrl+C stops it)
+.venv\Scripts\Activate.ps1
+python course_code\s12_mcp\p197_ag_ui_server.py
+# later: python course_code\s12_mcp\p198_state_server.py
+'@ }
+                @{ t = 'code'; label = 'Terminal 2 (PowerShell)'; x = @'
+.venv\Scripts\Activate.ps1
+python course_code\s12_mcp\p197_ag_ui_client.py
+# later: python course_code\s12_mcp\p198_state_client.py
+'@ }
+                @{ t = 'table'; widths = @(4000, 5026); rows = @(
+                    ,@('If you see', 'Do this')
+                    ,@('`422` or a validation error', 'The request body is not a valid AG-UI `RunAgentInput`: it needs `threadId`, `runId` and `messages`.')
+                    ,@('Warning: "State was provided but deps ... does not implement the StateHandler protocol"', 'Pass `deps=StateDeps(...)` to `dispatch_request` and use `deps_type=StateDeps[...]`.')
+                    ,@('No `STATE_SNAPSHOT` event', 'Return a `ToolReturn` with `metadata=StateSnapshotEvent(...)` from the tool that changes the state.')
+                ) }
+
+                @{ t = 'callout'; kind = 'tip'; title = 'Try it yourself'; lines = @(
+                    '**1.** Change the state in the client to `["flour", "butter"]` and run again.'
+                    '**2.** Add a tool `remove_items` that also sends a `StateSnapshotEvent`.'
+                    '**3.** Print every event type in the state client, as in Prompt #197, and find the `STATE_SNAPSHOT` between the tool events.'
+                ) }
+                @{ t = 'h2'; x = 'Key takeaways' }
+                @{ t = 'bullets'; items = @(
+                    'AG-UI streams typed events from an agent to a frontend: text, tool calls, state.'
+                    '`AGUIAdapter.dispatch_request` turns one web route into an AG-UI endpoint.'
+                    '`StateDeps` receives the frontend state; a `StateSnapshotEvent` in `ToolReturn.metadata` sends it back.'
+                ) }
+            )
+        }
+
+        @{
+            n = 96
+            blocks = @(
+                @{ t = 'callout'; kind = 'idea'; title = 'The idea'; lines = @(
+                    'The section project: a **notes server** of your own, and an agent that uses it. The server saves notes in a JSON file and offers three tools: add, search and delete. Because it is an MCP server, the same notes are available to your Pydantic AI agent, to Claude Desktop and to any other MCP application. The notes live in the server, not in the chat history, so a new conversation still finds them.'
+                ) }
+
+                @{ t = 'h2'; x = 'Video outline' }
+                @{ t = 'steps'; items = @(
+                    'Prompt #199: the notes server, and a quick check with a plain client.'
+                    'Prompt #200: a notes agent, in two separate chats.'
+                ) }
+
+                @{ t = 'prompt'; k = 1
+                   learn = 'How do I build an MCP server with FastMCP that saves, searches and deletes notes in a JSON file, with Pydantic models and tool errors?'
+                   label = 'course_code/s12_mcp/p199_notes_server.py'
+                   code = @'
+import json
+import os
+from datetime import date
+from pathlib import Path
+
+from fastmcp import FastMCP
+from fastmcp.exceptions import ToolError
+from pydantic import BaseModel, Field
+
+NOTES_FILE = Path(os.environ.get("NOTES_FILE", Path(__file__).with_name("notes.json")))
+
+
+class Note(BaseModel):
+    id: int
+    title: str
+    text: str
+    tags: list[str] = []
+    created: date
+
+
+def load() -> list[Note]:
+    if not NOTES_FILE.exists():
+        return []
+    return [Note(**n) for n in json.loads(NOTES_FILE.read_text(encoding="utf-8"))]
+
+
+def save(notes: list[Note]) -> None:
+    NOTES_FILE.write_text(json.dumps([n.model_dump(mode="json") for n in notes], indent=2), encoding="utf-8")
+
+
+mcp = FastMCP("notes", instructions="Personal notes. Search before you say a note does not exist.")
+
+
+@mcp.tool
+def add_note(title: str, text: str,
+             tags: list[str] = Field(default=[], description="Lowercase single words")) -> Note:
+    """Save a new note."""
+    notes = load()
+    note = Note(id=max((n.id for n in notes), default=0) + 1, title=title, text=text,
+                tags=tags, created=date.today())
+    save(notes + [note])
+    return note
+
+
+@mcp.tool
+def search_notes(query: str = "", tag: str = "") -> list[Note]:
+    """Find notes whose title or text contains the query, and that have the tag. Empty values match all."""
+    return [n for n in load()
+            if query.lower() in f"{n.title} {n.text}".lower() and (not tag or tag in n.tags)]
+
+
+@mcp.tool
+def delete_note(note_id: int) -> str:
+    """Delete a note by its id."""
+    notes = load()
+    if note_id not in [n.id for n in notes]:
+        raise ToolError(f"There is no note with id {note_id}")  # the client receives an error result
+    save([n for n in notes if n.id != note_id])
+    return f"Deleted note {note_id}"
+
+
+if __name__ == "__main__":
+    mcp.run(show_banner=False)
+'@
+                   run = 'Add two notes, search by tag, delete one, delete a note that does not exist (from p199_test_notes.py)'
+                   output = @'
+tools: ['add_note', 'search_notes', 'delete_note']
+search tag=ideas: {'result': [{'id': 2, 'title': 'Book idea', 'text': 'A detective who is a cat', 'tags': ['ideas'], 'created': '2026-12-10'}]}
+Deleted note 1
+ToolError: There is no note with id 99
+'@ }
+                @{ t = 'p'; x = 'Before an agent uses the server, check it without a model. This test uses the server in-process and a temporary notes file, so it is fast, free and never touches your real notes:' }
+                @{ t = 'code'; label = 'course_code/s12_mcp/p199_test_notes.py'; x = @'
+import asyncio
+import os
+import tempfile
+from pathlib import Path
+
+from fastmcp import Client
+from fastmcp.exceptions import ToolError
+
+# Test with a temporary notes file, so your real notes.json is never touched
+os.environ["NOTES_FILE"] = str(Path(tempfile.mkdtemp()) / "notes.json")
+from p199_notes_server import mcp  # noqa: E402  (imported after NOTES_FILE is set)
+
+
+async def main():
+    async with Client(mcp) as client:  # in-process: fast, no subprocess
+        print("tools:", [t.name for t in await client.list_tools()])
+
+        await client.call_tool("add_note", {"title": "Dentist", "text": "Thursday 10:30", "tags": ["health"]})
+        await client.call_tool("add_note", {"title": "Book idea", "text": "A detective who is a cat",
+                                            "tags": ["ideas"]})
+        found = await client.call_tool("search_notes", {"tag": "ideas"})
+        print("search tag=ideas:", found.structured_content)
+
+        print((await client.call_tool("delete_note", {"note_id": 1})).data)
+        try:
+            await client.call_tool("delete_note", {"note_id": 99})
+        except ToolError as e:
+            print("ToolError:", e)
+
+
+asyncio.run(main())
+'@ }
+                @{ t = 'p'; x = 'The tools return `Note` objects, so clients get structured content with every field, including the date. `search_notes` covers "list all", "search" and "by tag" in one tool, which keeps the tool list short for the model. `delete_note` raises `ToolError` for an id that does not exist; the client received it as an error result, and an agent receives it as a message it can react to. The `NOTES_FILE` environment variable lets the test use another file.' }
+
+                @{ t = 'prompt'; k = 2
+                   learn = 'How do I build a Pydantic AI notes assistant that uses my own MCP notes server, in several conversations?'
+                   label = 'course_code/s12_mcp/p200_notes_agent.py'
+                   code = @'
+import asyncio
+from pathlib import Path
+
+from pydantic_ai import Agent, ToolCallPart
+from pydantic_ai.mcp import MCPToolset
+
+notes = MCPToolset(Path(__file__).with_name("p199_notes_server.py"), init_timeout=30,
+                   include_instructions=True)  # add the server's own instructions (a server you trust)
+
+agent = Agent("anthropic:claude-haiku-5-5", toolsets=[notes],
+              instructions="You are a personal notes assistant. Answer in one or two short sentences.")
+
+CHATS = [
+    ["Note this: the plumber comes on Monday at 9, his number is 600 123 456. Tag it home.",
+     "Also save my packing list for Lisbon: passport, charger, sunglasses. Tag it travel."],
+    ["When does the plumber come, and what was his number?",  # a new chat: the history is empty
+     "The plumber came. Delete that note and tell me which notes are left."],
+]
+
+
+async def main():
+    async with agent:  # one server process for both chats
+        for number, chat in enumerate(CHATS, start=1):
+            print(f"--- chat {number} (starts with an empty history)")
+            history = []
+            for turn in chat:
+                result = await agent.run(turn, message_history=history)
+                history = result.all_messages()
+                calls = [p.tool_name for m in result.new_messages() for p in m.parts if isinstance(p, ToolCallPart)]
+                print(f"> {turn}\n  tools: {calls}\n  {result.output}\n")
+
+
+asyncio.run(main())
+'@
+                   run = 'Two chats; the second finds the notes saved in the first'
+                   output = @'
+--- chat 1 (starts with an empty history)
+> Note this: the plumber comes on Monday at 9, his number is 600 123 456. Tag it home.
+  tools: ['add_note']
+  Saved your note "Plumber visit Monday 9:00" with the plumber's number, 600 123 456, tagged "home".
+
+> Also save my packing list for Lisbon: passport, charger, sunglasses. Tag it travel.
+  tools: ['add_note']
+  I saved your "Lisbon packing list" note with passport, charger, and sunglasses, tagged "travel".
+
+--- chat 2 (starts with an empty history)
+> When does the plumber come, and what was his number?
+  tools: ['search_notes']
+  The plumber is coming Monday at 9:00, and his number is 600 123 456.
+
+> The plumber came. Delete that note and tell me which notes are left.
+  tools: ['delete_note', 'search_notes']
+  I deleted the plumber note. The only note left is "Lisbon packing list," which covers passport, charger, and sunglasses.
+'@ }
+                @{ t = 'p'; x = 'Chat 2 started with an empty history, so the agent knew nothing about the plumber, and it called `search_notes` to find him. That is the difference between **memory** (Section 7: the messages of one conversation) and **data** behind a tool, which every conversation can reach. In the last turn, the agent took the id from the search result in its history, deleted the note and searched again to list what was left. `include_instructions=True` adds the server''s own instructions ("Search before you say a note does not exist") to the agent; only do this for servers you trust.' }
+                @{ t = 'callout'; kind = 'idea'; title = 'End of Section 12'; lines = @(
+                    'Your agents can now use tools from any MCP server, offer their own tools and agents as servers, work with other agents through A2A, and talk to frontends through AG-UI. Section 13 gives agents knowledge: RAG, to answer questions from your own documents.'
+                ) }
+
+                @{ t = 'h2'; x = 'How to run this lesson' }
+                @{ t = 'code'; label = 'Terminal (PowerShell)'; x = @'
+# 1. Activate the environment (the key is read from .env)
+.venv\Scripts\Activate.ps1
+
+# 2. Check the server (no API key needed), then run the agent
+python course_code\s12_mcp\p199_test_notes.py
+python course_code\s12_mcp\p200_notes_agent.py
+
+# 3. Your notes are in course_code\s12_mcp\notes.json
+'@ }
+                @{ t = 'table'; widths = @(4000, 5026); rows = @(
+                    ,@('If you see', 'Do this')
+                    ,@('`ModuleNotFoundError: No module named p199_notes_server`', 'Run the test as a file from the course folder, as shown above, so Python finds the server next to it.')
+                    ,@('Old notes in the answers', 'Notes are kept between runs. Delete `notes.json` to start again.')
+                ) }
+
+                @{ t = 'callout'; kind = 'tip'; title = 'Try it yourself'; lines = @(
+                    '**1.** Turn Prompt #200 into a real chat with `input()`, as in lecture 58.'
+                    '**2.** Add a tool `update_note(note_id, text)` to the server, with a `ToolError` for unknown ids.'
+                    '**3.** Store the notes in SQLite instead of JSON (lecture 60). The agent does not change at all.'
+                ) }
+                @{ t = 'h2'; x = 'Key takeaways' }
+                @{ t = 'bullets'; items = @(
+                    'Test an MCP server with a plain client before you give it to an agent.'
+                    'Pydantic models as tool results give clients structured data; `ToolError` reports problems.'
+                    'Data behind an MCP server outlives a conversation and can be shared by every MCP application.'
                 ) }
             )
         }
