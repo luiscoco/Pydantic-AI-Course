@@ -8029,5 +8029,1236 @@ python course_code\s07_conversations\p129_message_parts.py
                 ) }
             )
         }
+
+        @{
+            n = 63
+            blocks = @(
+                @{ t = 'callout'; kind = 'idea'; title = 'The idea'; lines = @(
+                    'Most of an agent''s time is spent **waiting**: for the model, for an API, for a database. Async Python lets one program wait for many things at once. You mark a function with `async def`, and inside it you write `await` wherever it waits. While one task waits, the event loop runs the others. This lecture needs no API key: it uses `asyncio.sleep` to stand in for slow work.'
+                ) }
+
+                @{ t = 'h2'; x = 'Video outline' }
+                @{ t = 'steps'; items = @(
+                    'Prompt #130: two slow jobs, first one after the other, then at the same time.'
+                    'Prompt #131: what calling an async function returns, and how `asyncio.run` runs it.'
+                ) }
+
+                @{ t = 'prompt'; k = 1
+                   learn = 'Explain async def and await in Python with a simple example that shows two slow tasks running one after the other and then at the same time.'
+                   label = 'course_code/s08_async_streaming/p130_async_await.py'
+                   code = @'
+import asyncio
+import time
+
+start = time.perf_counter()
+
+
+def log(msg: str) -> None:
+    print(f"{time.perf_counter() - start:4.1f}s  {msg}")
+
+
+async def boil_water() -> str:  # "async def" makes a coroutine function
+    log("kettle on")
+    await asyncio.sleep(2)  # await = "wait here, and let other work run meanwhile"
+    log("water boiled")
+    return "hot water"
+
+
+async def make_toast() -> str:
+    log("toast in")
+    await asyncio.sleep(1)
+    log("toast ready")
+    return "toast"
+
+
+async def one_after_the_other() -> None:
+    await boil_water()
+    await make_toast()  # starts only when the water is done
+
+
+async def at_the_same_time() -> None:
+    water, toast = await asyncio.gather(boil_water(), make_toast())  # both start now
+    log(f"breakfast: {water} + {toast}")
+
+
+asyncio.run(one_after_the_other())
+print("---")
+start = time.perf_counter()
+asyncio.run(at_the_same_time())
+'@
+                   run = 'No model call: boil water (2 s) and make toast (1 s)'
+                   output = @'
+ 0.0s  kettle on
+ 2.0s  water boiled
+ 2.0s  toast in
+ 3.0s  toast ready
+---
+ 0.0s  kettle on
+ 0.0s  toast in
+ 1.0s  toast ready
+ 2.0s  water boiled
+ 2.0s  breakfast: hot water + toast
+'@ }
+                @{ t = 'p'; x = 'One after the other, breakfast took 3 seconds: the toast only went in when the water had boiled. With `asyncio.gather`, both jobs started at 0.0 s and breakfast was ready after 2 seconds, the time of the slowest job. Nothing ran faster; the program simply did not sit idle while it waited. That is exactly the situation of an agent waiting for a model.' }
+
+                @{ t = 'prompt'; k = 2
+                   learn = 'What does calling an async function return in Python, and how do I run it with asyncio.run? When do I use await instead?'
+                   label = 'course_code/s08_async_streaming/p131_asyncio_run.py'
+                   code = @'
+import asyncio
+
+
+async def greet(name: str) -> str:
+    await asyncio.sleep(0.1)
+    return f"Hello, {name}!"
+
+
+result = greet("Ana")  # calling it does NOT run it...
+print("1. greet('Ana') returned:", result)  # ...it returns a coroutine object
+result.close()  # we never ran it; close it to tidy up
+
+print("2. asyncio.run(greet('Ana')):", asyncio.run(greet("Ana")))  # runs it to the end
+
+
+async def main() -> None:
+    # inside async code, use await, never asyncio.run
+    print("3. await inside main():", await greet("Ben"))
+
+
+asyncio.run(main())  # the usual pattern: one asyncio.run at the bottom of the script
+'@
+                   run = 'No model call: greet(''Ana'') three ways'
+                   output = @'
+1. greet('Ana') returned: <coroutine object greet at 0x00000236A2F06500>
+2. asyncio.run(greet('Ana')): Hello, Ana!
+3. await inside main(): Hello, Ben!
+'@ }
+                @{ t = 'p'; x = 'Calling `greet("Ana")` did not greet anyone: it returned a **coroutine**, a paused piece of work. `asyncio.run` starts an event loop, runs the coroutine to the end and returns its result. Inside async code you use `await` instead. The usual shape of a script is one `async def main()` with all the work, and one `asyncio.run(main())` at the bottom.' }
+                @{ t = 'table'; widths = @(2600, 6426); rows = @(
+                    ,@('Word', 'Meaning')
+                    ,@('`async def`', 'Defines a coroutine function: calling it returns a coroutine, it does not run it')
+                    ,@('`await x`', 'Run `x` and wait for its result; other tasks may run meanwhile')
+                    ,@('`asyncio.run(main())`', 'Start the event loop and run `main()`; once per program')
+                    ,@('`asyncio.gather(a, b)`', 'Run several coroutines at the same time and collect their results')
+                ) }
+
+                @{ t = 'h2'; x = 'How to run this lesson' }
+                @{ t = 'code'; label = 'Terminal (PowerShell)'; x = @'
+# 1. Activate the environment (the key is read from .env)
+.venv\Scripts\Activate.ps1
+
+# 2. No API key needed for these two
+python course_code\s08_async_streaming\p130_async_await.py
+python course_code\s08_async_streaming\p131_asyncio_run.py
+'@ }
+                @{ t = 'table'; widths = @(4000, 5026); rows = @(
+                    ,@('If you see', 'Do this')
+                    ,@('`RuntimeWarning: coroutine ''greet'' was never awaited`', 'You called an async function without `await` or `asyncio.run`. Add the missing `await`.')
+                    ,@('`RuntimeError: asyncio.run() cannot be called from a running event loop`', 'You are in Jupyter, which already runs a loop. Write `await main()` instead.')
+                    ,@('Everything still runs one after the other', 'You used `time.sleep` or another blocking call. In async code, use `await asyncio.sleep` and async libraries.')
+                ) }
+
+                @{ t = 'callout'; kind = 'tip'; title = 'Try it yourself'; lines = @(
+                    '**1.** In Prompt #130, replace `await asyncio.sleep(2)` with `time.sleep(2)`. What happens to the "same time" version, and why?'
+                    '**2.** Add a third job, `make_coffee` (1.5 s), to the `gather` call. How long does breakfast take now?'
+                    '**3.** In Prompt #131, remove `result.close()`. Which warning appears?'
+                ) }
+                @{ t = 'h2'; x = 'Key takeaways' }
+                @{ t = 'bullets'; items = @(
+                    '`async def` functions return coroutines; nothing runs until you `await` them.'
+                    '`asyncio.run(main())` starts the loop once, at the bottom of the script.'
+                    'Async saves time only when tasks wait at the same time.'
+                ) }
+            )
+        }
+
+        @{
+            n = 64
+            blocks = @(
+                @{ t = 'callout'; kind = 'idea'; title = 'The idea'; lines = @(
+                    'Every Pydantic AI agent has an async heart. `run_sync` is a convenience wrapper: it starts an event loop and calls `await agent.run(...)` for you. In async code, such as a web server or a bot, you call `await agent.run(...)` directly. Tools can be async too, and then they should use async libraries such as `httpx.AsyncClient`, so their network waits do not block anything else.'
+                ) }
+
+                @{ t = 'h2'; x = 'Video outline' }
+                @{ t = 'steps'; items = @(
+                    'Prompt #132: the same agent, run with `await agent.run`.'
+                    'Prompt #133: two async tools that call real web APIs, running at the same time.'
+                ) }
+
+                @{ t = 'prompt'; k = 1
+                   learn = 'How do I run a Pydantic AI agent asynchronously with await agent.run instead of run_sync?'
+                   label = 'course_code/s08_async_streaming/p132_await_agent_run.py'
+                   code = @'
+import asyncio
+
+from pydantic_ai import Agent
+
+agent = Agent("anthropic:claude-haiku-5-5", instructions="Answer in one sentence.")
+
+
+async def main() -> None:
+    result = await agent.run("Give me one tip for learning Python faster.")  # the async version
+    print(result.output)
+    print("requests:", result.usage.requests)
+
+
+asyncio.run(main())  # run_sync() does this for you: it is agent.run() inside an event loop
+'@
+                   run = 'Give me one tip for learning Python faster.'
+                   output = @'
+Build small projects you care about and look up concepts as you need them, since applying Python to real problems learns faster than passively reading tutorials.
+requests: 1
+'@ }
+                @{ t = 'p'; x = 'The result is the same `AgentRunResult` you know from `run_sync`: `.output`, `.usage`, `.all_messages()`. Only the call changed. Use `run_sync` in plain scripts; use `await agent.run` whenever you are already inside async code, because `run_sync` cannot start a second event loop inside a running one.' }
+
+                @{ t = 'prompt'; k = 2
+                   learn = 'How do I write async tools in Pydantic AI that call web APIs with httpx? Do they run at the same time when the model asks for two tools?'
+                   label = 'course_code/s08_async_streaming/p133_async_tools.py'
+                   code = @'
+import asyncio
+import time
+
+import httpx
+from pydantic_ai import Agent
+
+
+def log(msg: str) -> None:
+    print(f"  {time.perf_counter() - start:4.1f}s  {msg}")
+
+
+agent = Agent("anthropic:claude-haiku-5-5", instructions="Answer in one sentence.")
+
+
+@agent.tool_plain
+async def weather(city: str) -> dict:
+    """Current temperature (°C) in a city."""
+    log(f"weather({city!r}) starts")
+    async with httpx.AsyncClient(timeout=10) as http:  # await network calls in async tools
+        place = (await http.get("https://geocoding-api.open-meteo.com/v1/search",
+                                params={"name": city, "count": 1})).json()["results"][0]
+        current = (await http.get("https://api.open-meteo.com/v1/forecast", params={
+            "latitude": place["latitude"], "longitude": place["longitude"],
+            "current": "temperature_2m"})).json()["current"]
+    log(f"weather({city!r}) done")
+    return current
+
+
+@agent.tool_plain
+async def euro_rate(currency: str) -> float:
+    """How many units of a currency (ISO code) one euro buys today."""
+    log(f"euro_rate({currency!r}) starts")
+    async with httpx.AsyncClient(timeout=10) as http:
+        r = await http.get("https://api.frankfurter.dev/v1/latest", params={"symbols": currency})
+    log(f"euro_rate({currency!r}) done")
+    return r.json()["rates"][currency]
+
+
+async def main() -> None:
+    result = await agent.run("What's the weather in Lisbon, and how many US dollars is one euro today?")
+    log("run finished")
+    print(result.output)
+
+
+start = time.perf_counter()  # the clock starts when the run starts
+asyncio.run(main())
+'@
+                   run = 'What''s the weather in Lisbon, and how many US dollars is one euro today?'
+                   output = @'
+   0.8s  weather('Lisbon') starts
+   0.9s  euro_rate('USD') starts
+   1.1s  euro_rate('USD') done
+   1.5s  weather('Lisbon') done
+   2.1s  run finished
+In Lisbon it's currently 6.9°C, and one euro buys 1.088 US dollars today.
+'@ }
+                @{ t = 'p'; x = 'The model asked for both tools in one response, and Pydantic AI started them together: `euro_rate` began 0.1 s after `weather` and finished first, while `weather` was still waiting for its second request. The whole run, two model requests and three HTTP calls, took about 2 seconds. Both APIs (Open-Meteo and Frankfurter) are free and need no key.' }
+                @{ t = 'table'; widths = @(2600, 3213, 3213); rows = @(
+                    ,@('', 'Sync tool (`def`)', 'Async tool (`async def`)')
+                    ,@('Runs in', 'A worker thread', 'The event loop')
+                    ,@('HTTP library', '`httpx.Client`, `requests`', '`httpx.AsyncClient`')
+                    ,@('Never call', '-', '`time.sleep`, `requests.get`: they freeze every task')
+                ) }
+                @{ t = 'callout'; kind = 'warn'; title = 'Do not block the event loop'; lines = @(
+                    'Inside an `async def` tool, a blocking call such as `requests.get` or `time.sleep` stops **every** task until it returns. If a library has no async version, keep that tool a normal `def`: Pydantic AI then runs it in a worker thread for you.'
+                ) }
+
+                @{ t = 'h2'; x = 'How to run this lesson' }
+                @{ t = 'code'; label = 'Terminal (PowerShell)'; x = @'
+# 1. Activate the environment (the key is read from .env)
+.venv\Scripts\Activate.ps1
+
+# 2. Run both (Prompt #133 also calls two free web APIs)
+python course_code\s08_async_streaming\p132_await_agent_run.py
+python course_code\s08_async_streaming\p133_async_tools.py
+'@ }
+                @{ t = 'table'; widths = @(4000, 5026); rows = @(
+                    ,@('If you see', 'Do this')
+                    ,@('`KeyError: ''results''`', 'The geocoding API did not find the city. Check its spelling.')
+                    ,@('`httpx.ConnectTimeout`', 'No internet access, or a proxy blocks the APIs. Try again on another network.')
+                ) }
+
+                @{ t = 'callout'; kind = 'tip'; title = 'Try it yourself'; lines = @(
+                    '**1.** In Prompt #133, ask for the weather in three cities. Do all three tool calls start together?'
+                    '**2.** Turn `euro_rate` into a sync tool using `httpx.Client`. Does the output change?'
+                    '**3.** Rewrite Prompt #132 with `run_sync`, and compare the two programs line by line.'
+                ) }
+                @{ t = 'h2'; x = 'Key takeaways' }
+                @{ t = 'bullets'; items = @(
+                    '`run_sync` is `await agent.run` inside an event loop.'
+                    'Use `await agent.run` whenever you are already in async code.'
+                    'Async tools must use async libraries; tools the model asks for together run together.'
+                ) }
+            )
+        }
+
+        @{
+            n = 65
+            blocks = @(
+                @{ t = 'callout'; kind = 'idea'; title = 'The idea'; lines = @(
+                    'Async pays off when you have **many** independent runs: translating into five languages, classifying a batch of reviews. `asyncio.gather` starts all of them at once, so the total time is close to the slowest single run. But providers have rate limits, so for big batches you cap how many run at once with an `asyncio.Semaphore`.'
+                ) }
+
+                @{ t = 'h2'; x = 'Video outline' }
+                @{ t = 'steps'; items = @(
+                    'Prompt #134: five translations, one after the other and then with `gather`.'
+                    'Prompt #135: eight reviews, never more than three requests at a time.'
+                ) }
+
+                @{ t = 'prompt'; k = 1
+                   learn = 'How do I run several Pydantic AI agent runs at the same time with asyncio.gather? How much faster is it?'
+                   label = 'course_code/s08_async_streaming/p134_gather.py'
+                   code = @'
+import asyncio
+import time
+
+from pydantic_ai import Agent
+
+agent = Agent("anthropic:claude-haiku-5-5", instructions="Reply with the translation only.")
+LANGUAGES = ["Spanish", "French", "German", "Japanese", "Portuguese"]
+
+
+async def translate(language: str) -> str:
+    result = await agent.run(f"Translate 'Good morning, how are you?' into {language}.")
+    return f"{language:<11} {result.output}"
+
+
+async def main() -> None:
+    t0 = time.perf_counter()
+    for language in LANGUAGES:  # one after the other
+        await translate(language)
+    sequential = time.perf_counter() - t0
+
+    t0 = time.perf_counter()
+    lines = await asyncio.gather(*(translate(lang) for lang in LANGUAGES))  # all at once
+    concurrent = time.perf_counter() - t0
+
+    print("\n".join(lines))  # gather keeps the order of its inputs
+    print(f"one after the other: {sequential:.1f} s | with gather: {concurrent:.1f} s")
+
+
+asyncio.run(main())
+'@
+                   run = 'Translate ''Good morning, how are you?'' into 5 languages'
+                   output = @'
+Spanish     Buenos días, ¿cómo estás?
+French      Bonjour, comment allez-vous ?
+German      Guten Morgen, wie geht es Ihnen?
+Japanese    おはようございます、お元気ですか？
+Portuguese  Bom dia, como você está?
+one after the other: 2.9 s | with gather: 0.7 s
+'@ }
+                @{ t = 'p'; x = 'The same ten requests took 2.9 seconds in a loop and 0.7 seconds with `gather`: five runs for the price of one. `gather` returns the results in the order of its inputs, not in the order they finished, so the lines are always Spanish, French, German, Japanese, Portuguese. One agent object served all five runs at once; that is safe, because the agent keeps no state between runs (lecture 55).' }
+
+                @{ t = 'prompt'; k = 2
+                   learn = 'How do I limit how many Pydantic AI agent runs happen at the same time with asyncio.Semaphore, to stay under rate limits?'
+                   label = 'course_code/s08_async_streaming/p135_semaphore.py'
+                   code = @'
+import asyncio
+import time
+from typing import Literal
+
+from pydantic_ai import Agent
+
+agent = Agent("anthropic:claude-haiku-5-5", output_type=Literal["positive", "negative", "mixed"])
+
+REVIEWS = [
+    "Works perfectly, arrived early.", "Broke after two days.", "Great sound, terrible battery.",
+    "Exactly as described.", "Never arrived, no refund yet.", "Cheap, but it does the job.",
+    "Best purchase this year!", "The colour is wrong and support ignores me.",
+]
+limit = asyncio.Semaphore(3)  # at most 3 runs inside the "async with" block at once
+running = 0
+start = time.perf_counter()
+
+
+async def classify(i: int, review: str) -> str:
+    global running
+    async with limit:  # waits here while 3 others are running
+        running += 1
+        print(f"{time.perf_counter() - start:4.1f}s  start #{i} (running now: {running})")
+        result = await agent.run(review)
+        running -= 1
+    return f"#{i} {result.output:<8} {review}"
+
+
+async def main() -> None:
+    lines = await asyncio.gather(*(classify(i, r) for i, r in enumerate(REVIEWS, 1)))
+    print("\n".join(lines))
+    print(f"total: {time.perf_counter() - start:.1f} s")
+
+
+asyncio.run(main())
+'@
+                   run = '8 product reviews, classified with at most 3 requests at a time'
+                   output = @'
+ 0.0s  start #1 (running now: 1)
+ 0.0s  start #2 (running now: 2)
+ 0.0s  start #3 (running now: 3)
+ 0.8s  start #4 (running now: 3)
+ 0.8s  start #5 (running now: 3)
+ 1.1s  start #6 (running now: 3)
+ 1.7s  start #7 (running now: 3)
+ 1.7s  start #8 (running now: 3)
+#1 positive Works perfectly, arrived early.
+#2 negative Broke after two days.
+#3 mixed    Great sound, terrible battery.
+#4 positive Exactly as described.
+#5 negative Never arrived, no refund yet.
+#6 mixed    Cheap, but it does the job.
+#7 positive Best purchase this year!
+#8 negative The colour is wrong and support ignores me.
+total: 2.7 s
+'@ }
+                @{ t = 'p'; x = 'Reviews 1 to 3 started at once; review 4 had to wait until a slot was free, at 0.8 s. "Running now" never went above 3, and all eight were done in 2.7 seconds. Without the semaphore all eight would start together, which is fine for 8 but not for 8,000: the provider would answer with `429 Too Many Requests`. Choose the limit from your provider''s rate limits.' }
+                @{ t = 'table'; widths = @(2600, 6426); rows = @(
+                    ,@('Tool', 'Use it to')
+                    ,@('`asyncio.gather(*coros)`', 'Run many coroutines at once and get their results in order')
+                    ,@('`asyncio.Semaphore(n)`', 'Let at most `n` tasks into an `async with` block at the same time')
+                    ,@('`return_exceptions=True`', 'Option of `gather`: one failed run returns its error instead of cancelling the rest')
+                ) }
+
+                @{ t = 'h2'; x = 'How to run this lesson' }
+                @{ t = 'code'; label = 'Terminal (PowerShell)'; x = @'
+# 1. Activate the environment (the key is read from .env)
+.venv\Scripts\Activate.ps1
+
+# 2. Both scripts send several requests (Haiku: a fraction of a cent)
+python course_code\s08_async_streaming\p134_gather.py
+python course_code\s08_async_streaming\p135_semaphore.py
+'@ }
+                @{ t = 'table'; widths = @(4000, 5026); rows = @(
+                    ,@('If you see', 'Do this')
+                    ,@('`ModelHTTPError: status_code: 429`', 'Too many requests at once. Lower the semaphore limit.')
+                    ,@('One error stops the whole batch', 'Pass `return_exceptions=True` to `gather` and check each result.')
+                ) }
+
+                @{ t = 'callout'; kind = 'tip'; title = 'Try it yourself'; lines = @(
+                    '**1.** In Prompt #134, translate into 15 languages. Does the `gather` time grow much?'
+                    '**2.** In Prompt #135, change the semaphore to 1. How long does it take now, and why?'
+                    '**3.** Add `return_exceptions=True` to the `gather` in Prompt #135 and print the type of each result.'
+                ) }
+                @{ t = 'h2'; x = 'Key takeaways' }
+                @{ t = 'bullets'; items = @(
+                    '`asyncio.gather` runs independent agent runs at the same time.'
+                    'Results come back in input order.'
+                    'A semaphore caps concurrency so you stay under rate limits.'
+                ) }
+            )
+        }
+
+        @{
+            n = 66
+            blocks = @(
+                @{ t = 'callout'; kind = 'idea'; title = 'The idea'; lines = @(
+                    'Waiting several seconds for a long answer feels slow, even when it is not. **Streaming** shows the answer while the model writes it. `agent.run_stream(...)` is an async context manager; inside it, `result.stream_text()` gives you the text as it arrives. You choose between the whole text so far (the default) and only the new piece (`delta=True`).'
+                ) }
+
+                @{ t = 'h2'; x = 'Video outline' }
+                @{ t = 'steps'; items = @(
+                    'Prompt #136: print an answer piece by piece and measure when the first text arrives.'
+                    'Prompt #137: the same stream, as full text and as deltas.'
+                ) }
+
+                @{ t = 'prompt'; k = 1
+                   learn = 'How do I stream a text answer from a Pydantic AI agent with run_stream and stream_text, printing it as it arrives?'
+                   label = 'course_code/s08_async_streaming/p136_stream_text.py'
+                   code = @'
+import asyncio
+import time
+
+from pydantic_ai import Agent
+
+agent = Agent("anthropic:claude-haiku-5-5")
+
+
+async def main() -> None:
+    start = time.perf_counter()
+    first = None
+    chunks = 0
+    async with agent.run_stream("Explain in three sentences why the sky is blue.") as result:
+        async for piece in result.stream_text(delta=True):  # each new piece as it arrives
+            first = first or time.perf_counter() - start
+            chunks += 1
+            print(piece, end="", flush=True)  # flush: show it now, not at the end of the line
+    print(f"\n\nfirst text after {first:.1f} s, finished after {time.perf_counter() - start:.1f} s, "
+          f"{chunks} chunks")
+
+
+asyncio.run(main())
+'@
+                   run = 'Explain in three sentences why the sky is blue.'
+                   output = @'
+Sunlight contains all colors of the visible spectrum, but as it enters Earth's atmosphere, it collides with gas molecules, mainly nitrogen and oxygen. These molecules scatter shorter wavelengths of light, like blue, much more strongly than longer wavelengths like red, a process called Rayleigh scattering. Because blue light is scattered in all directions across the sky, we see the sky as blue when we look up.
+
+first text after 1.1 s, finished after 1.5 s, 5 chunks
+'@ }
+                @{ t = 'p'; x = 'The first words appeared after 1.1 seconds; the full answer took 1.5. For a long answer the difference is much bigger, and the user reads while the model writes. `end=""` keeps the pieces on one line, and `flush=True` sends them to the screen immediately. Only 5 chunks arrived because `stream_text` groups the updates that arrive within 0.1 seconds (`debounce_by=0.1`).' }
+
+                @{ t = 'prompt'; k = 2
+                   learn = 'What is the difference between stream_text() and stream_text(delta=True) in Pydantic AI? Show both on the same prompt.'
+                   label = 'course_code/s08_async_streaming/p137_deltas_vs_full.py'
+                   code = @'
+import asyncio
+
+from pydantic_ai import Agent
+
+agent = Agent("anthropic:claude-haiku-5-5", instructions="Reply with the list only.")
+PROMPT = "Name the planets of the solar system, separated by commas."
+
+
+async def main() -> None:
+    print("delta=False (default): the whole text so far, every time")
+    async with agent.run_stream(PROMPT) as result:
+        async for text in result.stream_text(debounce_by=None):  # None: every update, no grouping
+            print(f"  {text!r}")
+
+    print("delta=True: only the new piece")
+    async with agent.run_stream(PROMPT) as result:
+        async for piece in result.stream_text(delta=True, debounce_by=None):
+            print(f"  {piece!r}")
+
+
+asyncio.run(main())
+'@
+                   run = 'Name the planets of the solar system, separated by commas.'
+                   output = @'
+delta=False (default): the whole text so far, every time
+  'Mercury, Ven'
+  'Mercury, Venus, Earth, M'
+  'Mercury, Venus, Earth, Mars, Jupiter,'
+  'Mercury, Venus, Earth, Mars, Jupiter, Saturn, Uran'
+  'Mercury, Venus, Earth, Mars, Jupiter, Saturn, Uranus, Neptune'
+delta=True: only the new piece
+  'Mercury, Venus'
+  ', Earth, M'
+  'ars, Jupiter,'
+  ' Saturn, Uran'
+  'us, Neptune'
+'@ }
+                @{ t = 'p'; x = 'Without `delta`, every update is the complete text so far, which is ideal when you redraw a whole area, such as a web page or a Rich panel (lecture 70). With `delta=True`, each update is only the new piece, which is ideal when you append, such as printing to a terminal or sending over a WebSocket. The pieces cut through words ("M" + "ars"): never process a delta as if it were a word.' }
+                @{ t = 'table'; widths = @(2800, 3113, 3113); rows = @(
+                    ,@('', '`stream_text()`', '`stream_text(delta=True)`')
+                    ,@('Each item is', 'The whole text so far', 'Only the new piece')
+                    ,@('Use it to', 'Redraw a whole area', 'Append to what is shown')
+                    ,@('Full text at the end', 'The last item', 'Join the pieces yourself')
+                ) }
+                @{ t = 'callout'; kind = 'tip'; title = 'Streaming needs async'; lines = @(
+                    '`run_stream` only exists as an async context manager. In a plain script, wrap the code in `async def main()` and finish with `asyncio.run(main())`, as all the scripts in this section do.'
+                ) }
+
+                @{ t = 'h2'; x = 'How to run this lesson' }
+                @{ t = 'code'; label = 'Terminal (PowerShell)'; x = @'
+# 1. Activate the environment (the key is read from .env)
+.venv\Scripts\Activate.ps1
+
+# 2. Watch the text arrive piece by piece
+python course_code\s08_async_streaming\p136_stream_text.py
+python course_code\s08_async_streaming\p137_deltas_vs_full.py
+'@ }
+                @{ t = 'table'; widths = @(4000, 5026); rows = @(
+                    ,@('If you see', 'Do this')
+                    ,@('All the text appears at once', 'Add `flush=True` to `print`; some terminals buffer output until a new line.')
+                    ,@('`TypeError: ... object is not iterable`', 'Use `async for`, not `for`: the stream is asynchronous.')
+                ) }
+
+                @{ t = 'callout'; kind = 'tip'; title = 'Try it yourself'; lines = @(
+                    '**1.** In Prompt #136, set `debounce_by=None`. How many chunks arrive now?'
+                    '**2.** Ask for a 300-word story and compare the time of the first text with the total time.'
+                    '**3.** In Prompt #137, rebuild the full text from the deltas with `"".join(...)`.'
+                ) }
+                @{ t = 'h2'; x = 'Key takeaways' }
+                @{ t = 'bullets'; items = @(
+                    '`run_stream` shows the answer while the model writes it.'
+                    '`stream_text()` gives the full text so far; `delta=True` gives only new pieces.'
+                    'Updates are grouped every 0.1 s unless you change `debounce_by`.'
+                ) }
+            )
+        }
+
+        @{
+            n = 67
+            blocks = @(
+                @{ t = 'callout'; kind = 'idea'; title = 'The idea'; lines = @(
+                    'Structured output can stream too. `result.stream_output()` yields your Pydantic model again and again, each time with more fields filled in, while the JSON arrives. Pydantic validates each partial object, and your output validators run on it as well, with `ctx.partial_output` set to `True`, so they can wait for the final object before they judge it.'
+                ) }
+
+                @{ t = 'h2'; x = 'Video outline' }
+                @{ t = 'steps'; items = @(
+                    'Prompt #138: a packing list that grows item by item.'
+                    'Prompt #139: an output validator that skips partial objects and checks the final one.'
+                ) }
+
+                @{ t = 'prompt'; k = 1
+                   learn = 'How do I stream structured output in Pydantic AI, so I get a partially filled Pydantic model while the response is arriving?'
+                   label = 'course_code/s08_async_streaming/p138_stream_model.py'
+                   code = @'
+import asyncio
+
+from pydantic import BaseModel
+from pydantic_ai import Agent
+
+
+class PackingList(BaseModel):
+    trip: str
+    items: list[str]
+
+
+agent = Agent("anthropic:claude-haiku-5-5", output_type=PackingList)
+
+
+async def main() -> None:
+    async with agent.run_stream("A packing list for a weekend of hiking in the mountains.") as result:
+        async for partial in result.stream_output():  # a PackingList that grows as JSON arrives
+            last = partial.items[-1] if partial.items else ""
+            print(f"{len(partial.items):>2} items so far, last: {last!r}")
+        final = await result.get_output()  # the complete, fully validated object
+    print(f"\nfinal: {final.trip!r} with {len(final.items)} items")
+
+
+asyncio.run(main())
+'@
+                   run = 'A packing list for a weekend of hiking in the mountains.'
+                   output = @'
+ 6 items so far, last: 'Waterproof r'
+ 9 items so far, last: 'Gloves'
+12 items so far, last: 'Water fil'
+13 items so far, last: 'Trail snacks and energ'
+15 items so far, last: 'Breakfast sup'
+17 items so far, last: 'Fully charged phone and portable char'
+20 items so far, last: 'S'
+23 items so far, last: 'Multi-tool or'
+26 items so far, last: 'Tr'
+28 items so far, last: 'Sleeping bag r'
+30 items so far, last: 'Camp stove and'
+33 items so far, last: 'Extra cl'
+35 items so far, last: 'Camp shoes'
+37 items so far, last: 'Emergency whistle'
+39 items so far, last: 'Personal medications'
+40 items so far, last: 'Identification and permits'
+40 items so far, last: 'Identification and permits'
+
+final: 'Weekend mountain hiking' with 40 items
+'@ }
+                @{ t = 'p'; x = 'Every update was a real `PackingList`, so `partial.items` was always a list you could show. The last item is often cut short ("Waterproof r") because its string is still arriving. When the stream ends, `get_output()` returns the complete, fully validated object, here with 40 items. The last line appears twice because the final update repeats the finished object.' }
+
+                @{ t = 'prompt'; k = 2
+                   learn = 'How do output validators behave while streaming structured output in Pydantic AI? How do I skip checks on partial output?'
+                   label = 'course_code/s08_async_streaming/p139_partial_validation.py'
+                   code = @'
+import asyncio
+
+from pydantic import BaseModel
+from pydantic_ai import Agent, ModelRetry, RunContext
+
+
+class Product(BaseModel):
+    name: str
+    price_eur: float
+    description: str  # last: the long field that grows while streaming
+
+
+agent = Agent("anthropic:claude-haiku-5-5", output_type=Product,
+              instructions="Keep the description under 150 characters.")
+calls = {"partial": 0, "final": 0}
+
+
+@agent.output_validator
+def check(ctx: RunContext, product: Product) -> Product:
+    if ctx.partial_output:  # while streaming, the object is incomplete: don't judge it yet
+        calls["partial"] += 1
+        return product
+    calls["final"] += 1
+    if product.price_eur <= 0:
+        raise ModelRetry("The price must be positive.")
+    return product
+
+
+async def main() -> None:
+    async with agent.run_stream("Write a short product description for noise-cancelling headphones.") as result:
+        async for partial in result.stream_output(debounce_by=None):  # every update
+            print(f"{partial.name[:25]!r:<28} description: {len(partial.description):>3} chars, "
+                  f"price: {partial.price_eur}")
+    print("validator calls:", calls)
+
+
+asyncio.run(main())
+'@
+                   run = 'Write a short product description for noise-cancelling headphones.'
+                   output = @'
+'NoiseShield Pro Wireless '  description:   0 chars, price: 199.99
+'NoiseShield Pro Wireless '  description:   5 chars, price: 199.99
+'NoiseShield Pro Wireless '  description:  33 chars, price: 199.99
+'NoiseShield Pro Wireless '  description:  49 chars, price: 199.99
+'NoiseShield Pro Wireless '  description:  70 chars, price: 199.99
+'NoiseShield Pro Wireless '  description:  82 chars, price: 199.99
+'NoiseShield Pro Wireless '  description:  94 chars, price: 199.99
+'NoiseShield Pro Wireless '  description: 101 chars, price: 199.99
+'NoiseShield Pro Wireless '  description: 107 chars, price: 199.99
+'NoiseShield Pro Wireless '  description: 111 chars, price: 199.99
+'NoiseShield Pro Wireless '  description: 126 chars, price: 199.99
+'NoiseShield Pro Wireless '  description: 128 chars, price: 199.99
+'NoiseShield Pro Wireless '  description: 130 chars, price: 199.99
+'NoiseShield Pro Wireless '  description: 134 chars, price: 199.99
+'NoiseShield Pro Wireless '  description: 154 chars, price: 199.99
+'NoiseShield Pro Wireless '  description: 158 chars, price: 199.99
+'NoiseShield Pro Wireless '  description: 166 chars, price: 199.99
+'NoiseShield Pro Wireless '  description: 166 chars, price: 199.99
+validator calls: {'partial': 17, 'final': 1}
+'@ }
+                @{ t = 'p'; x = 'The validator ran 17 times on partial objects and once on the final one. Thanks to `if ctx.partial_output: return product`, the price check only ran on the complete object. Without that line, an expensive check (a database lookup, another model call) would run on every update, and a check such as "the description must end with a full stop" would fail on text that is simply not finished yet.' }
+                @{ t = 'callout'; kind = 'warn'; title = 'Field order matters'; lines = @(
+                    'A partial object is only produced once every required field is present; only the field still arriving may be incomplete. In a first version of Prompt #139, `price_eur` was the **last** field, so no partial object passed validation until the end and the stream showed just two updates. Put the long, growing field (description, items) last.'
+                ) }
+
+                @{ t = 'h2'; x = 'How to run this lesson' }
+                @{ t = 'code'; label = 'Terminal (PowerShell)'; x = @'
+# 1. Activate the environment (the key is read from .env)
+.venv\Scripts\Activate.ps1
+
+# 2. Watch a model fill in field by field
+python course_code\s08_async_streaming\p138_stream_model.py
+python course_code\s08_async_streaming\p139_partial_validation.py
+'@ }
+                @{ t = 'table'; widths = @(4000, 5026); rows = @(
+                    ,@('If you see', 'Do this')
+                    ,@('Only one or two updates arrive', 'A required field comes after the long one. Move the long field to the end of the model.')
+                    ,@('Your validator raises errors during streaming', 'Return early when `ctx.partial_output` is `True`.')
+                ) }
+
+                @{ t = 'callout'; kind = 'tip'; title = 'Try it yourself'; lines = @(
+                    '**1.** In Prompt #139, move `price_eur` back to the end of `Product` and run again. How many updates do you get?'
+                    '**2.** In Prompt #138, print `partial.trip` on each update. When does it appear?'
+                    '**3.** Make the price check stricter (`price_eur < 500`) and see when it runs.'
+                ) }
+                @{ t = 'h2'; x = 'Key takeaways' }
+                @{ t = 'bullets'; items = @(
+                    '`stream_output()` yields a validated, growing copy of your model.'
+                    '`get_output()` returns the final, complete object.'
+                    'Output validators see partial objects too; check `ctx.partial_output`.'
+                ) }
+            )
+        }
+
+        @{
+            n = 68
+            blocks = @(
+                @{ t = 'callout'; kind = 'idea'; title = 'The idea'; lines = @(
+                    'Text streaming only shows the final answer. An agent with tools does more: it calls tools, gets results and calls the model again. **Events** let you see every step as it happens: a part starts, grows and ends; a tool is called; a tool returns; the final result is ready. You can read them with `run_stream_events`, or pass an `event_stream_handler` to a normal run.'
+                ) }
+
+                @{ t = 'h2'; x = 'Video outline' }
+                @{ t = 'steps'; items = @(
+                    'Prompt #140: list every event of a run with two tool calls.'
+                    'Prompt #141: show "calling..." and "returned..." lines while the tools run.'
+                ) }
+
+                @{ t = 'prompt'; k = 1
+                   learn = 'How do I stream all events of a Pydantic AI agent run, including tool calls and results, with run_stream_events?'
+                   label = 'course_code/s08_async_streaming/p140_stream_events.py'
+                   code = @'
+import asyncio
+import random
+
+from pydantic_ai import Agent, AgentRunResultEvent, PartDeltaEvent
+
+agent = Agent("anthropic:claude-haiku-5-5", instructions="Answer in one sentence.")
+
+
+@agent.tool_plain
+def roll_die(sides: int) -> int:
+    """Roll one die with the given number of sides."""
+    return random.randint(1, sides)
+
+
+async def main() -> None:
+    deltas = 0
+    async with agent.run_stream_events("Roll a 6-sided die twice and tell me the total.") as events:
+        async for event in events:  # the run starts on the first iteration
+            if isinstance(event, PartDeltaEvent):  # many small text/argument pieces: just count them
+                deltas += 1
+                continue
+            if deltas:
+                print(f"   ... {deltas} PartDeltaEvent")
+                deltas = 0
+            if isinstance(event, AgentRunResultEvent):  # always the last event
+                print(f"{type(event).__name__}: {event.result.output}")
+            else:
+                print(type(event).__name__)
+
+
+asyncio.run(main())
+'@
+                   run = 'Roll a 6-sided die twice and tell me the total.'
+                   output = @'
+PartStartEvent
+   ... 3 PartDeltaEvent
+PartEndEvent
+PartStartEvent
+   ... 3 PartDeltaEvent
+PartEndEvent
+FunctionToolCallEvent
+FunctionToolCallEvent
+FunctionToolResultEvent
+FunctionToolResultEvent
+PartStartEvent
+FinalResultEvent
+   ... 3 PartDeltaEvent
+PartEndEvent
+AgentRunResultEvent: The two rolls came up 3 and 5, for a total of 8.
+'@ }
+                @{ t = 'p'; x = 'The first response contained two parts, one for each `roll_die` call; each part started, grew through small `PartDeltaEvent`s (the JSON arguments arriving) and ended. Then both tools were called and both returned. In the second response, `FinalResultEvent` marks the moment Pydantic AI knew this text was the final answer, right after the text part started and before most of it had arrived. `AgentRunResultEvent` always comes last and carries the finished result.' }
+                @{ t = 'table'; widths = @(3200, 5826); rows = @(
+                    ,@('Event', 'Happens when')
+                    ,@('`PartStartEvent`', 'A new part (text, tool call, thinking) begins in a response')
+                    ,@('`PartDeltaEvent`', 'A part grows: more text, or more tool arguments')
+                    ,@('`PartEndEvent`', 'A part is complete')
+                    ,@('`FunctionToolCallEvent`', 'Pydantic AI is about to run one of your tools')
+                    ,@('`FunctionToolResultEvent`', 'A tool has returned; `event.part` holds its result')
+                    ,@('`FinalResultEvent`', 'The final answer has started')
+                    ,@('`AgentRunResultEvent`', 'The run is over; `event.result` is the result')
+                ) }
+
+                @{ t = 'prompt'; k = 2
+                   learn = 'How do I show tool calls and their results while a Pydantic AI agent is running, for example to update a progress UI?'
+                   label = 'course_code/s08_async_streaming/p141_tool_calls_live.py'
+                   code = @'
+import asyncio
+import time
+from collections.abc import AsyncIterable
+
+import httpx
+from pydantic_ai import (Agent, AgentStreamEvent, FunctionToolCallEvent, FunctionToolResultEvent,
+                         RunContext)
+
+agent = Agent("anthropic:claude-haiku-5-5", instructions="Answer in one sentence.")
+start = time.perf_counter()
+
+
+@agent.tool_plain
+async def temperature(city: str) -> float:
+    """Current temperature (°C) in a city."""
+    async with httpx.AsyncClient(timeout=10) as http:
+        place = (await http.get("https://geocoding-api.open-meteo.com/v1/search",
+                                params={"name": city, "count": 1})).json()["results"][0]
+        current = (await http.get("https://api.open-meteo.com/v1/forecast", params={
+            "latitude": place["latitude"], "longitude": place["longitude"],
+            "current": "temperature_2m"})).json()["current"]
+    return current["temperature_2m"]
+
+
+async def show_progress(ctx: RunContext, events: AsyncIterable[AgentStreamEvent]) -> None:
+    # Called with the events of each step of the run; your app can update a UI here
+    async for event in events:
+        t = f"{time.perf_counter() - start:4.1f}s"
+        if isinstance(event, FunctionToolCallEvent):
+            print(f"{t}  calling {event.part.tool_name}({event.part.args_as_dict()}) ...")
+        elif isinstance(event, FunctionToolResultEvent):
+            print(f"{t}  {event.part.tool_name} returned {event.part.content!r}")
+
+
+async def main() -> None:
+    result = await agent.run("Compare the temperature in Oslo and in Seville right now.",
+                             event_stream_handler=show_progress)
+    print(f"{time.perf_counter() - start:4.1f}s  answer: {result.output}")
+
+
+asyncio.run(main())
+'@
+                   run = 'Compare the temperature in Oslo and in Seville right now.'
+                   output = @'
+ 0.8s  calling temperature({'city': 'Oslo'}) ...
+ 0.8s  calling temperature({'city': 'Seville'}) ...
+ 1.4s  temperature returned -2.1
+ 1.4s  temperature returned 5.3
+ 2.1s  answer: Seville is currently warmer than Oslo, at 5.3°C compared with Oslo's -2.1°C, a difference of 7.4°C.
+'@ }
+                @{ t = 'p'; x = 'An `event_stream_handler` is an async function that receives the events of each step of the run. Here it prints only the two tool events, but in an app it could update a spinner or a list of steps. The run itself is a normal `await agent.run(...)`, so you still get a complete result at the end. Both temperature calls started at 0.8 s and returned at 1.4 s: async tools again ran together.' }
+
+                @{ t = 'h2'; x = 'How to run this lesson' }
+                @{ t = 'code'; label = 'Terminal (PowerShell)'; x = @'
+# 1. Activate the environment (the key is read from .env)
+.venv\Scripts\Activate.ps1
+
+# 2. Watch every step of a run
+python course_code\s08_async_streaming\p140_stream_events.py
+python course_code\s08_async_streaming\p141_tool_calls_live.py
+'@ }
+                @{ t = 'table'; widths = @(4000, 5026); rows = @(
+                    ,@('If you see', 'Do this')
+                    ,@('`TypeError: ''async for'' requires an object with __aiter__ method, got _RunStreamEventsContext`', 'Older examples iterate `run_stream_events` directly. In this version, enter it first: `async with agent.run_stream_events(...) as events:`.')
+                    ,@('`AttributeError: ''FunctionToolResultEvent'' object has no attribute ''result''`', 'Older examples use `event.result`. In this version, the tool''s result is `event.part`.')
+                ) }
+
+                @{ t = 'callout'; kind = 'tip'; title = 'Try it yourself'; lines = @(
+                    '**1.** In Prompt #140, print `event.part` for each `PartEndEvent`. What did the tool-call parts contain?'
+                    '**2.** In Prompt #141, print how long each tool took, using `event.tool_call_id` to match calls and results.'
+                    '**3.** Pass the same `show_progress` handler to `agent.run_sync`. Does it work?'
+                ) }
+                @{ t = 'h2'; x = 'Key takeaways' }
+                @{ t = 'bullets'; items = @(
+                    'Events show every step of a run, not only the final text.'
+                    '`run_stream_events` gives the events; `event_stream_handler` lets a normal run report them.'
+                    'Tool events are the basis of "calling tool..." progress in a UI.'
+                ) }
+            )
+        }
+
+        @{
+            n = 69
+            blocks = @(
+                @{ t = 'callout'; kind = 'idea'; title = 'The idea'; lines = @(
+                    'Under the hood, an agent run is a small graph: a user prompt node, a model request node, a node that calls tools, and an end node. `agent.iter(...)` gives you that run one node at a time. You can log each step, count requests, or stop early with `break`. It is the most detailed view of a run Pydantic AI offers.'
+                ) }
+
+                @{ t = 'h2'; x = 'Video outline' }
+                @{ t = 'steps'; items = @(
+                    'Prompt #142: the names of the nodes of a run with one tool call.'
+                    'Prompt #143: what each node contains, and the usage after each step.'
+                ) }
+
+                @{ t = 'prompt'; k = 1
+                   learn = 'What does agent.iter do in Pydantic AI? Show the nodes of a simple run with one tool call.'
+                   label = 'course_code/s08_async_streaming/p142_agent_iter.py'
+                   code = @'
+import asyncio
+
+from pydantic_ai import Agent
+
+agent = Agent("anthropic:claude-haiku-5-5", instructions="Answer in one sentence.")
+
+
+@agent.tool_plain
+def multiply(a: int, b: int) -> int:
+    """Multiply two integers."""
+    return a * b
+
+
+async def main() -> None:
+    async with agent.iter("What is 17 times 23? Use the tool.") as run:
+        async for node in run:  # the run moves one step each time the loop asks for the next node
+            print(type(node).__name__)
+    print("output:", run.result.output)
+
+
+asyncio.run(main())
+'@
+                   run = 'What is 17 times 23? Use the tool.'
+                   output = @'
+UserPromptNode
+ModelRequestNode
+CallToolsNode
+ModelRequestNode
+CallToolsNode
+End
+output: 17 times 23 is 391.
+'@ }
+                @{ t = 'p'; x = 'The run went through six nodes: the user prompt, a model request, the tool call, a second model request with the tool result, a final `CallToolsNode` that found no tool calls, and `End`. The loop drives the run: each time it asks for the next node, the run executes one step. After the loop, `run.result` holds the same result `agent.run` would have returned.' }
+
+                @{ t = 'prompt'; k = 2
+                   learn = 'How do I inspect each node of a Pydantic AI run with agent.iter: the request parts, the tool calls the model asked for and the final output?'
+                   label = 'course_code/s08_async_streaming/p143_inspect_nodes.py'
+                   code = @'
+import asyncio
+
+from pydantic_ai import Agent
+
+agent = Agent("anthropic:claude-haiku-5-5", instructions="Answer in one sentence.")
+
+
+@agent.tool_plain
+def multiply(a: int, b: int) -> int:
+    """Multiply two integers."""
+    return a * b
+
+
+@agent.tool_plain
+def add(a: int, b: int) -> int:
+    """Add two integers."""
+    return a + b
+
+
+async def main() -> None:
+    async with agent.iter("What is 17 times 23, plus 100? Use the tools.") as run:
+        async for node in run:
+            if Agent.is_user_prompt_node(node):
+                print(f"UserPromptNode    prompt: {node.user_prompt!r}")
+            elif Agent.is_model_request_node(node):
+                kinds = [p.part_kind for p in node.request.parts]
+                print(f"ModelRequestNode  sending: {kinds}")
+            elif Agent.is_call_tools_node(node):
+                calls = [f"{p.tool_name}{p.args_as_dict()}" for p in node.model_response.tool_calls]
+                print(f"CallToolsNode     model asked for: {calls or 'no tools (final answer)'}")
+            elif Agent.is_end_node(node):
+                print(f"End               output: {node.data.output!r}")
+            print(f"                  requests so far: {run.usage.requests}")
+
+
+asyncio.run(main())
+'@
+                   run = 'What is 17 times 23, plus 100? Use the tools.'
+                   output = @'
+UserPromptNode    prompt: 'What is 17 times 23, plus 100? Use the tools.'
+                  requests so far: 0
+ModelRequestNode  sending: ['user-prompt']
+                  requests so far: 0
+CallToolsNode     model asked for: ["multiply{'a': 17, 'b': 23}"]
+                  requests so far: 1
+ModelRequestNode  sending: ['tool-return']
+                  requests so far: 1
+CallToolsNode     model asked for: ["add{'a': 391, 'b': 100}"]
+                  requests so far: 2
+ModelRequestNode  sending: ['tool-return']
+                  requests so far: 2
+CallToolsNode     model asked for: no tools (final answer)
+                  requests so far: 3
+End               output: '17 times 23 is 391, and adding 100 gives 491.'
+                  requests so far: 3
+'@ }
+                @{ t = 'p'; x = '`Agent.is_model_request_node(...)` and its siblings tell the node types apart. A node is shown **before** it runs: the first `ModelRequestNode` prints "requests so far: 0" because its request has not been sent yet; the request happens when the loop asks for the next node, which is why the following `CallToolsNode` reports 1. The model needed three requests: one per tool, then one for the final sentence.' }
+                @{ t = 'table'; widths = @(2800, 6226); rows = @(
+                    ,@('Node', 'What it holds')
+                    ,@('`UserPromptNode`', '`user_prompt`: the question that starts the run')
+                    ,@('`ModelRequestNode`', '`request`: the `ModelRequest` about to be sent')
+                    ,@('`CallToolsNode`', '`model_response`: the model''s answer, with any tool calls')
+                    ,@('`End`', '`data.output`: the final output')
+                ) }
+
+                @{ t = 'h2'; x = 'How to run this lesson' }
+                @{ t = 'code'; label = 'Terminal (PowerShell)'; x = @'
+# 1. Activate the environment (the key is read from .env)
+.venv\Scripts\Activate.ps1
+
+# 2. Step through two runs
+python course_code\s08_async_streaming\p142_agent_iter.py
+python course_code\s08_async_streaming\p143_inspect_nodes.py
+'@ }
+                @{ t = 'table'; widths = @(4000, 5026); rows = @(
+                    ,@('If you see', 'Do this')
+                    ,@('`PydanticAIDeprecationWarning: usage is a property, not a method`', 'Write `run.usage` instead of `run.usage()`.')
+                    ,@('`run.result` is `None`', 'You left the loop early with `break`; the run did not reach `End`.')
+                ) }
+
+                @{ t = 'callout'; kind = 'tip'; title = 'Try it yourself'; lines = @(
+                    '**1.** In Prompt #143, stop the loop with `break` after the first `CallToolsNode`. Was the tool run?'
+                    '**2.** Print `node.model_response.usage` in each `CallToolsNode`.'
+                    '**3.** Use `agent.iter` to stop a run as soon as it has made 2 requests.'
+                ) }
+                @{ t = 'h2'; x = 'Key takeaways' }
+                @{ t = 'bullets'; items = @(
+                    '`agent.iter` runs an agent one node at a time.'
+                    'Four node types: user prompt, model request, call tools, end.'
+                    'Use it for detailed logging, custom stopping rules and debugging.'
+                ) }
+            )
+        }
+
+        @{
+            n = 70
+            blocks = @(
+                @{ t = 'callout'; kind = 'idea'; title = 'The idea'; lines = @(
+                    'Time to put the section together. **Rich** is a Python library for beautiful terminal output: colours, panels, tables and Markdown. Its `Live` display redraws an area of the screen as often as you like. Combine it with `run_stream` and you get a chat whose answers appear in place, as formatted Markdown, while the model writes them.'
+                ) }
+
+                @{ t = 'h2'; x = 'Video outline' }
+                @{ t = 'steps'; items = @(
+                    'Prompt #144: stream a Markdown answer and render it live with Rich.'
+                    'Prompt #145: a complete chat screen with history, streaming and a cost line.'
+                ) }
+
+                @{ t = 'prompt'; k = 1
+                   learn = 'How do I stream a Pydantic AI answer as rendered Markdown in the terminal with Rich Live?'
+                   label = 'course_code/s08_async_streaming/p144_rich_markdown.py'
+                   code = @'
+import asyncio
+
+from pydantic_ai import Agent
+from rich.console import Console
+from rich.live import Live
+from rich.markdown import Markdown
+
+agent = Agent("anthropic:claude-haiku-5-5", instructions="Answer in Markdown. Be concise.")
+console = Console()
+
+
+async def main() -> None:
+    prompt = "Give me a short Markdown cheat sheet for Python list methods, with a table."
+    with Live(console=console, vertical_overflow="visible") as live:  # a region Rich redraws
+        async with agent.run_stream(prompt) as result:
+            async for text in result.stream_text():  # the full text so far...
+                live.update(Markdown(text))  # ...rendered again as Markdown each time
+
+
+asyncio.run(main())
+'@
+                   run = 'Give me a short Markdown cheat sheet for Python list methods, with a table.'
+                   output = @'
+                        Python List Methods Cheat Sheet
+
+
+ Method                       Description                 Example
+ ─────────────────────────────────────────────────────────────────────────────
+ append(x)                    Adds x to the end           a.append(4)
+ extend(iterable)             Adds all items from an      a.extend([5, 6])
+                              iterable
+ insert(i, x)                 Inserts x at index i        a.insert(0, 9)
+ remove(x)                    Removes first occurrence    a.remove(3)
+                              of x
+ pop(i=-1)                    Removes and returns item    a.pop()
+                              at index i
+ clear()                      Removes all items           a.clear()
+ index(x)                     Returns index of first      a.index(2)
+                              occurrence of x
+ count(x)                     Returns number of           a.count(2)
+                              occurrences of x
+ sort(key=None,               Sorts the list in place     a.sort(reverse=True)
+ reverse=False)
+ reverse()                    Reverses the list in place  a.reverse()
+ copy()                       Returns a shallow copy      b = a.copy()
+'@ }
+                @{ t = 'p'; x = '`Live` keeps an area of the terminal and redraws it on every `update`. Because Markdown must be rendered as a whole (a table only makes sense with all its rows), this script uses `stream_text()` **without** `delta`: each update is the full text so far, rendered again. On screen the heading and table grow line by line; the output above is the final picture. `vertical_overflow="visible"` lets long answers scroll instead of being cut.' }
+
+                @{ t = 'prompt'; k = 2
+                   learn = 'Build a terminal chat with Pydantic AI and Rich: streamed Markdown answers in a panel, conversation history and a token and cost summary at the end.'
+                   label = 'course_code/s08_async_streaming/p145_rich_chat.py'
+                   code = @'
+import asyncio
+
+from pydantic_ai import Agent
+from pydantic_ai.usage import RunUsage
+from rich.console import Console
+from rich.live import Live
+from rich.markdown import Markdown
+from rich.panel import Panel
+
+agent = Agent("anthropic:claude-haiku-5-5",
+              instructions="You are a helpful Python tutor. Answer in short Markdown.")
+console = Console()
+
+
+async def main() -> None:
+    console.print(Panel("Python tutor  ·  type [bold]quit[/bold] to leave", style="cyan"))
+    history, total = [], RunUsage()
+    while True:
+        try:
+            question = console.input("[bold green]you>[/] ").strip()
+        except (KeyboardInterrupt, EOFError):
+            break
+        if question.lower() in {"quit", "exit"}:
+            break
+        if not question:
+            continue
+        with Live(console=console, vertical_overflow="visible") as live:
+            async with agent.run_stream(question, message_history=history) as result:
+                async for text in result.stream_text():
+                    live.update(Panel(Markdown(text), title="tutor", border_style="blue"))
+        history = result.all_messages()
+        total = total + result.usage
+    console.print(f"[dim]{total.requests} requests · {total.total_tokens} tokens · ${total.cost:.5f}[/dim]")
+
+
+asyncio.run(main())
+'@
+                   run = 'What is a list comprehension?  /  Show one with a condition.  /  quit'
+                   output = @'
+┌─────────────────────────────────────────────────────────────────────────────┐
+│ Python tutor  ·  type quit to leave                                         │
+└─────────────────────────────────────────────────────────────────────────────┘
+you> What is a list comprehension?
+┌─────────────────────────────────── tutor ───────────────────────────────────┐
+│ A list comprehension is a concise way to create a list in Python by         │
+│ applying an expression to each item in an iterable, optionally filtering    │
+│ items with a condition.                                                     │
+│                                                                             │
+│ Syntax:                                                                     │
+│                                                                             │
+│                                                                             │
+│  [expression for item in iterable if condition]                             │
+│                                                                             │
+│                                                                             │
+│ Examples:                                                                   │
+│                                                                             │
+│                                                                             │
+│  # Squares of numbers 0-4                                                   │
+│  squares = [x**2 for x in range(5)]                                         │
+│  # [0, 1, 4, 9, 16]                                                         │
+│                                                                             │
+│  # Even numbers only                                                        │
+│  evens = [x for x in range(10) if x % 2 == 0]                               │
+│  # [0, 2, 4, 6, 8]                                                          │
+│                                                                             │
+│  # Equivalent loop                                                          │
+│  squares = []                                                               │
+│  for x in range(5):                                                         │
+│      squares.append(x**2)                                                   │
+│                                                                             │
+│                                                                             │
+│ Why use them: They're shorter and often more readable than a for loop that  │
+│ builds a list step by step.                                                 │
+└─────────────────────────────────────────────────────────────────────────────┘
+you> Show one with a condition.
+┌─────────────────────────────────── tutor ───────────────────────────────────┐
+│                                                                             │
+│  # Keep only words longer than 3 characters                                 │
+│  words = ["hi", "hello", "yes", "python"]                                   │
+│  long_words = [w for w in words if len(w) > 3]                              │
+│  # ['hello', 'python']                                                      │
+│                                                                             │
+└─────────────────────────────────────────────────────────────────────────────┘
+you> quit
+2 requests · 662 tokens · $0.00020
+'@ }
+                @{ t = 'p'; x = 'This is the chat loop of lecture 58 with three upgrades. Answers stream into a `Panel` as Markdown. `message_history=history` keeps the conversation, so "Show one with a condition" was understood as a list comprehension. And the usage of every run is added up with `+`, so the last line shows requests, tokens and cost for the whole session: two questions on Haiku cost a fiftieth of a cent.' }
+                @{ t = 'callout'; kind = 'idea'; title = 'End of Section 8'; lines = @(
+                    'You can now run agents concurrently, stream text, structured output and events, and step through a run node by node. Section 9 adds new kinds of input: images, documents, audio and reasoning models.'
+                ) }
+
+                @{ t = 'h2'; x = 'How to run this lesson' }
+                @{ t = 'code'; label = 'Terminal (PowerShell)'; x = @'
+# 1. Activate the environment (the key is read from .env)
+.venv\Scripts\Activate.ps1
+
+# 2. Rich comes with pydantic-ai; if it is missing, run pip install rich
+python course_code\s08_async_streaming\p144_rich_markdown.py
+python course_code\s08_async_streaming\p145_rich_chat.py
+'@ }
+                @{ t = 'table'; widths = @(4000, 5026); rows = @(
+                    ,@('If you see', 'Do this')
+                    ,@('`ModuleNotFoundError: No module named ''rich''`', 'Run `pip install rich` inside the activated environment.')
+                    ,@('The answer is printed many times instead of in place', 'Your terminal does not support redrawing. Use Windows Terminal or the VS Code terminal.')
+                ) }
+
+                @{ t = 'callout'; kind = 'tip'; title = 'Try it yourself'; lines = @(
+                    '**1.** Add a `/clear` command to Prompt #145 that empties the history.'
+                    '**2.** Show the cost of each answer under its panel, using `result.usage`.'
+                    '**3.** Give the chat the `temperature` tool from Prompt #141, and print a line for each tool call with an `event_stream_handler`.'
+                ) }
+                @{ t = 'h2'; x = 'Key takeaways' }
+                @{ t = 'bullets'; items = @(
+                    'Rich `Live` redraws an area; render the full text each time.'
+                    '`run_stream` plus `message_history` makes a streaming chat.'
+                    'Add up `result.usage` to show the cost of a whole session.'
+                ) }
+            )
+        }
     )
 }
