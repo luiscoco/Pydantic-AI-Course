@@ -155,7 +155,7 @@ $Course = @{
         ) }
         @{ title = 'Reliability and Control'; goal = 'Handle errors, limit costs and keep a human in the loop.'; lectures = @(
             ,@('Errors you will meet and how to handle them', 7, @('UnexpectedModelBehavior', 'ModelHTTPError', 'capture_run_messages for debugging'))
-            ,@('Retries: agent, tool and output', 6, @('Agent-level retries', 'output_retries'))
+            ,@('Retries: agent, tool and output', 6, @('Agent-level retries', 'Output retries'))
             ,@('HTTP retries and rate limits', 6, @('Retrying on rate limits', 'Respecting Retry-After headers'))
             ,@('FallbackModel: switching provider on failure', 6, @('FallbackModel with two providers', 'Choosing which errors trigger a fallback'))
             ,@('Usage limits to control cost', 6, @('request_limit', 'Token limits with UsageLimits'))
@@ -7995,7 +7995,7 @@ message 4: ModelResponse
                     ,@('part_kind', 'Found in', 'Holds')
                     ,@('`user-prompt`', '`ModelRequest`', 'The user''s message')
                     ,@('`tool-return`', '`ModelRequest`', 'Your tool''s result, linked by `tool_call_id`')
-                    ,@('`retry-prompt`', '`ModelRequest`', 'A `ModelRetry` message or a validation error')
+                    ,@('`retry-feedback`', '`ModelRequest`', 'A rejected output: your validator''s `ModelRetry` or a validation error')
                     ,@('`text`', '`ModelResponse`', 'The model''s answer')
                     ,@('`tool-call`', '`ModelResponse`', 'Tool name and arguments')
                     ,@('`thinking`', '`ModelResponse`', 'The model''s reasoning, when it shows it')
@@ -8013,13 +8013,13 @@ python course_code\s07_conversations\p129_message_parts.py
                 @{ t = 'table'; widths = @(4000, 5026); rows = @(
                     ,@('If you see', 'Do this')
                     ,@('No `thinking` part', 'Normal: the model does not always produce one.')
-                    ,@('A `retry-prompt` part', 'A tool raised `ModelRetry` or the output failed validation; the model was asked to try again.')
+                    ,@('A `tool-return` with `outcome=''retried''`, or a `retry-feedback` part', 'A tool raised `ModelRetry`, or the output failed validation; the model was asked to try again (lecture 77). Older versions called both `retry-prompt`.')
                 ) }
 
                 @{ t = 'callout'; kind = 'tip'; title = 'Try it yourself'; lines = @(
                     '**1.** In Prompt #129, also print `msg.timestamp` for each message. How long did the tool round trip take?'
                     '**2.** Build a history by hand: a `ModelRequest` with a `UserPromptPart` and a `ModelResponse` with a `TextPart`, then pass it to `message_history=`.'
-                    '**3.** Run Prompt #87 from lecture 42 and find its `retry-prompt` part.'
+                    '**3.** Run Prompt #87 from lecture 42 and find the `tool-return` part whose `outcome` is `''retried''`.'
                 ) }
                 @{ t = 'h2'; x = 'Key takeaways' }
                 @{ t = 'bullets'; items = @(
@@ -9859,6 +9859,879 @@ python course_code\s09_multimodal\p155_expenses_csv.py
                     'A receipt photo plus an output type gives a validated record.'
                     'Field descriptions and constraints guide the model and check its answer.'
                     '`gather` reads many files at once; `model_dump()` plus `csv.DictWriter` saves them.'
+                ) }
+            )
+        }
+
+        @{
+            n = 76
+            blocks = @(
+                @{ t = 'callout'; kind = 'idea'; title = 'The idea'; lines = @(
+                    'Real agents fail: a model cannot produce a valid answer, a provider rejects a request, a key is wrong. Pydantic AI turns these problems into a few exception classes you can catch. Two matter most: `UnexpectedModelBehavior` when the model did not do what the run needed, and `ModelHTTPError` when the provider answered with an error. When something goes wrong, `capture_run_messages` shows you exactly what happened.'
+                ) }
+
+                @{ t = 'h2'; x = 'Video outline' }
+                @{ t = 'steps'; items = @(
+                    'Prompt #156: an output check that can never pass, and the error it ends with.'
+                    'Prompt #157: a wrong model name and a wrong API key, caught as `ModelHTTPError`.'
+                    'Prompt #158: the messages of the failed run, captured for debugging.'
+                ) }
+
+                @{ t = 'prompt'; k = 1
+                   learn = 'What is UnexpectedModelBehavior in Pydantic AI, when is it raised, and how do I catch it?'
+                   label = 'course_code/s10_reliability/p156_unexpected_model_behavior.py'
+                   code = @'
+from pydantic import BaseModel
+from pydantic_ai import Agent, ModelRetry, UnexpectedModelBehavior
+
+ORDERS = {"ORD-55120": "shipped", "ORD-55121": "in the warehouse"}  # A-1001 is not here
+
+
+class OrderStatus(BaseModel):
+    order_id: str
+    status: str
+
+
+agent = Agent("anthropic:claude-haiku-5-5", output_type=OrderStatus)
+
+
+@agent.output_validator
+def known_order(order: OrderStatus) -> OrderStatus:
+    print(f"  checking {order.order_id!r}")
+    if order.order_id not in ORDERS:
+        raise ModelRetry(f"Order {order.order_id!r} does not exist.")  # ask the model to try again
+    return order
+
+
+try:
+    print(agent.run_sync("Where is my order A-1001?").output)
+except UnexpectedModelBehavior as e:  # the model could not produce a valid answer in time
+    print(f"{type(e).__name__}: {e}")
+'@
+                   run = 'Where is my order A-1001? (A-1001 is not in ORDERS)'
+                   output = @'
+  checking 'A-1001'
+  checking 'A-1001'
+UnexpectedModelBehavior: Exceeded maximum output retries (1)
+'@ }
+                @{ t = 'p'; x = 'The validator rejected `A-1001` because it is not in `ORDERS`. The model was asked to try again, but it had no better order ID to give, so it answered `A-1001` a second time. By default an agent allows **one** output retry, so the run stopped with `UnexpectedModelBehavior: Exceeded maximum output retries (1)`. Without the `try`, the script would crash with a traceback; with it, your app can show a friendly message instead.' }
+
+                @{ t = 'prompt'; k = 2
+                   learn = 'How do I catch provider errors such as a wrong model name or a wrong API key in Pydantic AI with ModelHTTPError?'
+                   label = 'course_code/s10_reliability/p157_model_http_error.py'
+                   code = @'
+from pydantic_ai import Agent, ModelHTTPError
+from pydantic_ai.models.anthropic import AnthropicModel
+from pydantic_ai.providers.anthropic import AnthropicProvider
+
+agents = {
+    "wrong model name": Agent("anthropic:claude-haiku-9-9"),
+    "wrong API key": Agent(AnthropicModel("claude-haiku-5-5", provider=AnthropicProvider(api_key="sk-ant-wrong"))),
+    "all correct": Agent("anthropic:claude-haiku-5-5"),
+}
+
+for label, agent in agents.items():
+    try:
+        print(f"{label:<17} OK: {agent.run_sync('Say hi in three words.').output}")
+    except ModelHTTPError as e:  # the provider answered with an HTTP error status
+        print(f"{label:<17} {type(e).__name__}  status={e.status_code}  model={e.model_name}")
+        print(f"{'':<17} provider says: {e.body['error']['message']}")  # the response body, as a dict
+'@
+                   run = 'Say hi in three words. (wrong model name, wrong API key, all correct)'
+                   output = @'
+wrong model name  ModelNotFoundError  status=404  model=claude-haiku-9-9
+                  provider says: model: claude-haiku-9-9
+wrong API key     ModelAuthenticationError  status=401  model=claude-haiku-5-5
+                  provider says: invalid x-api-key
+all correct       OK: Hello there, friend!
+'@ }
+                @{ t = 'p'; x = 'Both failures were caught by one `except ModelHTTPError`, but each has its own class: `ModelNotFoundError` (404) and `ModelAuthenticationError` (401). The error keeps the HTTP status, the model name and the providers response body as a dict, so you can log it or decide what to do. The third agent shows that nothing is wrong with the code itself.' }
+                @{ t = 'table'; widths = @(3400, 1200, 4426); rows = @(
+                    ,@('Class', 'Status', 'Meaning')
+                    ,@('`ModelAuthenticationError`', '401', 'Wrong or missing API key')
+                    ,@('`ModelNotFoundError`', '404', 'No such model, or no access to it')
+                    ,@('`ModelRequestRejectedError`', '400', 'The request is invalid, for example unsupported content')
+                    ,@('`ModelRateLimitError`', '429', 'Too many requests: wait and retry (lecture 78)')
+                    ,@('`ModelServerError`', '5xx', 'A problem on the providers side: retry, or fall back (lecture 79)')
+                ) }
+
+                @{ t = 'prompt'; k = 3
+                   learn = 'How do I see the messages of a Pydantic AI run that failed with an exception? Show capture_run_messages.'
+                   label = 'course_code/s10_reliability/p158_capture_run_messages.py'
+                   code = @'
+from pydantic import BaseModel
+from pydantic_ai import Agent, ModelRetry, UnexpectedModelBehavior, capture_run_messages
+
+ORDERS = {"ORD-55120": "shipped", "ORD-55121": "in the warehouse"}
+
+
+class OrderStatus(BaseModel):
+    order_id: str
+    status: str
+
+
+agent = Agent("anthropic:claude-haiku-5-5", output_type=OrderStatus)
+
+
+@agent.output_validator
+def known_order(order: OrderStatus) -> OrderStatus:
+    if order.order_id not in ORDERS:
+        raise ModelRetry(f"Order {order.order_id!r} does not exist.")
+    return order
+
+
+with capture_run_messages() as messages:  # filled in while the run happens, even if it fails
+    try:
+        agent.run_sync("Where is my order A-1001?")
+    except UnexpectedModelBehavior as e:
+        print(f"run failed: {e}\n")
+
+for i, msg in enumerate(messages, 1):  # every message of the run, up to the failure
+    for part in msg.parts:
+        if part.part_kind == "tool-call":
+            detail = f"{part.tool_name}({part.args_as_dict()})"
+        elif part.part_kind == "retry-feedback":
+            detail = f"{part.content}  <- your validator's ModelRetry"
+        else:
+            detail = str(part.content)[:60]
+        print(f"{i}. {type(msg).__name__:<14} {part.part_kind:<15} {detail}")
+'@
+                   run = 'The failing run of Prompt #156'
+                   output = @'
+run failed: Exceeded maximum output retries (1)
+
+1. ModelRequest   user-prompt     Where is my order A-1001?
+2. ModelResponse  text            {"order_id": "A-1001", "status": "Unable to look up order st
+3. ModelRequest   retry-feedback  Order 'A-1001' does not exist.  <- your validator's ModelRetry
+4. ModelResponse  text            {"order_id": "A-1001", "status": "Order A-1001 does not exis
+'@ }
+                @{ t = 'p'; x = '`capture_run_messages()` fills the list while the run happens, so it still holds the messages after an exception. They explain the failure: the model answered honestly that it could not find the order, the validators `ModelRetry` came back as a `retry-feedback` part, and the second answer was the same. The model behaved well; the design was the problem, because no answer could ever pass the check.' }
+
+                @{ t = 'h2'; x = 'How to run this lesson' }
+                @{ t = 'code'; label = 'Terminal (PowerShell)'; x = @'
+# 1. Activate the environment (the key is read from .env)
+.venv\Scripts\Activate.ps1
+
+# 2. Run the three scripts
+python course_code\s10_reliability\p156_unexpected_model_behavior.py
+python course_code\s10_reliability\p157_model_http_error.py
+python course_code\s10_reliability\p158_capture_run_messages.py
+'@ }
+                @{ t = 'table'; widths = @(4000, 5026); rows = @(
+                    ,@('If you see', 'Do this')
+                    ,@('`ModelNotFoundError ... Did you mean anthropic:claude-haiku-5-5?`', 'A typo in the model name. The error suggests the closest known name.')
+                    ,@('`ModelAuthenticationError: status_code: 401`', 'Check the API key in `.env`, and that `load_dotenv()` runs before the agent is created.')
+                ) }
+
+                @{ t = 'callout'; kind = 'tip'; title = 'Try it yourself'; lines = @(
+                    '**1.** In Prompt #156, add "A-1001" to `ORDERS`. What does the run return now?'
+                    '**2.** In Prompt #157, catch `ModelAuthenticationError` separately and print "Check your API key".'
+                    '**3.** In Prompt #158, also print `msg.timestamp` for each message.'
+                ) }
+                @{ t = 'h2'; x = 'Key takeaways' }
+                @{ t = 'bullets'; items = @(
+                    '`UnexpectedModelBehavior`: the model could not give the run what it needed.'
+                    '`ModelHTTPError` and its subclasses: the provider answered with an error status.'
+                    '`capture_run_messages` shows what happened in a failed run.'
+                ) }
+            )
+        }
+
+        @{
+            n = 77
+            blocks = @(
+                @{ t = 'callout'; kind = 'idea'; title = 'The idea'; lines = @(
+                    'A retry gives the model another chance. When a tool raises `ModelRetry`, or the output fails validation, Pydantic AI sends the problem back to the model and lets it try again, until a **retry budget** runs out. The budget is 1 by default. `retries=` on the agent sets it: an `int` for tools and output together, or a dict such as `{"output": 3}` for each one separately.'
+                ) }
+
+                @{ t = 'h2'; x = 'Video outline' }
+                @{ t = 'steps'; items = @(
+                    'Prompt #159: a flaky warehouse tool, with 1 and with 3 retries.'
+                    'Prompt #160: an output check that rejects names that are too long.'
+                ) }
+
+                @{ t = 'prompt'; k = 1
+                   learn = 'How do agent-level retries work in Pydantic AI? Show a flaky tool that raises ModelRetry, with retries=1 and retries=3.'
+                   label = 'course_code/s10_reliability/p159_agent_retries.py'
+                   code = @'
+from pydantic_ai import Agent, ModelRetry, RunContext, UnexpectedModelBehavior
+
+calls = 0
+
+
+def stock_level(ctx: RunContext, item_id: int) -> int:
+    """Units of an item in the warehouse."""
+    global calls
+    calls += 1
+    print(f"  attempt {ctx.retry + 1} of stock_level({item_id})")  # ctx.retry: retries so far
+    if calls % 3 != 0:  # the first two calls of every three fail
+        raise ModelRetry("The warehouse API timed out. Please try again.")
+    return 17
+
+
+for retries in [1, 3]:
+    calls = 0
+    agent = Agent("anthropic:claude-haiku-5-5", instructions="Answer in one sentence. If a tool fails, call it again.",
+                  tools=[stock_level], retries=retries)  # retries: per tool, and for the output
+    print(f"retries={retries}")
+    try:
+        print("  ->", agent.run_sync("What's the stock level of item 42?").output)
+    except UnexpectedModelBehavior as e:
+        print("  ->", e)
+'@
+                   run = 'Whats the stock level of item 42? (the tool fails twice, then works)'
+                   output = @'
+retries=1
+  attempt 1 of stock_level(42)
+  attempt 2 of stock_level(42)
+  -> Tool 'stock_level' exceeded max retries count of 1. Consider raising the retry limit, or see the docs on tool retries: https://pydantic.dev/docs/ai/tools-toolsets/tools-advanced/#tool-retries
+retries=3
+  attempt 1 of stock_level(42)
+  attempt 2 of stock_level(42)
+  attempt 3 of stock_level(42)
+  -> Item 42 has 17 units in stock.
+'@ }
+                @{ t = 'p'; x = 'With `retries=1`, the tool failed twice: the first failure used the one retry, the second ended the run with `Tool stock_level exceeded max retries count of 1`. With `retries=3`, the third attempt worked and the agent answered. `ctx.retry` tells the tool which attempt it is on. Note the instructions: without "If a tool fails, call it again", Haiku gave up after the first failure and asked the user whether to try again. The model decides whether to call a tool again; the budget only sets the maximum.' }
+
+                @{ t = 'prompt'; k = 2
+                   learn = 'How do I give a Pydantic AI agent more output retries, so it can fix an answer that fails validation?'
+                   label = 'course_code/s10_reliability/p160_output_retries.py'
+                   code = @'
+from pydantic import BaseModel
+from pydantic_ai import Agent, ModelRetry
+from pydantic_ai.messages import is_retry
+
+
+class ShopName(BaseModel):
+    name: str
+
+
+# retries={"output": 3}: up to 3 extra tries when the output is rejected (tools keep the default of 1)
+agent = Agent("anthropic:claude-haiku-5-5", output_type=ShopName, retries={"output": 3},
+              instructions="Suggest long, descriptive names.")  # a bad instruction: names get too long
+
+
+@agent.output_validator
+def fits_the_sign(shop: ShopName) -> ShopName:
+    if len(shop.name) > 12:
+        raise ModelRetry(f"{shop.name!r} has {len(shop.name)} characters; the sign fits 12.")
+    return shop
+
+
+result = agent.run_sync("Suggest a name for a coffee shop next to a library.")
+
+for msg in result.all_messages():
+    for part in msg.parts:
+        if is_retry(part):  # a rejection Pydantic AI sent back to the model
+            print(f"  rejected: {part.content}")
+print("final name:", result.output.name, "| requests:", result.usage.requests)
+'@
+                   run = 'Suggest a name for a coffee shop next to a library. (the sign fits 12 characters)'
+                   output = @'
+  rejected: 'The Quiet Page Coffee House & Reading Nook, Where Espresso Meets Chapter and Verse' has 82 characters; the sign fits 12.
+  rejected: 'The Bookmark Brew: A Cozy Espresso Bar and Reading Room Beside the Public Library, Serving Hand-Pulled Lattes, Fresh Pastries, and Quiet Corners for Readers and Writers' has 168 characters; the sign fits 12.
+final name: The Bookmark | requests: 3
+'@ }
+                @{ t = 'p'; x = 'The instructions asked for long names, so the first two answers (82 and 168 characters) were rejected. Each rejection went back to the model with the reason, and the third answer, "The Bookmark", has exactly 12 characters. That took 3 requests, the first answer plus 2 retries, inside the budget of `retries={"output": 3}`. With the default budget of 1, this run would have failed.' }
+                @{ t = 'table'; widths = @(3700, 5326); rows = @(
+                    ,@('Setting', 'Effect')
+                    ,@('`Agent(..., retries=3)`', 'Tools and output: 3 retries each')
+                    ,@('`Agent(..., retries={"output": 3})`', 'Only the output budget; tools keep 1')
+                    ,@('`@agent.tool_plain(retries=5)`', 'A budget for one tool')
+                    ,@('`agent.run_sync(..., retries={"tools": 2})`', 'A budget for one run')
+                ) }
+                @{ t = 'callout'; kind = 'warn'; title = 'output_retries is gone'; lines = @(
+                    'Older tutorials write `Agent(..., output_retries=3)`. In this version that raises `TypeError: Agent.__init__() got an unexpected keyword argument output_retries`. Use `retries={"output": 3}`.'
+                ) }
+
+                @{ t = 'h2'; x = 'How to run this lesson' }
+                @{ t = 'code'; label = 'Terminal (PowerShell)'; x = @'
+# 1. Activate the environment (the key is read from .env)
+.venv\Scripts\Activate.ps1
+
+# 2. Both scripts make several requests on purpose
+python course_code\s10_reliability\p159_agent_retries.py
+python course_code\s10_reliability\p160_output_retries.py
+'@ }
+                @{ t = 'table'; widths = @(4000, 5026); rows = @(
+                    ,@('If you see', 'Do this')
+                    ,@('`exceeded max retries count of 1`', 'Raise the budget with `retries=`, or fix the reason the tool keeps failing.')
+                    ,@('`Exceeded maximum output retries`', 'Raise `retries={"output": N}`, or make the instructions and the checks agree.')
+                ) }
+
+                @{ t = 'callout'; kind = 'tip'; title = 'Try it yourself'; lines = @(
+                    '**1.** In Prompt #159, remove "If a tool fails, call it again." from the instructions. What does the agent do now?'
+                    '**2.** In Prompt #160, change the instructions to "Suggest short names." How many requests are needed now?'
+                    '**3.** Give `stock_level` its own budget with `@agent.tool(retries=5)` and set the agent to `retries=1`.'
+                ) }
+                @{ t = 'h2'; x = 'Key takeaways' }
+                @{ t = 'bullets'; items = @(
+                    'Retries give the model another chance after `ModelRetry` or a validation error.'
+                    'The default budget is 1; set it with `retries=` as an `int` or a dict.'
+                    'Every retry is another request: retries cost tokens and time.'
+                ) }
+            )
+        }
+
+        @{
+            n = 78
+            blocks = @(
+                @{ t = 'callout'; kind = 'idea'; title = 'The idea'; lines = @(
+                    'Lecture 77 retried the **models** mistakes. This lecture retries **network** problems: a provider that answers `429 Too Many Requests` or `503 Service Unavailable`. These retries happen below the agent, in the HTTP client: the request is simply sent again after a pause, and the agent never notices. The provider SDKs do this by default; a retrying transport gives you full control, including respecting the `Retry-After` header.'
+                ) }
+
+                @{ t = 'h2'; x = 'Video outline' }
+                @{ t = 'steps'; items = @(
+                    'Prompt #161: the SDKs own retries absorb two rate-limit errors.'
+                    'Prompt #162: a retrying transport that waits exactly as long as `Retry-After` says.'
+                ) }
+
+                @{ t = 'prompt'; k = 1
+                   learn = 'How does Pydantic AI retry requests that fail with 429 rate limit errors? How do I change the number of retries?'
+                   label = 'course_code/s10_reliability/p161_rate_limit_retries.py'
+                   code = @'
+import time
+
+import httpx2
+from pydantic_ai import Agent, ModelRateLimitError
+from pydantic_ai.models.anthropic import AnthropicModel
+from pydantic_ai.providers.anthropic import AnthropicProvider
+
+start = time.perf_counter()
+
+
+class BusyServer(httpx2.AsyncBaseTransport):
+    """Answers the first `fail` requests with 429 Too Many Requests, then lets requests through."""
+
+    def __init__(self, fail: int):
+        self.fail, self.real = fail, httpx2.AsyncHTTPTransport()
+
+    async def handle_async_request(self, request: httpx2.Request) -> httpx2.Response:
+        if self.fail > 0:
+            self.fail -= 1
+            print(f"  {time.perf_counter() - start:4.1f}s  429 Too Many Requests")
+            return httpx2.Response(429, json={"type": "error", "error": {
+                "type": "rate_limit_error", "message": "Simulated rate limit"}})
+        print(f"  {time.perf_counter() - start:4.1f}s  request sent to Anthropic")
+        return await self.real.handle_async_request(request)
+
+
+def make_agent(fail: int) -> Agent:
+    provider = AnthropicProvider(http_client=httpx2.AsyncClient(transport=BusyServer(fail)))
+    return Agent(AnthropicModel("claude-haiku-5-5", provider=provider))
+
+
+for max_retries in [2, 0]:  # 2 is the SDK's default
+    start = time.perf_counter()
+    print(f"max_retries={max_retries}")
+    try:
+        result = make_agent(fail=2).run_sync("Say hello in one short sentence.",
+                                             model_settings={"max_retries": max_retries})
+        print("  ->", result.output)
+    except ModelRateLimitError as e:
+        print(f"  -> {type(e).__name__}: status {e.status_code}")
+'@
+                   run = 'Say hello in one short sentence. (the first two requests get a 429)'
+                   output = @'
+max_retries=2
+   0.1s  429 Too Many Requests
+   0.5s  429 Too Many Requests
+   1.5s  request sent to Anthropic
+  -> Hello, nice to meet you!
+max_retries=0
+   0.0s  429 Too Many Requests
+  -> ModelRateLimitError: status 429
+'@ }
+                @{ t = 'p'; x = 'A real rate limit is hard to trigger on purpose, so `BusyServer`, a small transport, answers the first two requests with `429` itself and lets the third one through to Anthropic. With the default `max_retries=2`, the Anthropic SDK waited a moment (0.4 s, then 1 s), tried again and succeeded: the agent saw nothing but the answer. With `max_retries=0`, the first 429 reached your code as `ModelRateLimitError`.' }
+
+                @{ t = 'prompt'; k = 2
+                   learn = 'How do I make Pydantic AI respect the Retry-After header when a provider rate-limits my requests? Show AsyncHTTPX2TenacityTransport with wait_retry_after.'
+                   label = 'course_code/s10_reliability/p162_retry_after.py'
+                   code = @'
+import time
+
+import httpx2
+from pydantic_ai import Agent
+from pydantic_ai.models.anthropic import AnthropicModel
+from pydantic_ai.providers.anthropic import AnthropicProvider
+from pydantic_ai.retries import AsyncHTTPX2TenacityTransport, RetryConfig, wait_retry_after
+from tenacity import retry_if_exception_type, stop_after_attempt
+
+start = time.perf_counter()
+
+
+class BusyServer(httpx2.AsyncBaseTransport):
+    """Answers the first `fail` requests with 429 and a Retry-After header, then lets requests through."""
+
+    def __init__(self, fail: int):
+        self.fail, self.real = fail, httpx2.AsyncHTTPTransport()
+
+    async def handle_async_request(self, request: httpx2.Request) -> httpx2.Response:
+        if self.fail > 0:
+            self.fail -= 1
+            print(f"  {time.perf_counter() - start:4.1f}s  429, Retry-After: 3")
+            return httpx2.Response(429, headers={"retry-after": "3"}, json={"type": "error", "error": {
+                "type": "rate_limit_error", "message": "Simulated rate limit"}})
+        print(f"  {time.perf_counter() - start:4.1f}s  request sent to Anthropic")
+        return await self.real.handle_async_request(request)
+
+
+transport = AsyncHTTPX2TenacityTransport(
+    RetryConfig(
+        retry=retry_if_exception_type(httpx2.HTTPStatusError),  # retry on HTTP error statuses...
+        wait=wait_retry_after(max_wait=60),  # ...waiting as long as Retry-After says (at most 60 s)
+        stop=stop_after_attempt(5),  # ...and give up after 5 attempts
+        reraise=True,
+    ),
+    wrapped=BusyServer(fail=2),
+    validate_response=lambda r: r.raise_for_status() if r.status_code == 429 else None,
+)
+provider = AnthropicProvider(http_client=httpx2.AsyncClient(transport=transport))
+agent = Agent(AnthropicModel("claude-haiku-5-5", provider=provider),
+              model_settings={"max_retries": 0})  # the transport does the retrying, not the SDK
+
+result = agent.run_sync("Say hello in one short sentence.")
+print(f"  {time.perf_counter() - start:4.1f}s  answer: {result.output}")
+'@
+                   run = 'Say hello in one short sentence. (two 429s with Retry-After: 3)'
+                   output = @'
+   0.1s  429, Retry-After: 3
+   3.2s  429, Retry-After: 3
+   6.2s  request sent to Anthropic
+   6.9s  answer: Hello, how are you today?
+'@ }
+                @{ t = 'p'; x = 'This time the 429 responses carried `Retry-After: 3`, the providers way of saying "come back in 3 seconds". `wait_retry_after` read the header and waited exactly 3 seconds before each new attempt; without the header it would use exponential backoff. `stop_after_attempt(5)` caps the attempts. The SDKs own retries are off (`max_retries: 0`) so that only one layer retries.' }
+                @{ t = 'table'; widths = @(2700, 6326); rows = @(
+                    ,@('Piece', 'Role')
+                    ,@('`AsyncHTTPX2TenacityTransport`', 'Sends each request, and retries it following the `RetryConfig`')
+                    ,@('`validate_response`', 'Turns a response you want to retry (here 429) into an exception')
+                    ,@('`retry_if_exception_type(...)`', 'Which exceptions to retry')
+                    ,@('`wait_retry_after(max_wait=60)`', 'Wait as long as `Retry-After` says, at most 60 s')
+                    ,@('`stop_after_attempt(5)`', 'Give up after 5 attempts')
+                ) }
+                @{ t = 'callout'; kind = 'warn'; title = 'Retry in one layer'; lines = @(
+                    'Retries multiply: 2 SDK retries inside 5 transport attempts can send the same request 15 times. Choose one layer, the SDKs `max_retries` for simple cases or a transport for full control, and turn the other off.'
+                ) }
+
+                @{ t = 'h2'; x = 'How to run this lesson' }
+                @{ t = 'code'; label = 'Terminal (PowerShell)'; x = @'
+# 1. Activate the environment (the key is read from .env; the 429s are simulated)
+.venv\Scripts\Activate.ps1
+
+# 2. Prompt #162 waits about 6 seconds on purpose
+python course_code\s10_reliability\p161_rate_limit_retries.py
+python course_code\s10_reliability\p162_retry_after.py
+'@ }
+                @{ t = 'table'; widths = @(4000, 5026); rows = @(
+                    ,@('If you see', 'Do this')
+                    ,@('`ModuleNotFoundError: No module named tenacity`', 'Run `pip install "pydantic-ai-slim[retries]"`.')
+                    ,@('The run waits for minutes', 'The server sent a long `Retry-After`. Lower `max_wait` and handle the error yourself.')
+                ) }
+
+                @{ t = 'callout'; kind = 'tip'; title = 'Try it yourself'; lines = @(
+                    '**1.** In Prompt #161, make `BusyServer` fail 3 times with `max_retries=2`. What happens?'
+                    '**2.** In Prompt #162, remove the `retry-after` header. How long are the pauses now?'
+                    '**3.** Add `before_sleep=lambda s: print("retrying...")` to the `RetryConfig`.'
+                ) }
+                @{ t = 'h2'; x = 'Key takeaways' }
+                @{ t = 'bullets'; items = @(
+                    'Network errors such as 429 and 503 are retried in the HTTP layer, below the agent.'
+                    'The SDKs retry twice by default; `max_retries` in model settings changes it.'
+                    'A tenacity transport with `wait_retry_after` respects the providers `Retry-After`.'
+                ) }
+            )
+        }
+
+        @{
+            n = 79
+            blocks = @(
+                @{ t = 'callout'; kind = 'idea'; title = 'The idea'; lines = @(
+                    'Even with retries, a provider can be down for minutes. A `FallbackModel` holds a list of models: it uses the first one, and when that one fails, it moves on to the next. Your agent keeps answering, through another provider if needed. With `fallback_on` you choose which problems count as a failure.'
+                ) }
+
+                @{ t = 'h2'; x = 'Video outline' }
+                @{ t = 'steps'; items = @(
+                    'Prompt #163: Claude is "down", so OpenAI answers.'
+                    'Prompt #164: fall back only on temporary errors, or when an answer is cut off.'
+                ) }
+
+                @{ t = 'prompt'; k = 1
+                   learn = 'How do I use FallbackModel in Pydantic AI to switch to another provider when the first one fails?'
+                   label = 'course_code/s10_reliability/p163_fallback_model.py'
+                   code = @'
+from pydantic_ai import Agent
+from pydantic_ai.models.anthropic import AnthropicModel
+from pydantic_ai.models.fallback import FallbackModel
+from pydantic_ai.providers.anthropic import AnthropicProvider
+
+# To simulate an outage, the first model gets a wrong key: every request to it fails
+broken_claude = AnthropicModel("claude-haiku-5-5", provider=AnthropicProvider(api_key="sk-ant-wrong"))
+
+model = FallbackModel(broken_claude, "openai:gpt-5.6-luna")  # try in order, move on when one fails
+agent = Agent(model, instructions="Answer in one sentence.")
+
+result = agent.run_sync("What is the capital of Australia?")
+print(result.output)
+print("answered by:", result.response.model_name)  # the failed attempt leaves no trace in the history
+'@
+                   run = 'What is the capital of Australia? (Claude has a wrong API key)'
+                   output = @'
+The capital of Australia is Canberra.
+answered by: gpt-5.6-luna
+'@ }
+                @{ t = 'p'; x = 'To simulate an outage, the Claude model got a wrong API key. Its request failed with a 401, so the `FallbackModel` sent the same request to OpenAI, which answered. Nothing in the agent changed: a `FallbackModel` is used wherever a model is. The history records only the successful response. If every model fails, you get a `FallbackExceptionGroup` with all the errors.' }
+
+                @{ t = 'prompt'; k = 2
+                   learn = 'How do I choose which errors make a Pydantic AI FallbackModel switch to the next model, with fallback_on?'
+                   label = 'course_code/s10_reliability/p164_fallback_on.py'
+                   code = @'
+from pydantic_ai import Agent, ModelHTTPError, ModelRateLimitError, OutputTokenLimitExceeded
+from pydantic_ai.exceptions import ModelUnavailableError
+from pydantic_ai.models.anthropic import AnthropicModel
+from pydantic_ai.models.fallback import FallbackModel
+from pydantic_ai.providers.anthropic import AnthropicProvider
+
+question = "List the planets of the solar system with one fact about each."
+
+# 1. Fall back only on temporary problems. A wrong API key is our bug: we want to see it, not hide it
+broken_claude = AnthropicModel("claude-haiku-5-5", provider=AnthropicProvider(api_key="sk-ant-wrong"))
+only_temporary = FallbackModel(broken_claude, "openai:gpt-5.6-luna",
+                               fallback_on=(ModelRateLimitError, ModelUnavailableError))
+try:
+    Agent(only_temporary).run_sync(question)
+except ModelHTTPError as e:
+    print(f"1. no fallback: {type(e).__name__} (status {e.status_code})")
+
+# 2. Also fall back when an answer is cut off by the token limit
+short_claude = AnthropicModel("claude-haiku-5-5", settings={"max_tokens": 40})  # far too short
+with_cutoff = FallbackModel(short_claude, "openai:gpt-5.6-luna",
+                            fallback_on=(ModelRateLimitError, ModelUnavailableError, OutputTokenLimitExceeded))
+result = Agent(with_cutoff).run_sync(question)
+print(f"2. answered by {result.response.model_name}: {len(result.output)} characters, "
+      f"finish reason {result.response.finish_reason!r}")
+'@
+                   run = 'List the planets of the solar system with one fact about each.'
+                   output = @'
+1. no fallback: ModelAuthenticationError (status 401)
+2. answered by gpt-5.6-luna: 589 characters, finish reason 'stop'
+'@ }
+                @{ t = 'p'; x = 'By default, any `ModelAPIError` triggers a fallback, even a wrong API key, which is a bug you would rather see. In case 1, `fallback_on` lists only temporary problems, so the 401 was raised as `ModelAuthenticationError`. In case 2, the Claude model was limited to 40 output tokens (settings on one model), its answer was cut off, and `OutputTokenLimitExceeded` in `fallback_on` sent the request to OpenAI, which finished it.' }
+                @{ t = 'table'; widths = @(3300, 5726); rows = @(
+                    ,@('`fallback_on=`', 'Falls back when')
+                    ,@('(default)', 'Any `ModelAPIError`: rate limits, server errors, wrong keys...')
+                    ,@('`(ModelRateLimitError, ModelUnavailableError)`', 'Only temporary problems')
+                    ,@('`OutputTokenLimitExceeded`', 'A response was cut off by the token limit')
+                    ,@('A function `(exc) -> bool`', 'Your own rule')
+                ) }
+
+                @{ t = 'h2'; x = 'How to run this lesson' }
+                @{ t = 'code'; label = 'Terminal (PowerShell)'; x = @'
+# 1. Activate the environment (ANTHROPIC_API_KEY and OPENAI_API_KEY are read from .env)
+.venv\Scripts\Activate.ps1
+
+# 2. Both scripts need OPENAI_API_KEY as the fallback
+python course_code\s10_reliability\p163_fallback_model.py
+python course_code\s10_reliability\p164_fallback_on.py
+'@ }
+                @{ t = 'table'; widths = @(4000, 5026); rows = @(
+                    ,@('If you see', 'Do this')
+                    ,@('`FallbackExceptionGroup`', 'Every model failed. Print the group: it holds one error per model.')
+                    ,@('A fallback hides a bug', 'Leave errors such as `ModelAuthenticationError` out of `fallback_on`.')
+                ) }
+
+                @{ t = 'callout'; kind = 'tip'; title = 'Try it yourself'; lines = @(
+                    '**1.** Give both models in Prompt #163 a wrong key and print the `FallbackExceptionGroup`.'
+                    '**2.** Add a third model to Prompt #163: `"anthropic:claude-sonnet-5-5"`. Which one answers?'
+                    '**3.** In Prompt #164, write `fallback_on=lambda e: isinstance(e, ModelHTTPError) and e.status_code >= 500`.'
+                ) }
+                @{ t = 'h2'; x = 'Key takeaways' }
+                @{ t = 'bullets'; items = @(
+                    'A `FallbackModel` tries its models in order until one works.'
+                    'By default any API error falls back; narrow it with `fallback_on`.'
+                    'Combine it with HTTP retries: retry a little, then fall back.'
+                ) }
+            )
+        }
+
+        @{
+            n = 80
+            blocks = @(
+                @{ t = 'callout'; kind = 'idea'; title = 'The idea'; lines = @(
+                    'An agent that loops can make many requests and spend real money. `UsageLimits` sets hard limits for one run: requests, tool calls, input, output or total tokens, even cost. When a limit is reached, the run stops with `UsageLimitExceeded`. Every run already has one limit: at most 50 requests.'
+                ) }
+
+                @{ t = 'h2'; x = 'Video outline' }
+                @{ t = 'steps'; items = @(
+                    'Prompt #165: a dice game stopped after 4 requests.'
+                    'Prompt #166: output, input and total token limits, and when each is checked.'
+                ) }
+
+                @{ t = 'prompt'; k = 1
+                   learn = 'How do I limit the number of model requests in a Pydantic AI run with UsageLimits(request_limit=...)?'
+                   label = 'course_code/s10_reliability/p165_request_limit.py'
+                   code = @'
+import random
+
+from pydantic_ai import Agent, UsageLimitExceeded, UsageLimits
+
+agent = Agent("anthropic:claude-haiku-5-5", instructions="Roll one die at a time.")
+random.seed(3)  # the same rolls every time, so the run is repeatable
+
+
+@agent.tool_plain
+def roll_die() -> int:
+    """Roll one six-sided die."""
+    value = random.randint(1, 6)
+    print(f"  rolled {value}")
+    return value
+
+
+try:
+    result = agent.run_sync("Roll the die until you get a six.",
+                            usage_limits=UsageLimits(request_limit=4))  # default: 50
+    print(result.output)
+except UsageLimitExceeded as e:
+    print(f"stopped: {str(e).split('.')[0]}")
+'@
+                   run = 'Roll the die until you get a six.'
+                   output = @'
+  rolled 2
+  rolled 5
+  rolled 5
+  rolled 2
+stopped: The next request would exceed the request_limit of 4
+'@ }
+                @{ t = 'p'; x = 'Each roll needed a model request, and no six came up in four rolls (`random.seed(3)` makes the rolls repeatable). Before sending the fifth request, Pydantic AI checked the limit and stopped the run. The check happens **before** the request, so the stopped request cost nothing. The default limit of 50 is a safety net; set a lower one for agents that should finish in a few steps.' }
+
+                @{ t = 'prompt'; k = 2
+                   learn = 'How do I limit tokens in a Pydantic AI run with UsageLimits? What is the difference between input, output and total token limits?'
+                   label = 'course_code/s10_reliability/p166_token_limits.py'
+                   code = @'
+from pydantic_ai import Agent, UsageLimitExceeded, UsageLimits, capture_run_messages
+
+agent = Agent("anthropic:claude-haiku-5-5")
+prompt = "Write a 1000-word story about a lighthouse keeper."
+long_prompt = "Summarize this report in one sentence:\n" + "Sales grew in every region. " * 400
+
+tests = [
+    ("output_tokens_limit=300", prompt, UsageLimits(output_tokens_limit=300)),
+    ("input_tokens_limit=500, checked before sending", long_prompt,
+     UsageLimits(input_tokens_limit=500, count_tokens_before_request=True)),
+    ("total_tokens_limit=5000", prompt, UsageLimits(total_tokens_limit=5000)),
+]
+
+for label, text, limits in tests:
+    with capture_run_messages() as messages:
+        try:
+            result = agent.run_sync(text, usage_limits=limits)
+            print(f"{label}\n  OK: {result.usage.total_tokens} tokens, ${result.usage.cost:.5f}")
+        except UsageLimitExceeded as e:
+            responses = sum(1 for m in messages if m.kind == "response")
+            print(f"{label}\n  stopped: {str(e).split('.')[0]} (responses received: {responses})")
+'@
+                   run = 'Write a 1000-word story about a lighthouse keeper. (three kinds of limits)'
+                   output = @'
+output_tokens_limit=300
+  stopped: Exceeded the output_tokens_limit of 300 (output_tokens=2198) (responses received: 1)
+input_tokens_limit=500, checked before sending
+  stopped: The next request would exceed the input_tokens_limit of 500 (input_tokens=3621) (responses received: 0)
+total_tokens_limit=5000
+  OK: 3413 tokens, $0.00170
+'@ }
+                @{ t = 'p'; x = 'Token limits are checked at different moments. The output limit is checked **after** the response: the model had already written 2,198 tokens when the run stopped, and you pay for them. To stop a model while it writes, use the `max_tokens` setting. With `count_tokens_before_request=True`, the input limit is checked **before** sending: the provider counted 3,621 tokens and no response was ever requested. The total limit of 5,000 was not reached, so that run finished normally.' }
+                @{ t = 'table'; widths = @(3300, 5726); rows = @(
+                    ,@('`UsageLimits(...)`', 'Stops the run when')
+                    ,@('`request_limit=4`', 'The next request would be number 5 (default limit: 50)')
+                    ,@('`tool_calls_limit=10`', 'The model asks for more than 10 tool calls')
+                    ,@('`input_tokens_limit`, `output_tokens_limit`, `total_tokens_limit`', 'The runs tokens pass the limit')
+                    ,@('`cost_limit=Decimal("0.05")`', 'The runs estimated cost passes the limit')
+                    ,@('`count_tokens_before_request=True`', 'Check input tokens before sending, not after')
+                ) }
+
+                @{ t = 'h2'; x = 'How to run this lesson' }
+                @{ t = 'code'; label = 'Terminal (PowerShell)'; x = @'
+# 1. Activate the environment (the key is read from .env)
+.venv\Scripts\Activate.ps1
+
+# 2. Prompt #166 writes a long story once (a fraction of a cent)
+python course_code\s10_reliability\p165_request_limit.py
+python course_code\s10_reliability\p166_token_limits.py
+'@ }
+                @{ t = 'table'; widths = @(4000, 5026); rows = @(
+                    ,@('If you see', 'Do this')
+                    ,@('`UsageLimitExceeded: The next request would exceed the request_limit of 50`', 'The agent loops. Check its tools and instructions, or raise the limit on purpose.')
+                    ,@('You paid for tokens after the limit', 'Output limits are checked after a response. Also set `max_tokens` in the model settings.')
+                ) }
+
+                @{ t = 'callout'; kind = 'tip'; title = 'Try it yourself'; lines = @(
+                    '**1.** In Prompt #165, change the seed until the agent gets a six within the limit.'
+                    '**2.** Add `UsageLimits(cost_limit=Decimal("0.001"))` to the story in Prompt #166.'
+                    '**3.** Pass the same `usage_limits` to every run of the chat loop from lecture 58.'
+                ) }
+                @{ t = 'h2'; x = 'Key takeaways' }
+                @{ t = 'bullets'; items = @(
+                    '`UsageLimits` caps requests, tool calls, tokens and cost for one run.'
+                    'Request limits are checked before sending; output limits after the response.'
+                    'Every run has a default limit of 50 requests.'
+                ) }
+            )
+        }
+
+        @{
+            n = 81
+            blocks = @(
+                @{ t = 'callout'; kind = 'idea'; title = 'The idea'; lines = @(
+                    'Some actions should never happen without a human: deleting files, sending money, emailing customers. Mark such a tool with `requires_approval=True` (or raise `ApprovalRequired` inside it), add `DeferredToolRequests` to the output type, and the run **pauses** instead of running the tool. Your app asks a person, then resumes the run with their decisions.'
+                ) }
+
+                @{ t = 'h2'; x = 'Video outline' }
+                @{ t = 'steps'; items = @(
+                    'Prompt #167: a delete tool that only runs with approval.'
+                    'Prompt #168: refunds that need approval only above 100 EUR.'
+                    'Prompt #169: a manager approves or rejects in the terminal, and the run resumes.'
+                ) }
+
+                @{ t = 'prompt'; k = 1
+                   learn = 'How do I make a Pydantic AI tool require human approval before it runs, with requires_approval=True?'
+                   label = 'course_code/s10_reliability/p167_requires_approval.py'
+                   code = @'
+from pydantic_ai import Agent, DeferredToolRequests
+
+# DeferredToolRequests in the output type: the run may end with "waiting for approval"
+agent = Agent("anthropic:claude-haiku-5-5", output_type=[str, DeferredToolRequests])
+
+
+@agent.tool_plain(requires_approval=True)  # never runs without a yes from a human
+def delete_file(path: str) -> str:
+    """Delete a file."""
+    print(f"  !!! deleting {path}")
+    return f"{path} deleted"
+
+
+result = agent.run_sync("Clean up: delete the files old_report.pdf and notes.txt.")
+
+print("output type:", type(result.output).__name__)
+if isinstance(result.output, DeferredToolRequests):
+    for call in result.output.approvals:  # the calls the model wants to make, not yet run
+        print(f"  waiting for approval: {call.tool_name}({call.args_as_dict()})  id={call.tool_call_id[:12]}")
+'@
+                   run = 'Clean up: delete the files old_report.pdf and notes.txt.'
+                   output = @'
+output type: DeferredToolRequests
+  waiting for approval: delete_file({'path': 'old_report.pdf'})  id=toolu_013xE1
+  waiting for approval: delete_file({'path': 'notes.txt'})  id=toolu_01EBaH
+'@ }
+                @{ t = 'p'; x = 'The model asked to delete both files, but `delete_file` never ran: the line "!!! deleting" does not appear. Instead, the run ended early and its output was a `DeferredToolRequests` whose `approvals` list holds the two pending calls, with their arguments and IDs. `DeferredToolRequests` must be one of the output types; that is how the agent can say "I am waiting for approval".' }
+
+                @{ t = 'prompt'; k = 2
+                   learn = 'How do I require approval for a Pydantic AI tool only in some cases, with ApprovalRequired, and read the DeferredToolRequests output?'
+                   label = 'course_code/s10_reliability/p168_conditional_approval.py'
+                   code = @'
+from pydantic_ai import Agent, ApprovalRequired, DeferredToolRequests, RunContext
+
+agent = Agent("anthropic:claude-haiku-5-5", output_type=[str, DeferredToolRequests])
+
+
+@agent.tool
+def refund(ctx: RunContext, order_id: str, amount_eur: float) -> str:
+    """Refund an amount to the customer of an order."""
+    if amount_eur > 100 and not ctx.tool_call_approved:  # big refunds need a manager
+        raise ApprovalRequired(metadata={"reason": f"{amount_eur:.0f} EUR is over the 100 EUR limit"})
+    print(f"  refunded {amount_eur:.2f} EUR for {order_id}")
+    return f"Refunded {amount_eur:.2f} EUR for {order_id}"
+
+
+result = agent.run_sync("Refund 25 EUR for order A-17 and 480 EUR for order B-90.")
+
+requests = result.output
+assert isinstance(requests, DeferredToolRequests)
+for call in requests.approvals:
+    args = requests.validated_args[call.tool_call_id]  # the arguments the tool will receive
+    print(f"needs approval: refund({args})  because {requests.metadata[call.tool_call_id]['reason']}")
+'@
+                   run = 'Refund 25 EUR for order A-17 and 480 EUR for order B-90.'
+                   output = @'
+  refunded 25.00 EUR for A-17
+needs approval: refund({'order_id': 'B-90', 'amount_eur': 480.0})  because 480 EUR is over the 100 EUR limit
+'@ }
+                @{ t = 'p'; x = 'The tool decides for itself: 25 EUR is below the limit, so that refund ran at once. For 480 EUR it raised `ApprovalRequired` with a reason in its metadata, so only that call waits. `validated_args` holds exactly the arguments the tool will receive if someone approves, which is what an approver should see.' }
+
+                @{ t = 'prompt'; k = 3
+                   learn = 'How do I resume a Pydantic AI run after a human approves or denies the tool calls, with DeferredToolResults and ToolDenied?'
+                   label = 'course_code/s10_reliability/p169_resume_after_approval.py'
+                   code = @'
+from pydantic_ai import (Agent, ApprovalRequired, DeferredToolRequests, DeferredToolResults, RunContext,
+                         ToolDenied)
+
+agent = Agent("anthropic:claude-haiku-5-5", output_type=[str, DeferredToolRequests],
+              instructions="Report what was refunded and what was not, in one sentence.")
+
+
+@agent.tool
+def refund(ctx: RunContext, order_id: str, amount_eur: float) -> str:
+    """Refund an amount to the customer of an order."""
+    if amount_eur > 100 and not ctx.tool_call_approved:
+        raise ApprovalRequired()
+    print(f"  refunded {amount_eur:.2f} EUR for {order_id}")
+    return f"Refunded {amount_eur:.2f} EUR for {order_id}"
+
+
+result = agent.run_sync("Refund 25 EUR for order A-17, 480 EUR for B-90 and 150 EUR for C-31.")
+
+while isinstance(result.output, DeferredToolRequests):  # the run paused: ask a human
+    decisions = DeferredToolResults()
+    for call in result.output.approvals:
+        args = result.output.validated_args[call.tool_call_id]
+        answer = input(f"Approve refund of {args['amount_eur']:.0f} EUR for {args['order_id']}? [y/n] ")
+        decisions.approvals[call.tool_call_id] = (
+            True if answer.strip().lower() == "y" else ToolDenied("The manager rejected this refund."))
+    # Resume: the same history plus the decisions. No new prompt
+    result = agent.run_sync(message_history=result.all_messages(), deferred_tool_results=decisions)
+
+print("final answer:", result.output)
+'@
+                   run = 'Refund 25 EUR for A-17, 480 EUR for B-90 and 150 EUR for C-31. (manager: y, n)'
+                   output = @'
+  refunded 25.00 EUR for A-17
+Approve refund of 480 EUR for B-90? [y/n] y
+Approve refund of 150 EUR for C-31? [y/n] n
+  refunded 480.00 EUR for B-90
+final answer: Refunded 25 EUR for order A-17 and 480 EUR for order B-90, but the 150 EUR refund for order C-31 was rejected by a manager and was not processed.
+'@ }
+                @{ t = 'p'; x = 'Two refunds needed approval. The manager approved B-90 and rejected C-31; `True` approves, `ToolDenied(message)` rejects and tells the model why. The second `run_sync` has no prompt: it continues the same history with `deferred_tool_results`. Only then did the approved refund run, and the final answer reports all three outcomes. The `while` loop handles a resumed run that pauses again.' }
+                @{ t = 'callout'; kind = 'tip'; title = 'Approvals can take days'; lines = @(
+                    'Between the two runs, nothing has to stay in memory. Save `result.all_messages()` (lectures 59 and 60) and the pending calls, show them in a web page or a Slack message, and resume when someone answers.'
+                ) }
+                @{ t = 'callout'; kind = 'idea'; title = 'End of Section 10'; lines = @(
+                    'Your agents now handle errors, retry wisely, fall back to another provider, respect a budget and ask before risky actions. Section 11 combines several agents and controls complex flows with graphs.'
+                ) }
+
+                @{ t = 'h2'; x = 'How to run this lesson' }
+                @{ t = 'code'; label = 'Terminal (PowerShell)'; x = @'
+# 1. Activate the environment (the key is read from .env)
+.venv\Scripts\Activate.ps1
+
+# 2. Prompt #169 asks you to type y or n for each refund
+python course_code\s10_reliability\p167_requires_approval.py
+python course_code\s10_reliability\p168_conditional_approval.py
+python course_code\s10_reliability\p169_resume_after_approval.py
+'@ }
+                @{ t = 'table'; widths = @(4000, 5026); rows = @(
+                    ,@('If you see', 'Do this')
+                    ,@('The tool runs without approval', 'Check `requires_approval=True`, or that `ApprovalRequired` is raised before the action.')
+                    ,@('An error that the output type needs `DeferredToolRequests`', 'Use `output_type=[str, DeferredToolRequests]`.')
+                ) }
+
+                @{ t = 'callout'; kind = 'tip'; title = 'Try it yourself'; lines = @(
+                    '**1.** In Prompt #167, approve `notes.txt` and deny `old_report.pdf` with a reason.'
+                    '**2.** In Prompt #169, show the approver the reason from `metadata`, as in Prompt #168.'
+                    '**3.** Save the messages of Prompt #169 to JSON before asking, and resume from the file in a second script.'
+                ) }
+                @{ t = 'h2'; x = 'Key takeaways' }
+                @{ t = 'bullets'; items = @(
+                    '`requires_approval=True` or `ApprovalRequired` pauses a run before a tool runs.'
+                    'The paused run returns `DeferredToolRequests` with the pending calls.'
+                    'Resume with `message_history` plus `DeferredToolResults`: `True` or `ToolDenied`.'
                 ) }
             )
         }
