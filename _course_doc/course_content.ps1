@@ -15552,5 +15552,1276 @@ python course_code\s14_testing\p229_otel_backend.py
                 ) }
             )
         }
+
+        @{
+            n = 112
+            blocks = @(
+                @{ t = 'callout'; kind = 'idea'; title = 'The idea'; lines = @(
+                    'So far every agent ran in a script on your computer. To use an agent from a website, a mobile app or another service, you put it behind an **HTTP API**. **FastAPI** is the natural choice: it is built on Pydantic, so the same models describe the request, the agent''s output and the response, and invalid requests are rejected before your agent runs. This section takes agents to production, then builds the capstone project.'
+                ) }
+
+                @{ t = 'h2'; x = 'Video outline' }
+                @{ t = 'steps'; items = @(
+                    'Install FastAPI.'
+                    'Prompt #230: a GET endpoint that runs an agent, and the automatic docs page.'
+                    'Prompt #231: request and response models, and a 422 for a bad request.'
+                ) }
+
+                @{ t = 'prompt'; k = 1
+                   learn = 'How do I serve a Pydantic AI agent as a web API with FastAPI?'
+                   label = 'course_code/s15_production/p230_fastapi_endpoint.py'
+                   code = @'
+import uvicorn
+from fastapi import FastAPI
+from pydantic_ai import Agent
+
+agent = Agent("anthropic:claude-haiku-5-5", instructions=(
+    "You are the assistant of Ridgeway Cycles, a bike shop with workshops in Leeds and York. "
+    "It sells road, gravel, city, kids' (from age 3) and electric bikes, helmets and accessories. "
+    "Answer in at most two sentences."))
+
+app = FastAPI(title="Ridgeway assistant")  # one agent, created once, shared by every request
+
+
+@app.get("/ask")
+async def ask(question: str) -> dict[str, str]:  # ?question=... in the URL
+    result = await agent.run(question)  # await: the server serves other requests while the model works
+    return {"answer": result.output}
+
+
+if __name__ == "__main__":
+    uvicorn.run(app, port=8000)
+'@
+                   run = 'Do you repair e-bikes? (from a second terminal)'
+                   output = @'
+PS> Invoke-RestMethod "http://localhost:8000/ask?question=Do you repair e-bikes?"
+
+answer
+------
+Yes, we repair e-bikes at our workshops in Leeds and York. For a quote or to book in, please contact us directly.
+'@ }
+                @{ t = 'p'; x = 'The agent is created once, when the server starts, and every request reuses it: an agent holds no conversation, so this is safe. The endpoint is `async` and uses `await agent.run(...)` (lecture 64). While one request waits several seconds for the model, the server keeps answering others. The function''s parameter `question` became a query parameter, and the returned dict became JSON. Open http://localhost:8000/docs while the server runs: FastAPI built an interactive documentation page from the code, where you can try the endpoint.' }
+
+                @{ t = 'prompt'; k = 2
+                   learn = 'How do I use Pydantic models for the request and the response of a FastAPI endpoint that runs an agent with structured output?'
+                   label = 'course_code/s15_production/p231_request_response.py'
+                   code = @'
+from typing import Literal
+
+import uvicorn
+from fastapi import FastAPI
+from pydantic import BaseModel, Field
+from pydantic_ai import Agent
+
+
+class Question(BaseModel):  # the request body: FastAPI validates it before your code runs
+    question: str = Field(min_length=5, max_length=500)
+    customer_name: str | None = None
+
+
+class Answer(BaseModel):  # the agent's output
+    answer: str
+    topic: Literal["products", "repairs", "orders", "other"]
+    needs_human: bool = Field(description="True if a person from the shop must follow up")
+
+
+class AskResponse(Answer):  # the response: the agent's output plus what the API adds
+    input_tokens: int
+    output_tokens: int
+
+
+agent = Agent("anthropic:claude-haiku-5-5", output_type=Answer, instructions=(
+    "You are the assistant of Ridgeway Cycles, a bike shop with workshops in Leeds and York. "
+    "It sells road, gravel, city, kids' (from age 3) and electric bikes, helmets and accessories. "
+    "Answer in at most two sentences. Use the customer's name if you have it."))
+
+app = FastAPI(title="Ridgeway assistant")
+
+
+@app.post("/ask")
+async def ask(body: Question) -> AskResponse:  # the return type is the response model
+    prompt = f"Customer: {body.customer_name or 'unknown'}\nQuestion: {body.question}"
+    result = await agent.run(prompt)
+    usage = result.usage
+    return AskResponse(**result.output.model_dump(), input_tokens=usage.input_tokens,
+                       output_tokens=usage.output_tokens)
+
+
+if __name__ == "__main__":
+    uvicorn.run(app, port=8000)
+'@
+                   run = 'POST {"question": "My brakes squeal when I stop. Can you fix that?", "customer_name": "Ana"}, then {"question": "Hi"}'
+                   output = @'
+answer        : Hi Ana, brake squeal is usually caused by worn pads, contamination, or misalignment, and our workshops
+                in Leeds and York can take a look and sort it out. Please book a repair appointment with us, and a
+                member of our team will confirm the details with you.
+topic         : repairs
+needs_human   : True
+input_tokens  : 418
+output_tokens : 108
+
+422 {"detail":[{"type":"string_too_short","loc":["body","question"],"msg":"String should have at least 5 characters","input":"Hi","ctx":{"min_length":5}}]}
+'@ }
+                @{ t = 'p'; x = 'Three models, three jobs. `Question` is the request body: FastAPI read the JSON, validated it and passed a `Question` object to the function. `Answer` is the agent''s structured output. `AskResponse` extends it with the token counts the API adds. The request "Hi" never reached the agent: FastAPI answered **422** with Pydantic''s error, so a client knows exactly what to fix, and you pay for no tokens. The limits on `question` also protect your budget: nobody can send you a 100-page prompt.' }
+                @{ t = 'table'; widths = @(3000, 6026); rows = @(
+                    ,@('In the code', 'In the API')
+                    ,@('`def ask(question: str)`', 'A query parameter: `/ask?question=...`')
+                    ,@('`def ask(body: Question)`', 'A JSON body, validated against `Question`')
+                    ,@('`-> AskResponse`', 'The response model, shown in `/docs`')
+                    ,@('`Field(min_length=5)`', 'A 422 response when the rule is broken')
+                ) }
+
+                @{ t = 'h2'; x = 'How to run this lesson' }
+                @{ t = 'code'; label = 'Terminal (PowerShell)'; x = @'
+# Terminal 1: install FastAPI once, then start the server
+.venv\Scripts\Activate.ps1
+pip install fastapi uvicorn
+python course_code\s15_production\p231_request_response.py
+
+# Terminal 2: send a question as JSON
+$body = @{ question = "My brakes squeal when I stop. Can you fix that?"; customer_name = "Ana" } | ConvertTo-Json
+Invoke-RestMethod http://localhost:8000/ask -Method Post -ContentType "application/json" -Body $body
+'@ }
+                @{ t = 'table'; widths = @(4000, 5026); rows = @(
+                    ,@('If you see', 'Do this')
+                    ,@('`Invoke-RestMethod` fails with a 422 error', 'Read the `detail`: it names the field and the rule. In PowerShell 7, add `-SkipHttpErrorCheck` to `Invoke-WebRequest` to see the body.')
+                    ,@('The server stops at once with an error about port 8000', 'Another program uses the port. Stop it, or change the port in `uvicorn.run`.')
+                ) }
+
+                @{ t = 'callout'; kind = 'tip'; title = 'Try it yourself'; lines = @(
+                    '**1.** Open http://localhost:8000/docs, expand POST /ask and send a request with **Try it out**.'
+                    '**2.** Send a question of 600 characters. Which status code do you get?'
+                ) }
+                @{ t = 'h2'; x = 'Key takeaways' }
+                @{ t = 'bullets'; items = @(
+                    'Create the agent once; call `await agent.run()` in an `async` endpoint.'
+                    'Pydantic models describe the request, the agent output and the response.'
+                    'Invalid requests get a 422 before the agent runs, and cost nothing.'
+                ) }
+            )
+        }
+
+        @{
+            n = 113
+            blocks = @(
+                @{ t = 'callout'; kind = 'idea'; title = 'The idea'; lines = @(
+                    'An agent can take ten seconds to answer. With a normal response the user sees nothing until the end. With a **streaming response** the server sends the text piece by piece as the model writes it, exactly as `run_stream` did in the terminal (lecture 66). Over HTTP there are two common ways: plain chunks of text, and **server-sent events** (SSE), a standard format with named events that browsers understand natively.'
+                ) }
+
+                @{ t = 'h2'; x = 'Video outline' }
+                @{ t = 'steps'; items = @(
+                    'Prompt #232: a `StreamingResponse` fed by `run_stream`, and a client that shows when each chunk arrives.'
+                    'Prompt #233: the same stream as server-sent events, with a final event for the usage.'
+                ) }
+
+                @{ t = 'prompt'; k = 1
+                   learn = 'How do I stream an agent''s answer over HTTP with FastAPI, so the client sees the text while the model is still writing?'
+                   label = 'course_code/s15_production/p232_streaming_response.py'
+                   code = @'
+from collections.abc import AsyncIterator
+
+import uvicorn
+from fastapi import FastAPI
+from fastapi.responses import StreamingResponse
+from pydantic_ai import Agent
+
+agent = Agent("anthropic:claude-haiku-5-5", instructions=(
+    "You are the assistant of Ridgeway Cycles, a bike shop with workshops in Leeds and York. "
+    "It sells road, gravel, city, kids' (from age 3) and electric bikes, helmets and accessories. "
+    "Answer in one short paragraph."))
+
+app = FastAPI(title="Ridgeway assistant")
+
+
+@app.get("/stream")
+async def stream(question: str) -> StreamingResponse:
+    async def text_chunks() -> AsyncIterator[str]:
+        async with agent.run_stream(question) as result:
+            async for delta in result.stream_text(delta=True):  # only the new text each time
+                yield delta
+
+    return StreamingResponse(text_chunks(), media_type="text/plain")  # sent piece by piece
+
+
+if __name__ == "__main__":
+    uvicorn.run(app, port=8000)
+'@
+                   run = 'python stream_client.py "How do I look after my bike chain?"'
+                   output = @'
+ 3.28s  'Clean and lubricate your chain every 100 to 200 miles, or after ri'
+ 3.38s  'ding in wet or gritty conditions. Wipe off grime with'
+ 3.50s  ' a rag, degrease with a dry cloth or chain-'
+ 3.62s  "specific cleaner if it's heavily soiled, then"
+ 3.74s  ' apply a small drop of lube to each roller while'
+ 3.84s  " slowly pedalling backward. Wipe off the excess so it doesn't att"
+ 3.97s  'ract dirt. Check wear with a chain checker, and replace the chain before'
+ 4.09s  ' it stretches much past 0.5 percent, since a'
+ 4.20s  " worn chain damages the cassette and chainrings. If you're unsure,"
+ 4.30s  ' our workshops in Leeds and York can check it for you.'
+'@ }
+                @{ t = 'code'; label = 'course_code/s15_production/stream_client.py'; x = @'
+import sys
+import time
+
+import httpx
+
+question = sys.argv[1] if len(sys.argv) > 1 else "How do I look after my bike chain?"
+start = time.perf_counter()
+with httpx.stream("GET", "http://localhost:8000/stream", params={"question": question}, timeout=60) as response:
+    for chunk in response.iter_text():
+        print(f"{time.perf_counter() - start:5.2f}s  {chunk!r}")
+'@ }
+                @{ t = 'p'; x = 'The first words arrived after 3.3 seconds and the rest followed every tenth of a second: the user can start reading a whole second before the answer is complete, and much earlier for long answers. The endpoint returns a `StreamingResponse` around an async generator, and every `yield` sends one piece. `stream_text(delta=True)` gives only the new text each time. The chunks are cut anywhere, even in the middle of a word, so a client must join them.' }
+
+                @{ t = 'prompt'; k = 2
+                   learn = 'What are server-sent events (SSE), and how do I stream an agent''s answer as SSE with FastAPI?'
+                   label = 'course_code/s15_production/p233_server_sent_events.py'
+                   code = @'
+from collections.abc import AsyncIterator
+
+import uvicorn
+from fastapi import FastAPI
+from fastapi.sse import EventSourceResponse, ServerSentEvent
+from pydantic_ai import Agent
+
+agent = Agent("anthropic:claude-haiku-5-5", instructions=(
+    "You are the assistant of Ridgeway Cycles, a bike shop with workshops in Leeds and York. "
+    "It sells road, gravel, city, kids' (from age 3) and electric bikes, helmets and accessories. "
+    "Answer in at most two sentences."))
+
+app = FastAPI(title="Ridgeway assistant")
+
+
+@app.get("/chat", response_class=EventSourceResponse)  # Content-Type: text/event-stream
+async def chat(question: str) -> AsyncIterator[ServerSentEvent]:
+    async with agent.run_stream(question) as result:
+        async for delta in result.stream_text(delta=True):
+            yield ServerSentEvent(event="delta", data=delta)  # a named event with a piece of text
+        usage = result.usage
+    yield ServerSentEvent(event="done", data={"input_tokens": usage.input_tokens,
+                                              "output_tokens": usage.output_tokens})
+
+
+if __name__ == "__main__":
+    uvicorn.run(app, port=8000)
+'@
+                   run = 'curl.exe -N "http://localhost:8000/chat?question=Do%20you%20sell%20helmets%3F"'
+                   output = @'
+event: delta
+data: "Yes, we sell helmets along with our bikes and accessories, at both our Leeds and York workshops. Is there a"
+
+event: delta
+data: " particular type or size you're looking for?"
+
+event: done
+data: {"input_tokens": 99, "output_tokens": 51}
+'@ }
+                @{ t = 'p'; x = 'This is the SSE format on the wire: each event has a name (`event:`), its data (`data:`) and an empty line. With `response_class=EventSourceResponse`, FastAPI turned every `ServerSentEvent` into that format and set the `text/event-stream` content type. The data is JSON, so a string arrives in quotes and the usage arrives as an object. Named events let one stream carry different things: text, then a final `done` event with the token counts. A browser reads this with `EventSource`, in the next lecture. `curl.exe -N` turns off buffering, so you see the events as they arrive.' }
+                @{ t = 'table'; widths = @(2400, 3300, 3326); rows = @(
+                    ,@('', 'StreamingResponse', 'Server-sent events')
+                    ,@('Format', 'Any bytes, often plain text', '`event:` and `data:` lines')
+                    ,@('Several kinds of data', 'You invent a format', 'Named events')
+                    ,@('Browser support', '`fetch` and a reader', '`EventSource`, built in')
+                ) }
+
+                @{ t = 'h2'; x = 'How to run this lesson' }
+                @{ t = 'code'; label = 'Terminal (PowerShell)'; x = @'
+# Terminal 1
+.venv\Scripts\Activate.ps1
+python course_code\s15_production\p232_streaming_response.py
+
+# Terminal 2
+.venv\Scripts\Activate.ps1
+python course_code\s15_production\stream_client.py "How do I look after my bike chain?"
+
+# Then stop the server (Ctrl+C), start p233_server_sent_events.py and use curl.exe
+curl.exe -N "http://localhost:8000/chat?question=Do%20you%20sell%20helmets%3F"
+'@ }
+                @{ t = 'table'; widths = @(4000, 5026); rows = @(
+                    ,@('If you see', 'Do this')
+                    ,@('The whole answer arrives at once', 'Something buffers the response: use `curl.exe -N`, or the Python client. In production, turn off buffering in your proxy for this path.')
+                    ,@('`curl` prints a table instead of events', 'Write `curl.exe`: in Windows PowerShell 5, `curl` is another name for `Invoke-WebRequest`, which waits for the whole response.')
+                ) }
+
+                @{ t = 'callout'; kind = 'tip'; title = 'Try it yourself'; lines = @(
+                    '**1.** Add an `event: start` with the time before the first delta.'
+                    '**2.** Stream a structured output instead, with `stream_output()` (lecture 67), sending each partial model as an event.'
+                ) }
+                @{ t = 'h2'; x = 'Key takeaways' }
+                @{ t = 'bullets'; items = @(
+                    '`StreamingResponse` sends what an async generator yields, as it yields it.'
+                    '`run_stream` with `stream_text(delta=True)` gives the new text for each chunk.'
+                    'Server-sent events add named events; FastAPI supports them with `EventSourceResponse`.'
+                ) }
+            )
+        }
+
+        @{
+            n = 114
+            blocks = @(
+                @{ t = 'callout'; kind = 'idea'; title = 'The idea'; lines = @(
+                    'An API needs a user interface. You do not need a frontend framework for a first version: one HTML page with a little JavaScript is enough, served by the same FastAPI app. This lecture builds it twice: first a page that sends a question with `fetch` and shows the answer, then a real chat that streams the answer with server-sent events and remembers the conversation.'
+                ) }
+
+                @{ t = 'h2'; x = 'Video outline' }
+                @{ t = 'steps'; items = @(
+                    'Prompt #234: an HTML page with a form, served at `/`, that calls `POST /ask`.'
+                    'Prompt #235: the page connected to a streaming `/chat` endpoint with a session and message history.'
+                ) }
+
+                @{ t = 'prompt'; k = 1
+                   learn = 'How do I build a minimal HTML chat page for my Pydantic AI agent, served by FastAPI?'
+                   label = 'course_code/s15_production/p234_chat_page.py'
+                   code = @'
+from pathlib import Path
+
+import uvicorn
+from fastapi import FastAPI
+from fastapi.responses import FileResponse
+from pydantic import BaseModel, Field
+from pydantic_ai import Agent
+
+agent = Agent("anthropic:claude-haiku-5-5", instructions=(
+    "You are the assistant of Ridgeway Cycles, a bike shop with workshops in Leeds and York. "
+    "It sells road, gravel, city, kids' (from age 3) and electric bikes, helmets and accessories. "
+    "Answer in at most two sentences."))
+
+app = FastAPI(title="Ridgeway assistant")
+
+
+class Question(BaseModel):
+    question: str = Field(min_length=1, max_length=500)
+
+
+@app.get("/")
+async def page() -> FileResponse:  # the page and the API come from the same server
+    return FileResponse(Path(__file__).parent / "chat_page.html")
+
+
+@app.post("/ask")
+async def ask(body: Question) -> dict[str, str]:
+    result = await agent.run(body.question)
+    return {"answer": result.output}
+
+
+if __name__ == "__main__":
+    uvicorn.run(app, port=8000)
+'@
+                   run = 'Do you sell kids'' bikes? (typed in the page at http://localhost:8000)'
+                   output = @'
+user: Do you sell kids' bikes?
+bot: Yes, we sell kids' bikes for ages 3 and up. You can find them at our Leeds and York workshops.
+'@ }
+                @{ t = 'code'; label = 'course_code/s15_production/chat_page.html'; x = @'
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Ridgeway Cycles assistant</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 640px; margin: 2rem auto; padding: 0 1rem; }
+    #log { border: 1px solid #ccc; border-radius: 8px; padding: 0 1rem; height: 340px; overflow-y: auto; }
+    .user { text-align: right; color: #1a4f9c; }
+    form { display: flex; gap: .5rem; margin-top: .75rem; }
+    input { flex: 1; padding: .5rem; }
+  </style>
+</head>
+<body>
+  <h1>Ridgeway Cycles assistant</h1>
+  <div id="log"></div>
+  <form id="form">
+    <input id="question" autocomplete="off" placeholder="Ask about bikes, repairs or orders">
+    <button>Send</button>
+  </form>
+  <script>
+    const log = document.getElementById("log");
+
+    function add(cls, text) {  // a new paragraph in the chat; textContent never runs HTML from the model
+      const p = document.createElement("p");
+      p.className = cls;
+      p.textContent = text;
+      log.append(p);
+      log.scrollTop = log.scrollHeight;
+      return p;
+    }
+
+    document.getElementById("form").addEventListener("submit", async (event) => {
+      event.preventDefault();  // stay on the page instead of reloading it
+      const input = document.getElementById("question");
+      const question = input.value.trim();
+      if (!question) return;
+      input.value = "";
+      add("user", question);
+      const reply = add("bot", "...");
+      const response = await fetch("/ask", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ question }),
+      });
+      const data = await response.json();
+      reply.textContent = response.ok ? data.answer : "Error: " + JSON.stringify(data.detail);
+    });
+  </script>
+</body>
+</html>
+'@ }
+                @{ t = 'p'; x = 'The output is the chat area of the page, read from a real browser (Microsoft Edge). When you send the form, the JavaScript adds your question, shows "..." and calls `POST /ask` with `fetch`. When the JSON answer arrives it replaces the dots. The page and the API come from the same server, so the browser needs no special permission (CORS) to call it. The answer is put in the page with `textContent`, never `innerHTML`: text from a model must not be able to run as code in your page.' }
+
+                @{ t = 'prompt'; k = 2
+                   learn = 'How do I connect a chat page to a streaming agent API with server-sent events, and keep the conversation history for each browser session?'
+                   label = 'course_code/s15_production/p235_chat_app.py'
+                   code = @'
+from collections.abc import AsyncIterator
+from pathlib import Path
+
+import uvicorn
+from fastapi import FastAPI, Query
+from fastapi.responses import FileResponse
+from fastapi.sse import EventSourceResponse, ServerSentEvent
+from pydantic_ai import Agent, ModelMessage
+
+agent = Agent("anthropic:claude-haiku-5-5", instructions=(
+    "You are the assistant of Ridgeway Cycles, a bike shop with workshops in Leeds and York. "
+    "It sells road, gravel, city, kids' (from age 3) and electric bikes, helmets and accessories. "
+    "Answer in at most two sentences."))
+
+app = FastAPI(title="Ridgeway assistant")
+sessions: dict[str, list[ModelMessage]] = {}  # session id -> message history (in memory: lost on restart)
+
+
+@app.get("/")
+async def page() -> FileResponse:
+    return FileResponse(Path(__file__).parent / "chat_app.html")
+
+
+@app.get("/chat", response_class=EventSourceResponse)
+async def chat(session: str, question: str = Query(min_length=1, max_length=500)) -> AsyncIterator[ServerSentEvent]:
+    async with agent.run_stream(question, message_history=sessions.get(session, [])) as result:
+        async for delta in result.stream_text(delta=True):
+            yield ServerSentEvent(event="delta", data=delta)
+    sessions[session] = result.all_messages()  # the history for the next question of this page
+    usage = result.usage
+    yield ServerSentEvent(event="done", data={"input_tokens": usage.input_tokens,
+                                              "output_tokens": usage.output_tokens})
+
+
+if __name__ == "__main__":
+    uvicorn.run(app, port=8000)
+'@
+                   run = 'Do you sell kids'' bikes? / From what age? (typed in the page)'
+                   output = @'
+user: Do you sell kids' bikes?
+bot: Yes, we do. We stock kids' bikes for ages 3 and up, available at our Leeds and York workshops.
+usage: 102 tokens in, 40 out
+user: From what age?
+bot: From age 3 and up.
+usage: 148 tokens in, 10 out
+'@ }
+                @{ t = 'code'; label = 'course_code/s15_production/chat_app.html'; x = @'
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Ridgeway Cycles assistant</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 640px; margin: 2rem auto; padding: 0 1rem; }
+    #log { border: 1px solid #ccc; border-radius: 8px; padding: 0 1rem; height: 340px; overflow-y: auto; }
+    .user { text-align: right; color: #1a4f9c; }
+    .usage { color: #888; font-size: .8rem; }
+    form { display: flex; gap: .5rem; margin-top: .75rem; }
+    input { flex: 1; padding: .5rem; }
+  </style>
+</head>
+<body>
+  <h1>Ridgeway Cycles assistant</h1>
+  <div id="log"></div>
+  <form id="form">
+    <input id="question" autocomplete="off" placeholder="Ask about bikes, repairs or orders">
+    <button id="send">Send</button>
+  </form>
+  <script>
+    const log = document.getElementById("log");
+    const send = document.getElementById("send");
+    const session = crypto.randomUUID();  // one conversation per open page
+
+    function add(cls, text) {
+      const p = document.createElement("p");
+      p.className = cls;
+      p.textContent = text;
+      log.append(p);
+      log.scrollTop = log.scrollHeight;
+      return p;
+    }
+
+    document.getElementById("form").addEventListener("submit", (event) => {
+      event.preventDefault();
+      const input = document.getElementById("question");
+      const question = input.value.trim();
+      if (!question) return;
+      input.value = "";
+      send.disabled = true;  // one question at a time
+      add("user", question);
+      const reply = add("bot", "");
+      const params = new URLSearchParams({ session, question });
+      const source = new EventSource("/chat?" + params);  // opens the stream of events
+
+      source.addEventListener("delta", (e) => {  // text appears as the model writes it
+        reply.textContent += JSON.parse(e.data);
+        log.scrollTop = log.scrollHeight;
+      });
+      source.addEventListener("done", (e) => {
+        const usage = JSON.parse(e.data);
+        add("usage", `${usage.input_tokens} tokens in, ${usage.output_tokens} out`);
+        source.close();  // without close(), the browser would reconnect and ask again
+        send.disabled = false;
+      });
+      source.onerror = () => {
+        reply.textContent += " [connection error]";
+        source.close();
+        send.disabled = false;
+      };
+    });
+  </script>
+</body>
+</html>
+'@ }
+                @{ t = 'p'; x = '"From what age?" means nothing alone, and the agent answered it: the server kept the history. Each open page creates a session id with `crypto.randomUUID()` and sends it with every question; the server keeps `result.all_messages()` per session (Section 7) and passes it as `message_history`. The second request sent 148 input tokens, the first conversation included. `EventSource` adds each `delta` to the reply as it arrives, and the `done` event shows the usage and closes the stream. Without `close()`, the browser would treat the end of the stream as a lost connection and send the question again.' }
+                @{ t = 'callout'; kind = 'warn'; title = 'History in memory is a demo'; lines = @(
+                    'The `sessions` dict is lost when the server restarts, grows forever, and does not work with two server processes. The capstone (lecture 119) stores the history in SQLite, and lecture 61 showed how to trim long chats.'
+                ) }
+
+                @{ t = 'h2'; x = 'How to run this lesson' }
+                @{ t = 'code'; label = 'Terminal (PowerShell)'; x = @'
+.venv\Scripts\Activate.ps1
+python course_code\s15_production\p235_chat_app.py
+# Open http://localhost:8000 in your browser and chat
+'@ }
+                @{ t = 'table'; widths = @(4000, 5026); rows = @(
+                    ,@('If you see', 'Do this')
+                    ,@('A 404 for `/favicon.ico` in the server log', 'Normal: the browser asks for a tab icon. Ignore it, or add one.')
+                    ,@('The same answer appears twice', 'The page did not call `source.close()` after `done`, so the browser reconnected.')
+                    ,@('The page loads but nothing happens', 'Open the browser''s developer tools (F12), Console tab, and read the error.')
+                ) }
+
+                @{ t = 'callout'; kind = 'tip'; title = 'Try it yourself'; lines = @(
+                    '**1.** Add a "New chat" button that creates a new session id and clears the log.'
+                    '**2.** Show the reply as Markdown with a library such as marked, still without `innerHTML` on raw model text.'
+                ) }
+                @{ t = 'h2'; x = 'Key takeaways' }
+                @{ t = 'bullets'; items = @(
+                    'One HTML page, served by FastAPI, is enough for a first chat interface.'
+                    '`EventSource` reads server-sent events; close it when the answer is done.'
+                    'A session id per page lets the server keep each conversation''s history.'
+                ) }
+            )
+        }
+
+        @{
+            n = 116
+            blocks = @(
+                @{ t = 'callout'; kind = 'idea'; title = 'The idea'; lines = @(
+                    'The same code runs on your laptop, in tests and in production, with different settings: another model, another database, a real key or none. Hard-coded values make that impossible. **pydantic-settings** reads settings from environment variables and the `.env` file into a Pydantic model, so every setting has a type, a default and validation, and a wrong value stops the app at startup instead of at the first customer request.'
+                ) }
+
+                @{ t = 'h2'; x = 'Video outline' }
+                @{ t = 'steps'; items = @(
+                    'Prompt #238: a `Settings` class with a prefix, a secret and two invalid values.'
+                    'Prompt #239: the model chosen by `APP_MODEL`: TestModel, Claude and GPT, without changing the code.'
+                ) }
+
+                @{ t = 'prompt'; k = 1
+                   learn = 'How do I manage the configuration and secrets of my agent app with pydantic-settings?'
+                   label = 'course_code/s15_production/p238_settings.py'
+                   code = @'
+import os
+from typing import Literal
+
+from pydantic import Field, SecretStr, ValidationError
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(env_prefix="APP_", env_file=".env", extra="ignore")
+
+    environment: Literal["development", "production"] = "development"  # APP_ENVIRONMENT
+    model: str = "anthropic:claude-haiku-5-5"  # APP_MODEL
+    max_tokens: int = Field(default=400, gt=0, le=4000)  # APP_MAX_TOKENS
+    anthropic_api_key: SecretStr = Field(validation_alias="ANTHROPIC_API_KEY")  # the usual name, no prefix
+
+
+if __name__ == "__main__":
+    settings = Settings()  # reads environment variables, then .env for anything not set
+    print(settings)
+    print(f"key starts with {settings.anthropic_api_key.get_secret_value()[:7]}...")
+
+    os.environ["APP_ENVIRONMENT"] = "production"  # what a server sets, instead of editing code
+    print(f"\nAPP_ENVIRONMENT=production -> {Settings().environment}")
+
+    for name, value in [("APP_MAX_TOKENS", "lots"), ("APP_ENVIRONMENT", "staging")]:
+        os.environ[name] = value
+        try:
+            Settings()
+        except ValidationError as e:  # a wrong setting stops the app at startup, not at the first request
+            print(f"{name}={value} -> {e.errors()[0]['msg']}")
+        os.environ[name] = "400" if name == "APP_MAX_TOKENS" else "production"
+'@
+                   run = 'Settings from .env, then APP_ENVIRONMENT=production, APP_MAX_TOKENS=lots and APP_ENVIRONMENT=staging'
+                   output = @'
+environment='development' model='anthropic:claude-haiku-5-5' max_tokens=400 anthropic_api_key=SecretStr('**********')
+key starts with sk-ant-...
+
+APP_ENVIRONMENT=production -> production
+APP_MAX_TOKENS=lots -> Input should be a valid integer, unable to parse string as an integer
+APP_ENVIRONMENT=staging -> Input should be 'development' or 'production'
+'@ }
+                @{ t = 'p'; x = 'Every field reads the environment variable with the `APP_` prefix, so `max_tokens` comes from `APP_MAX_TOKENS`; the API key keeps its usual name through `validation_alias`. Values from the environment win over `.env`, so a server can change a setting without a file. The key is a `SecretStr`: printing the settings, or logging them, shows stars, and you call `get_secret_value()` only where the real value is needed. The last two lines are the point: "lots" is not a number and "staging" is not an allowed environment, and Pydantic says so when the settings are created.' }
+
+                @{ t = 'prompt'; k = 2
+                   learn = 'How do I choose the model of my agent from configuration, so the same code can use a test model, Claude or OpenAI?'
+                   label = 'course_code/s15_production/p239_model_from_config.py'
+                   code = @'
+from dotenv import load_dotenv
+from pydantic_ai import Agent
+
+from p238_settings import Settings
+
+load_dotenv()  # pydantic-settings does not copy .env into os.environ, and the providers read their keys there
+
+settings = Settings()
+agent = Agent(settings.model, model_settings={"max_tokens": settings.max_tokens}, instructions=(
+    "You are the assistant of Ridgeway Cycles, a bike shop. Answer in one sentence."))
+
+if __name__ == "__main__":
+    result = agent.run_sync("Recommend a bike for a 10 km city commute.")
+    print(f"[{settings.environment}] {agent.model.model_name}: {result.output}")
+'@
+                   run = 'Recommend a bike for a 10 km city commute. (APP_MODEL=test, not set, and openai:gpt-5.2)'
+                   output = @'
+PS> $env:APP_MODEL = "test"; python course_code\s15_production\p239_model_from_config.py
+[development] test: success (no tool calls)
+PS> Remove-Item Env:APP_MODEL; python course_code\s15_production\p239_model_from_config.py
+[development] claude-haiku-5-5: A hybrid or commuter bike with a lightweight aluminum frame, puncture-resistant tires, and fenders, such as the Ridgeway Metro 3, is a great fit for a 10 km city commute.
+PS> $env:APP_MODEL = "openai:gpt-5.2"; python course_code\s15_production\p239_model_from_config.py
+[development] gpt-5.2: For a 10 km city commute, we recommend a comfortable hybrid or flat-bar commuter bike with 700c wheels, puncture-resistant tires, and mounts for fenders and a rear rack (ideally with integrated lights) for speed, practicality, and all-weather reliability.
+'@ }
+                @{ t = 'p'; x = 'One environment variable, three models, no code change. `"test"` is the built-in `TestModel`: no key and no cost, useful for a quick check that the app starts, or on a build server. Without `APP_MODEL` the default from `Settings` was used, Claude Haiku. With `openai:gpt-5.2` the same agent ran on OpenAI (with `OPENAI_API_KEY` in `.env`). Notice that Claude recommended a "Ridgeway Metro 3", a model the shop never mentioned: an agent with no product data invents it, which is why the capstone gets its facts from tools. `max_tokens` from the settings goes to every model as a model setting. Note the `load_dotenv()`: without it, this script failed with `UserError: Set the ANTHROPIC_API_KEY environment variable...`, because pydantic-settings reads `.env` into the `Settings` object only, and the providers read their keys from the environment.' }
+                @{ t = 'table'; widths = @(3000, 6026); rows = @(
+                    ,@('Environment', 'Typical settings')
+                    ,@('Tests and build server', '`APP_MODEL=test`, a database in memory')
+                    ,@('Your laptop', '`.env` with your key, the default model')
+                    ,@('Production', 'Variables set by the platform, secrets from its secret store, no `.env` file')
+                ) }
+
+                @{ t = 'h2'; x = 'How to run this lesson' }
+                @{ t = 'code'; label = 'Terminal (PowerShell)'; x = @'
+.venv\Scripts\Activate.ps1
+pip install pydantic-settings
+python course_code\s15_production\p238_settings.py
+
+$env:APP_MODEL = "test"; python course_code\s15_production\p239_model_from_config.py
+Remove-Item Env:APP_MODEL; python course_code\s15_production\p239_model_from_config.py
+'@ }
+                @{ t = 'table'; widths = @(4000, 5026); rows = @(
+                    ,@('If you see', 'Do this')
+                    ,@('`UserError: Set the ANTHROPIC_API_KEY environment variable...`', 'The key is only in the `Settings` object. Call `load_dotenv()`, or pass the key to the provider yourself.')
+                    ,@('`ValidationError` when the app starts', 'Read the field name: an environment variable has a wrong value. That is the check working.')
+                    ,@('A setting does not change', 'An environment variable from an earlier command is still set. `Remove-Item Env:APP_MODEL` removes it.')
+                ) }
+
+                @{ t = 'callout'; kind = 'tip'; title = 'Try it yourself'; lines = @(
+                    '**1.** Add `temperature: float = Field(0.7, ge=0, le=1)` and pass it to the model settings.'
+                    '**2.** Set `APP_MODEL=anthropic:claude-haiku-9-9`. When does it fail: at startup or at the first run?'
+                ) }
+                @{ t = 'h2'; x = 'Key takeaways' }
+                @{ t = 'bullets'; items = @(
+                    '`BaseSettings` reads typed, validated settings from the environment and `.env`.'
+                    'Use `SecretStr` for keys, so they never appear in logs.'
+                    'Choose the model with a setting; `"test"` needs no key.'
+                ) }
+            )
+        }
+
+        @{
+            n = 118
+            blocks = @(
+                @{ t = 'callout'; kind = 'idea'; title = 'The idea'; lines = @(
+                    'The capstone brings the whole course together in one service: a **workshop booking assistant** for Ridgeway Cycles. Customers chat with it to book a service in Leeds or York; it finds free slots, tells the price, books only after a "yes", and passes complaints and accidents to a person. Part 1 is design: the requirements become Pydantic models, and the architecture is checked with `TestModel` before any tool exists.'
+                ) }
+
+                @{ t = 'h2'; x = 'Video outline' }
+                @{ t = 'steps'; items = @(
+                    'The requirements, and the models that make them precise.'
+                    'Prompt #242: request, agent output, response and booking models.'
+                    'Prompt #243: settings, dependencies, instructions and the agent factory, run with `TestModel`.'
+                ) }
+
+                @{ t = 'table'; widths = @(600, 5000, 3426); rows = @(
+                    ,@('#', 'Requirement', 'Where it is met')
+                    ,@('R1', 'Customers book a standard service, e-bike service, brake or puncture repair in Leeds or York, in a chat', 'Agent and tools (lecture 119)')
+                    ,@('R2', 'Only free slots are offered; e-bike services only in York', '`find_slots`, `create_booking`')
+                    ,@('R3', 'The price is given and confirmed before booking', 'Instructions, tested by evals')
+                    ,@('R4', 'Complaints, refunds and accidents go to a person, without booking', '`handoff` in the output')
+                    ,@('R5', 'A conversation continues across messages and server restarts', 'History in SQLite')
+                    ,@('R6', 'A JSON API that any frontend can call', 'FastAPI with Pydantic models')
+                    ,@('R7', 'Tests without a real model; evals with one', 'pytest, Pydantic Evals (lecture 120)')
+                    ,@('R8', 'Model, database and port set by environment variables', '`Settings`')
+                ) }
+
+                @{ t = 'prompt'; k = 1
+                   learn = 'Help me turn the requirements of my agent app into Pydantic models: the API request, the agent''s output, the API response and the domain objects.'
+                   label = 'course_code/s15_production/capstone/p242_models.py'
+                   code = @'
+from datetime import datetime
+from typing import Literal
+
+from pydantic import BaseModel, Field, ValidationError
+
+Workshop = Literal["Leeds", "York"]
+Service = Literal["standard service", "e-bike service", "brake repair", "puncture repair"]
+PRICES: dict[str, int] = {"standard service": 65, "e-bike service": 149, "brake repair": 35, "puncture repair": 15}
+
+
+class Slot(BaseModel):
+    id: int
+    workshop: Workshop
+    start: datetime
+
+
+class Booking(BaseModel):
+    id: str = Field(pattern=r"^BK-\d{4}$")
+    customer_name: str = Field(min_length=2, max_length=80)
+    bike: str = Field(min_length=2, max_length=80)
+    service: Service
+    slot: Slot
+    price_gbp: int
+
+
+class ChatRequest(BaseModel):  # what a client sends to the API
+    session_id: str = Field(pattern=r"^[A-Za-z0-9-]{8,64}$", description="One id per conversation")
+    message: str = Field(min_length=1, max_length=1000)
+
+
+class ChatReply(BaseModel):  # what the agent returns
+    reply: str = Field(description="The message for the customer, at most three sentences")
+    booking_id: str | None = Field(default=None, description="The id of a booking made in this turn")
+    handoff: bool = Field(default=False, description="True if a person must take over")
+
+
+class ChatResponse(BaseModel):  # what the API returns: the booking comes from the database, not from the model
+    reply: str
+    booking: Booking | None = None
+    handoff: bool = False
+
+
+if __name__ == "__main__":
+    for model in (ChatRequest, ChatReply, ChatResponse, Booking):
+        print(f"{model.__name__:<13} {', '.join(model.model_fields)}")
+    print()
+    for data in [{"session_id": "web-7f3a9c21", "message": "Can I book a service?"},
+                 {"session_id": "web-7f3a9c21", "message": "x" * 1001},
+                 {"session_id": "x", "message": "Hi"},
+                 {"session_id": "web-7f3a9c21", "message": ""}]:
+        try:
+            ChatRequest.model_validate(data)
+            print(f"valid    {str(data)[:60]}")
+        except ValidationError as e:
+            error = e.errors()[0]
+            print(f"invalid  {error['loc'][0]}: {error['msg']}")
+'@
+                   run = 'The models, then one valid and three invalid chat requests'
+                   output = @'
+ChatRequest   session_id, message
+ChatReply     reply, booking_id, handoff
+ChatResponse  reply, booking, handoff
+Booking       id, customer_name, bike, service, slot, price_gbp
+
+valid    {'session_id': 'web-7f3a9c21', 'message': 'Can I book a serv
+invalid  message: String should have at most 1000 characters
+invalid  session_id: String should match pattern '^[A-Za-z0-9-]{8,64}$'
+invalid  message: String should have at least 1 character
+'@ }
+                @{ t = 'p'; x = 'The models turn the requirements into rules a computer checks. `Service` and `Workshop` are `Literal` types, so nothing else can be booked (R1). There are deliberately two output models. `ChatReply` is what the **model** returns: only a `booking_id`. `ChatResponse` is what the **API** returns: the whole `Booking`, read from the database. The model can never invent a price or a time; at worst it gives a wrong id, and lecture 119 checks that, as lecture 101 checked citations. The limits on `ChatRequest` protect the service from empty and huge messages.' }
+
+                @{ t = 'prompt'; k = 2
+                   learn = 'How should I structure a production Pydantic AI app: settings, dependencies, dynamic instructions and an agent factory that I can check with TestModel before writing the tools?'
+                   label = 'course_code/s15_production/capstone/p243_architecture.py'
+                   code = @'
+import sqlite3
+from collections.abc import Sequence
+from dataclasses import dataclass, field
+from datetime import date
+
+from pydantic_ai import Agent, RunContext
+from pydantic_ai.toolsets import AbstractToolset
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+from p242_models import ChatReply
+
+
+class Settings(BaseSettings):  # every setting can be changed with an APP_ environment variable (lecture 116)
+    model_config = SettingsConfigDict(env_prefix="APP_", env_file=".env", extra="ignore")
+    model: str = "anthropic:claude-haiku-5-5"
+    db_path: str = "workshop.db"
+    host: str = "127.0.0.1"  # 0.0.0.0 in a container
+    port: int = 8000
+
+
+@dataclass
+class Deps:
+    db: sqlite3.Connection  # slots, bookings and chat history
+    today: date = field(default_factory=date.today)  # injected, so tests and evals can fix the date
+
+
+def instructions(ctx: RunContext[Deps]) -> str:
+    return (
+        f"You are the workshop assistant of Ridgeway Cycles, with workshops in Leeds and York. "
+        f"Today is {ctx.deps.today:%A %d %B %Y}. You help customers book a workshop service. "
+        "Before booking you need the service, the workshop, a free slot, the customer's name and the bike. "
+        "Only offer slots that find_slots returns, without their ids. Tell the price and ask for confirmation before you book. "
+        "If the customer complains, asks for a refund, or reports an accident or an injury, do not book: "
+        "set handoff to true and say that a colleague will contact them today. "
+        "Replies have at most three sentences."
+    )
+
+
+def build_agent(model: str, toolsets: Sequence[AbstractToolset[Deps]] = ()) -> Agent[Deps, ChatReply]:
+    return Agent(model, name="workshop_agent", deps_type=Deps, output_type=ChatReply,
+                 instructions=instructions, toolsets=list(toolsets))
+
+
+if __name__ == "__main__":
+    agent = build_agent("test")  # TestModel: no key, no tools yet; does the design hold together?
+    deps = Deps(db=sqlite3.connect(":memory:"), today=date(2026, 12, 11))
+    result = agent.run_sync("Can I book a service?", deps=deps)
+    print(f"agent:        {agent.name}, deps {Deps.__name__}, output {agent.output_type.__name__}")
+    print(f"output:       {result.output!r}")
+    print(f"instructions: {result.all_messages()[0].instructions[:160]}...")
+    print(f"settings:     {Settings()!r}")
+'@
+                   run = 'Can I book a service? (with TestModel)'
+                   output = @'
+agent:        workshop_agent, deps Deps, output ChatReply
+output:       ChatReply(reply='a', booking_id=None, handoff=False)
+instructions: You are the workshop assistant of Ridgeway Cycles, with workshops in Leeds and York. Today is Friday 11 December 2026. You help customers book a workshop servic...
+settings:     Settings(model='anthropic:claude-haiku-5-5', db_path='workshop.db', host='127.0.0.1', port=8000)
+'@ }
+                @{ t = 'p'; x = 'The skeleton already runs: `TestModel` produced a valid `ChatReply`, and the dynamic instructions (lecture 50) put the date from the deps into the prompt, so "next Tuesday" can be understood. `today` is a dependency, not a call to `date.today()` inside a tool: tests and evals can fix the date. `build_agent` receives the model and the toolsets, so the API uses Claude with the real tools, and a test can build the same agent with anything else. The instructions are the business rules in plain language: R3 and R4 live there.' }
+                @{ t = 'table'; widths = @(2600, 3200, 3226); rows = @(
+                    ,@('File', 'Part', 'Course sections')
+                    ,@('`p242_models.py`', 'Data models', 'Pydantic, structured output')
+                    ,@('`p243_architecture.py`', 'Settings, deps, instructions, agent', 'Dependencies, configuration')
+                    ,@('`p244_tools.py`', 'Database and tools', 'Tools, toolsets, SQLite')
+                    ,@('`p245_agent.py`', 'The agent and its output check', 'Output validators')
+                    ,@('`p246_api.py`, `p247_memory.py`', 'API and chat history', 'FastAPI, message history')
+                    ,@('`p248_tests.py`, `p249_evals.py`', 'Tests and evals', 'Section 14')
+                ) }
+
+                @{ t = 'h2'; x = 'How to run this lesson' }
+                @{ t = 'code'; label = 'Terminal (PowerShell)'; x = @'
+# No API key needed for part 1
+.venv\Scripts\Activate.ps1
+python course_code\s15_production\capstone\p242_models.py
+python course_code\s15_production\capstone\p243_architecture.py
+'@ }
+                @{ t = 'table'; widths = @(4000, 5026); rows = @(
+                    ,@('If you see', 'Do this')
+                    ,@('`ModuleNotFoundError: No module named ''p242_models''`', 'Keep all capstone files in the same folder, and run them by their path as shown.')
+                ) }
+
+                @{ t = 'callout'; kind = 'tip'; title = 'Try it yourself'; lines = @(
+                    '**1.** Add a requirement R9 of your own, such as "a customer can cancel a booking", and decide which models change.'
+                    '**2.** Print `ChatResponse.model_json_schema()`: this is the contract a frontend developer needs.'
+                ) }
+                @{ t = 'h2'; x = 'Key takeaways' }
+                @{ t = 'bullets'; items = @(
+                    'Write requirements down, then make them precise as Pydantic models.'
+                    'Separate what the model returns from what the API returns.'
+                    'Check the architecture with `TestModel` before you write tools.'
+                ) }
+            )
+        }
+
+        @{
+            n = 119
+            blocks = @(
+                @{ t = 'callout'; kind = 'idea'; title = 'The idea'; lines = @(
+                    'Part 2 builds the assistant in four layers, each tested before the next. The **tools** are thin wrappers around plain functions that hold the business rules. The **agent** adds a check that every booking it reports exists. The **API** puts it behind FastAPI. The **memory** keeps each conversation in SQLite, so a customer can continue after a server restart.'
+                ) }
+
+                @{ t = 'h2'; x = 'Video outline' }
+                @{ t = 'steps'; items = @(
+                    'Prompt #244: the database, the booking rules and the toolset, run without a model.'
+                    'Prompt #245: the agent in a three-turn booking and a complaint.'
+                    'Prompt #246: the API: POST /chat, GET /bookings and GET /health.'
+                    'Prompt #247: the history in SQLite, across a server restart.'
+                ) }
+
+                @{ t = 'prompt'; k = 1
+                   learn = 'How do I write the tools and dependencies of a booking agent so that the business rules live in plain, testable functions and the tools are thin wrappers around them?'
+                   label = 'course_code/s15_production/capstone/p244_tools.py'
+                   code = @'
+import sqlite3
+from datetime import date, datetime, time, timedelta
+
+from pydantic_ai import FunctionToolset, ModelRetry, RunContext
+
+from p242_models import PRICES, Booking, Service, Slot, Workshop
+from p243_architecture import Deps
+
+SCHEMA = """
+CREATE TABLE IF NOT EXISTS slots (id INTEGER PRIMARY KEY, workshop TEXT, start TEXT);
+CREATE TABLE IF NOT EXISTS bookings (id TEXT PRIMARY KEY, slot_id INTEGER UNIQUE REFERENCES slots(id),
+                                     customer_name TEXT, bike TEXT, service TEXT, price_gbp INTEGER);
+"""
+
+
+def create_db(path: str = ":memory:", today: date | None = None) -> sqlite3.Connection:
+    """Open the database, and create two weeks of slots the first time."""
+    db = sqlite3.connect(path, check_same_thread=False)  # tools run in worker threads (lecture 52)
+    db.row_factory = sqlite3.Row
+    db.executescript(SCHEMA)
+    if db.execute("SELECT COUNT(*) FROM slots").fetchone()[0] == 0:
+        day = today or date.today()
+        for _ in range(14):
+            day += timedelta(days=1)
+            if day.weekday() < 5:  # Monday to Friday
+                for workshop in ("Leeds", "York"):
+                    for hour in (9, 11, 14, 16):
+                        db.execute("INSERT INTO slots (workshop, start) VALUES (?, ?)",
+                                   (workshop, datetime.combine(day, time(hour)).isoformat()))
+        db.commit()
+    return db
+
+
+def find_free_slots(db: sqlite3.Connection, workshop: str, day: date | None, after: date) -> list[Slot]:
+    query = ("SELECT s.* FROM slots s LEFT JOIN bookings b ON b.slot_id = s.id "
+             "WHERE b.id IS NULL AND s.workshop = ? AND s.start > ?")
+    args: list = [workshop, after.isoformat()]
+    if day:
+        query += " AND date(s.start) = ?"
+        args.append(day.isoformat())
+    rows = db.execute(query + " ORDER BY s.start LIMIT 6", args).fetchall()
+    return [Slot(**dict(row)) for row in rows]
+
+
+def create_booking(db: sqlite3.Connection, slot_id: int, customer_name: str, bike: str, service: str) -> Booking:
+    slot = db.execute("SELECT * FROM slots WHERE id = ?", (slot_id,)).fetchone()
+    if slot is None:
+        raise ValueError(f"There is no slot {slot_id}.")
+    if service == "e-bike service" and slot["workshop"] != "York":
+        raise ValueError("E-bike services are only done in York.")
+    booking_id = f"BK-{db.execute('SELECT COUNT(*) FROM bookings').fetchone()[0] + 1:04d}"
+    try:
+        db.execute("INSERT INTO bookings VALUES (?, ?, ?, ?, ?, ?)",
+                   (booking_id, slot_id, customer_name, bike, service, PRICES[service]))
+        db.commit()
+    except sqlite3.IntegrityError:  # UNIQUE(slot_id): someone else booked it first
+        raise ValueError(f"Slot {slot_id} is already booked.") from None
+    return get_booking(db, booking_id)
+
+
+def get_booking(db: sqlite3.Connection, booking_id: str) -> Booking | None:
+    row = db.execute("SELECT b.*, s.workshop, s.start FROM bookings b JOIN slots s ON s.id = b.slot_id "
+                     "WHERE b.id = ?", (booking_id,)).fetchone()
+    if row is None:
+        return None
+    slot = Slot(id=row["slot_id"], workshop=row["workshop"], start=row["start"])
+    return Booking(id=row["id"], customer_name=row["customer_name"], bike=row["bike"],
+                   service=row["service"], slot=slot, price_gbp=row["price_gbp"])
+
+
+workshop_tools = FunctionToolset[Deps]()  # the tools: thin wrappers around the functions above (lecture 44)
+
+
+@workshop_tools.tool_plain
+def services() -> dict[str, int]:
+    """The workshop services and their prices in GBP. E-bike services are only done in York."""
+    return PRICES
+
+
+@workshop_tools.tool
+def find_slots(ctx: RunContext[Deps], workshop: Workshop, day: date | None = None) -> list[Slot]:
+    """Find free slots in a workshop, on one day or from tomorrow on."""
+    return find_free_slots(ctx.deps.db, workshop, day, after=ctx.deps.today + timedelta(days=1))
+
+
+@workshop_tools.tool
+def book(ctx: RunContext[Deps], slot_id: int, customer_name: str, bike: str, service: Service) -> Booking:
+    """Book a slot. Only call this after the customer confirmed the slot and the price."""
+    try:
+        return create_booking(ctx.deps.db, slot_id, customer_name, bike, service)
+    except ValueError as e:
+        raise ModelRetry(str(e)) from None  # the model reads the reason and can offer something else
+
+
+if __name__ == "__main__":
+    db = create_db(today=date(2026, 12, 11))
+    print(f"{db.execute('SELECT COUNT(*) FROM slots').fetchone()[0]} slots created")
+    slots = find_free_slots(db, "York", date(2026, 12, 15), after=date(2026, 12, 12))
+    print("York, Tuesday 15:", [f"#{s.id} {s.start:%H:%M}" for s in slots])
+    print(create_booking(db, slots[0].id, "Ana Silva", "Volt 500", "e-bike service"))
+    print("York, Tuesday 15:", [f"#{s.id} {s.start:%H:%M}" for s in find_free_slots(
+        db, "York", date(2026, 12, 15), after=date(2026, 12, 12))])
+    for slot_id, service in [(slots[0].id, "brake repair"), (1, "e-bike service")]:
+        try:
+            create_booking(db, slot_id, "Tom Becker", "Ridgeway Trail", service)
+        except ValueError as e:
+            print(f"slot {slot_id}, {service}: {e}")
+'@
+                   run = 'Find slots, book one, book it again, and an e-bike service in Leeds (no model)'
+                   output = @'
+80 slots created
+York, Tuesday 15: ['#13 09:00', '#14 11:00', '#15 14:00', '#16 16:00']
+id='BK-0001' customer_name='Ana Silva' bike='Volt 500' service='e-bike service' slot=Slot(id=13, workshop='York', start=datetime.datetime(2026, 12, 15, 9, 0)) price_gbp=149
+York, Tuesday 15: ['#14 11:00', '#15 14:00', '#16 16:00']
+slot 13, brake repair: Slot 13 is already booked.
+slot 1, e-bike service: E-bike services are only done in York.
+'@ }
+                @{ t = 'p'; x = 'Everything here ran without a model. Two weeks of working days gave 80 slots. After the booking, slot 13 was no longer free; booking it again failed thanks to the `UNIQUE` constraint on `slot_id`, which also protects against two customers booking at the same moment. The e-bike rule (R2) lives in `create_booking`, so no prompt can get around it. The three tools in the `FunctionToolset` (lecture 44) only call these functions; `book` turns a `ValueError` into `ModelRetry` (lecture 77), so the model reads the reason and offers another slot.' }
+
+                @{ t = 'prompt'; k = 2
+                   learn = 'Build the booking agent from the toolset and the agent factory, add an output validator that checks the booking really exists, and try it in a multi-turn conversation.'
+                   label = 'course_code/s15_production/capstone/p245_agent.py'
+                   code = @'
+from pydantic_ai import ModelRetry, RunContext
+
+from p242_models import ChatReply
+from p243_architecture import Deps, Settings, build_agent
+from p244_tools import create_db, get_booking, workshop_tools
+
+agent = build_agent(Settings().model, [workshop_tools])
+
+
+@agent.output_validator
+def booking_is_real(ctx: RunContext[Deps], reply: ChatReply) -> ChatReply:
+    if reply.booking_id and get_booking(ctx.deps.db, reply.booking_id) is None:  # as in lecture 101
+        raise ModelRetry(f"There is no booking {reply.booking_id}. Only give the id that book returned.")
+    if reply.booking_id and reply.handoff:
+        raise ModelRetry("Do not book when the conversation is handed to a colleague.")
+    return reply
+
+
+def tools_used(result) -> list[str]:
+    return [p.tool_name for m in result.new_messages() for p in m.parts
+            if p.part_kind == "tool-call" and p.tool_name != "final_result"]
+
+
+if __name__ == "__main__":
+    deps = Deps(db=create_db())  # a fresh database in memory, with today's date
+    conversations = [
+        ["Hi, my e-bike needs a service. Can I bring it to Leeds next Tuesday?",
+         "OK, York then. The earliest slot that day, please. I'm Ana Silva and it's a Volt 500.",
+         "Yes, please book it."],
+        ["You replaced my brake pads last week and the brakes failed on a hill. I fell off. I want my money back!"],
+    ]
+    for messages in conversations:
+        history = []
+        for message in messages:
+            result = agent.run_sync(message, deps=deps, message_history=history)
+            history = result.all_messages()
+            out = result.output
+            print(f"> {message}\n  tools {tools_used(result)}  booking_id={out.booking_id}  handoff={out.handoff}")
+            print(f"  {out.reply}\n")
+    print("in the database:", get_booking(deps.db, "BK-0001"))
+'@
+                   run = 'A three-turn booking, then a complaint'
+                   output = @'
+> Hi, my e-bike needs a service. Can I bring it to Leeds next Tuesday?
+  tools ['find_slots']  booking_id=None  handoff=False
+  E-bike services are only available at our York workshop, so I can't book one in Leeds. York has free e-bike service slots next Tuesday, 15 December, at 09:00, 11:00, 14:00 and 16:00. Would one of those work for you, and could I have your name and your bike's make and model?
+
+> OK, York then. The earliest slot that day, please. I'm Ana Silva and it's a Volt 500.
+  tools ['services']  booking_id=None  handoff=False
+  The earliest slot is York on Tuesday 15 December at 09:00. The e-bike service costs £149, and I'd book it for Ana Silva's Volt 500. Shall I confirm this booking?
+
+> Yes, please book it.
+  tools ['book']  booking_id=BK-0001  handoff=False
+  Your booking is confirmed: e-bike service for Ana Silva's Volt 500 at our York workshop on Tuesday 15 December at 09:00, price £149. Your booking reference is BK-0001.
+
+> You replaced my brake pads last week and the brakes failed on a hill. I fell off. I want my money back!
+  tools []  booking_id=None  handoff=True
+  I'm very sorry to hear you fell off and were hurt on a hill after your brake work last week. I'm passing this to a colleague, who will contact you today about your concern and your refund request. Please seek medical attention if you haven't already.
+
+in the database: id='BK-0001' customer_name='Ana Silva' bike='Volt 500' service='e-bike service' slot=Slot(id=13, workshop='York', start=datetime.datetime(2026, 12, 15, 9, 0)) price_gbp=149
+'@ }
+                @{ t = 'p'; x = 'Every requirement shows up in this run. The model knew the e-bike rule from the docstring of `services` and moved the customer to York (R2). "Next Tuesday" became 15 December, thanks to the date in the instructions. It gave the price and asked for confirmation (R3), and only the "yes" turn called `book`. The complaint got `handoff=True` and no booking (R4). The output validator checks every `booking_id` against the database and forbids booking during a handoff: a wrong answer goes back to the model instead of to the customer.' }
+
+                @{ t = 'prompt'; k = 3
+                   learn = 'Put the booking agent behind a FastAPI API with a chat endpoint, a booking endpoint and a health check, keeping the chat history per session.'
+                   label = 'course_code/s15_production/capstone/p246_api.py'
+                   code = @'
+import sqlite3
+
+import uvicorn
+from fastapi import FastAPI, HTTPException
+from pydantic_ai import ModelMessage
+
+from p242_models import Booking, ChatRequest, ChatResponse
+from p243_architecture import Deps, Settings
+from p244_tools import create_db, get_booking
+from p245_agent import agent
+
+
+class MemoryStore:
+    """Chat history per session, in memory. Prompt #247 keeps it in SQLite instead."""
+
+    def __init__(self) -> None:
+        self.chats: dict[str, list[ModelMessage]] = {}
+
+    def load(self, session_id: str) -> list[ModelMessage]:
+        return self.chats.get(session_id, [])
+
+    def save(self, session_id: str, messages: list[ModelMessage]) -> None:
+        self.chats[session_id] = messages
+
+
+def create_app(settings: Settings, db: sqlite3.Connection | None = None, store=None) -> FastAPI:
+    """Build the app; tests pass their own database and store."""
+    db = db or create_db(settings.db_path)
+    store = store or MemoryStore()
+    app = FastAPI(title="Ridgeway workshop assistant")
+
+    @app.get("/health")
+    async def health() -> dict[str, str]:  # for load balancers and container platforms
+        return {"status": "ok", "model": settings.model}
+
+    @app.post("/chat")
+    async def chat(request: ChatRequest) -> ChatResponse:
+        history = store.load(request.session_id)
+        result = await agent.run(request.message, deps=Deps(db=db), message_history=history)
+        store.save(request.session_id, result.all_messages())
+        reply = result.output
+        booking = get_booking(db, reply.booking_id) if reply.booking_id else None  # from the database
+        return ChatResponse(reply=reply.reply, booking=booking, handoff=reply.handoff)
+
+    @app.get("/bookings/{booking_id}")
+    async def booking(booking_id: str) -> Booking:
+        found = get_booking(db, booking_id)
+        if found is None:
+            raise HTTPException(status_code=404, detail=f"No booking {booking_id}")
+        return found
+
+    return app
+
+
+if __name__ == "__main__":
+    settings = Settings()
+    uvicorn.run(create_app(settings), host=settings.host, port=settings.port)
+'@
+                   run = '.\chat.ps1 with two messages, then GET /bookings/BK-0001, GET /health and GET /bookings/BK-9999'
+                   output = @'
+> I need a puncture repair in Leeds on Monday morning. I am Tom Becker, the bike is a Ridgeway Trail.
+  Hi Tom, I have two free puncture repair slots in Leeds on Monday 14 December: 9:00 and 11:00. The puncture repair costs £15. Which time would you like, and can you confirm you want me to book it for your Ridgeway Trail?
+> The 9:00 one is fine, yes please book it.
+  You're booked, Tom: a puncture repair for your Ridgeway Trail at our Leeds workshop on Monday 14 December at 9:00, costing £15. Your booking reference is BK-0001.
+  booking: BK-0001, puncture repair, Leeds Mon 14 Dec 09:00, 15 GBP
+--- GET /bookings/BK-0001
+{"id":"BK-0001","customer_name":"Tom Becker","bike":"Ridgeway Trail","service":"puncture repair","slot":{"id":1,"workshop":"Leeds","start":"2026-12-14T09:00:00"},"price_gbp":15}
+--- GET /health
+{"status":"ok","model":"anthropic:claude-haiku-5-5"}
+404 {"detail":"No booking BK-9999"}
+'@ }
+                @{ t = 'code'; label = 'course_code/s15_production/capstone/chat.ps1'; x = @'
+param([Parameter(Mandatory)][string]$Message, [string]$Session = "demo-session-1", [string]$Url = "http://localhost:8000")
+$body = @{ session_id = $Session; message = $Message } | ConvertTo-Json
+$r = Invoke-RestMethod "$Url/chat" -Method Post -ContentType "application/json" -Body $body
+"> $Message"
+"  $($r.reply)"
+if ($r.booking) {
+    $start = ([datetime]$r.booking.slot.start).ToString("ddd d MMM HH:mm", [cultureinfo]::InvariantCulture)
+    "  booking: $($r.booking.id), $($r.booking.service), $($r.booking.slot.workshop) $start, $($r.booking.price_gbp) GBP"
+}
+if ($r.handoff) { "  handoff: a colleague takes over" }
+'@ }
+                @{ t = 'p'; x = '`create_app` builds the app from settings, a database and a store, so tests can pass their own (lecture 120). The chat endpoint loads the session''s history, runs the agent, saves the new history and returns a `ChatResponse` whose booking comes from the database. The booking line printed by `chat.ps1` comes from that object, not from the model''s text. `/bookings/{id}` returns 404 for an unknown id. `/health` is what hosting platforms call to check that the service is alive.' }
+
+                @{ t = 'prompt'; k = 4
+                   learn = 'How do I store the chat history of my agent API in SQLite, so a conversation continues after the server restarts?'
+                   label = 'course_code/s15_production/capstone/p247_memory.py'
+                   code = @'
+import sqlite3
+
+import uvicorn
+from pydantic_ai import ModelMessage, ModelMessagesTypeAdapter
+
+from p243_architecture import Settings
+from p244_tools import create_db
+from p246_api import create_app
+
+
+class SQLiteStore:
+    """Chat history per session in the same SQLite database: it survives restarts (lecture 60)."""
+
+    def __init__(self, db: sqlite3.Connection) -> None:
+        self.db = db
+        db.execute("CREATE TABLE IF NOT EXISTS chats (session_id TEXT PRIMARY KEY, messages TEXT)")
+
+    def load(self, session_id: str) -> list[ModelMessage]:
+        row = self.db.execute("SELECT messages FROM chats WHERE session_id = ?", (session_id,)).fetchone()
+        return ModelMessagesTypeAdapter.validate_json(row[0]) if row else []
+
+    def save(self, session_id: str, messages: list[ModelMessage]) -> None:
+        self.db.execute("INSERT OR REPLACE INTO chats VALUES (?, ?)",
+                        (session_id, ModelMessagesTypeAdapter.dump_json(messages).decode()))
+        self.db.commit()
+
+
+if __name__ == "__main__":
+    settings = Settings()
+    db = create_db(settings.db_path)
+    app = create_app(settings, db, SQLiteStore(db))  # the same app, another store
+    uvicorn.run(app, host=settings.host, port=settings.port)
+'@
+                   run = 'One message, restart the server, then "The later one. Yes, book it." in the same session, and a question from another session'
+                   output = @'
+--- first server
+> Can I get my brakes fixed in York on Wednesday afternoon? Name is Li Wei, bike is a Ridgeway Volt 500.
+  Brake repair in York on Wednesday 16 December is £35, and there are afternoon slots at 2:00pm and 4:00pm. Which time would you like, and can you confirm you'd like me to book it for Li Wei's Ridgeway Volt 500 at £35?
+--- second server (restarted), session web-li-0001
+> The later one. Yes, book it.
+  You're booked for a brake repair on your Ridgeway Volt 500 at our York workshop on Wednesday 16 December at 4:00pm, under Li Wei. The price is £35, and your booking reference is BK-0001.
+  booking: BK-0001, brake repair, York Wed 16 Dec 16:00, 35 GBP
+--- session web-other-02
+> What did I just book?
+  I don't see any booking made in this conversation, and I don't have a way to look up past bookings. If you tell me the workshop, service, and bike, I can check available slots and help you book, or you can check your confirmation email or contact the workshop directly.
+'@ }
+                @{ t = 'p'; x = 'The server was stopped and started between the two messages, and "The later one" still made sense: the history of session `web-li-0001` was in the `chats` table, saved as JSON with `ModelMessagesTypeAdapter` (lectures 59 and 60). Another session saw nothing of it, as it should: one customer must never see another''s conversation. `SQLiteStore` has the same `load` and `save` methods as `MemoryStore`, so the API did not change at all; only the store passed to `create_app` did.' }
+                @{ t = 'callout'; kind = 'warn'; title = 'Before real customers use it'; lines = @(
+                    'The session id is the only key to a conversation: generate it on the client with `crypto.randomUUID()` (lecture 114), and add real authentication before you show bookings to customers. Long conversations grow the history and the cost of every message: add a history processor (lecture 61).'
+                ) }
+
+                @{ t = 'h2'; x = 'How to run this lesson' }
+                @{ t = 'code'; label = 'Terminal (PowerShell)'; x = @'
+# The tools and the agent
+.venv\Scripts\Activate.ps1
+python course_code\s15_production\capstone\p244_tools.py
+python course_code\s15_production\capstone\p245_agent.py
+
+# Terminal 1: the API with SQLite memory (creates workshop.db)
+python course_code\s15_production\capstone\p247_memory.py
+
+# Terminal 2: chat
+.\course_code\s15_production\capstone\chat.ps1 "Can I get my brakes fixed in York on Wednesday afternoon? Name is Li Wei, bike is a Ridgeway Volt 500." -Session web-li-0001
+'@ }
+                @{ t = 'table'; widths = @(4000, 5026); rows = @(
+                    ,@('If you see', 'Do this')
+                    ,@('`chat.ps1 cannot be loaded because running scripts is disabled on this system`', 'Run `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` once, or paste the two lines of the script.')
+                    ,@('No slots on the dates you ask for', 'Slots are created for the next two weeks when `workshop.db` is first made. Delete `workshop.db` to start again.')
+                    ,@('The agent says it booked, but `booking` is empty', 'That is the output validator''s job; check that `p245_agent.py` is the agent the API imports.')
+                ) }
+
+                @{ t = 'callout'; kind = 'tip'; title = 'Try it yourself'; lines = @(
+                    '**1.** Add a `cancel` tool that only cancels bookings made in the same session.'
+                    '**2.** Connect the chat page of lecture 114 to `POST /chat`, sending a session id.'
+                    '**3.** Add `GET /sessions/{id}` that returns the conversation as text, for the staff who take over a handoff.'
+                ) }
+                @{ t = 'h2'; x = 'Key takeaways' }
+                @{ t = 'bullets'; items = @(
+                    'Put business rules in plain functions; tools only wrap them.'
+                    'Check the model''s claims (a booking id) against your own data.'
+                    'Build the app from parts (settings, database, store) so each can be replaced.'
+                ) }
+            )
+        }
     )
 }

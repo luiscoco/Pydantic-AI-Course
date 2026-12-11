@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Ridgeway Cycles assistant</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 640px; margin: 2rem auto; padding: 0 1rem; }
+    #log { border: 1px solid #ccc; border-radius: 8px; padding: 0 1rem; height: 340px; overflow-y: auto; }
+    .user { text-align: right; color: #1a4f9c; }
+    .usage { color: #888; font-size: .8rem; }
+    form { display: flex; gap: .5rem; margin-top: .75rem; }
+    input { flex: 1; padding: .5rem; }
+  </style>
+</head>
+<body>
+  <h1>Ridgeway Cycles assistant</h1>
+  <div id="log"></div>
+  <form id="form">
+    <input id="question" autocomplete="off" placeholder="Ask about bikes, repairs or orders">
+    <button id="send">Send</button>
+  </form>
+  <script>
+    const log = document.getElementById("log");
+    const send = document.getElementById("send");
+    const session = crypto.randomUUID();  // one conversation per open page
+
+    function add(cls, text) {
+      const p = document.createElement("p");
+      p.className = cls;
+      p.textContent = text;
+      log.append(p);
+      log.scrollTop = log.scrollHeight;
+      return p;
+    }
+
+    document.getElementById("form").addEventListener("submit", (event) => {
+      event.preventDefault();
+      const input = document.getElementById("question");
+      const question = input.value.trim();
+      if (!question) return;
+      input.value = "";
+      send.disabled = true;  // one question at a time
+      add("user", question);
+      const reply = add("bot", "");
+      const params = new URLSearchParams({ session, question });
+      const source = new EventSource("/chat?" + params);  // opens the stream of events
+
+      source.addEventListener("delta", (e) => {  // text appears as the model writes it
+        reply.textContent += JSON.parse(e.data);
+        log.scrollTop = log.scrollHeight;
+      });
+      source.addEventListener("done", (e) => {
+        const usage = JSON.parse(e.data);
+        add("usage", `${usage.input_tokens} tokens in, ${usage.output_tokens} out`);
+        source.close();  // without close(), the browser would reconnect and ask again
+        send.disabled = false;
+      });
+      source.onerror = () => {
+        reply.textContent += " [connection error]";
+        source.close();
+        send.disabled = false;
+      };
+    });
+  </script>
+</body>
+</html>

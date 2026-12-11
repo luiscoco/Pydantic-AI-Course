@@ -38,3 +38,6 @@ course_code/s13_rag/library.db
 
 # Created when the section 14 tests run
 .pytest_cache/
+
+# Created when the section 15 capstone runs
+workshop.db

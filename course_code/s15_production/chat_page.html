@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Ridgeway Cycles assistant</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 640px; margin: 2rem auto; padding: 0 1rem; }
+    #log { border: 1px solid #ccc; border-radius: 8px; padding: 0 1rem; height: 340px; overflow-y: auto; }
+    .user { text-align: right; color: #1a4f9c; }
+    form { display: flex; gap: .5rem; margin-top: .75rem; }
+    input { flex: 1; padding: .5rem; }
+  </style>
+</head>
+<body>
+  <h1>Ridgeway Cycles assistant</h1>
+  <div id="log"></div>
+  <form id="form">
+    <input id="question" autocomplete="off" placeholder="Ask about bikes, repairs or orders">
+    <button>Send</button>
+  </form>
+  <script>
+    const log = document.getElementById("log");
+
+    function add(cls, text) {  // a new paragraph in the chat; textContent never runs HTML from the model
+      const p = document.createElement("p");
+      p.className = cls;
+      p.textContent = text;
+      log.append(p);
+      log.scrollTop = log.scrollHeight;
+      return p;
+    }
+
+    document.getElementById("form").addEventListener("submit", async (event) => {
+      event.preventDefault();  // stay on the page instead of reloading it
+      const input = document.getElementById("question");
+      const question = input.value.trim();
+      if (!question) return;
+      input.value = "";
+      add("user", question);
+      const reply = add("bot", "...");
+      const response = await fetch("/ask", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ question }),
+      });
+      const data = await response.json();
+      reply.textContent = response.ok ? data.answer : "Error: " + JSON.stringify(data.detail);
+    });
+  </script>
+</body>
+</html>
