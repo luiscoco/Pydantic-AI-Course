@@ -16823,5 +16823,251 @@ python course_code\s15_production\capstone\p247_memory.py
                 ) }
             )
         }
+
+        @{
+            n = 115
+            blocks = @(
+                @{ t = 'callout'; kind = 'idea'; title = 'The idea'; lines = @(
+                    'An agent run lives in the memory of one process. If that process stops in the middle (a deploy, a crash, a lost connection), the run is gone: you start again and pay again for every model request already made. **Durable execution** records each step of a run as it finishes, so a run can continue on another process from where it stopped. Pydantic AI supports it with **Temporal**: add the `TemporalDurability` capability and every model request and tool call becomes a recorded step, called an activity.'
+                ) }
+
+                @{ t = 'h2'; x = 'Video outline' }
+                @{ t = 'steps'; items = @(
+                    'Prompt #236: a four-step agent run that crashes at step 3, and the cost of starting again.'
+                    'Temporal in one minute: server, workflow, worker, activities.'
+                    'Prompt #237: the same agent made durable; the worker process really dies, and a new one finishes the run.'
+                ) }
+
+                @{ t = 'prompt'; k = 1
+                   learn = 'What happens to an agent run if my server crashes in the middle? Show me what is lost and what it costs.'
+                   label = 'course_code/s15_production/p236_why_durable.py'
+                   code = @'
+from pydantic_ai import Agent, capture_run_messages
+
+agent = Agent("anthropic:claude-haiku-5-5", instructions=(
+    "You prepare repair quotes for Ridgeway Cycles. Call check_parts, then labour_time, then reserve_slot, "
+    "one tool per step, then write the quote in two sentences."))
+crash = {"armed": True}  # simulates the server being restarted in the middle of a run
+
+
+@agent.tool_plain
+def check_parts(parts: list[str]) -> str:
+    """Check the price and stock of the parts needed."""
+    return "chain 34 GBP, brake pads 18 GBP, all in stock"
+
+
+@agent.tool_plain
+def labour_time(jobs: list[str]) -> str:
+    """Estimate the workshop time for the jobs."""
+    return "1.5 hours at 50 GBP per hour"
+
+
+@agent.tool_plain
+def reserve_slot() -> str:
+    """Reserve the next free workshop slot."""
+    if crash["armed"]:
+        crash["armed"] = False
+        raise SystemExit("server restarted")  # in real life: a deploy, a crash, a lost connection
+    return "Thursday 10:00, York"
+
+
+prompt = "Prepare a repair quote for a Volt 500 e-bike with a worn chain and squeaky brakes."
+spent = []
+for attempt in (1, 2):
+    with capture_run_messages() as messages:  # what the run did before it stopped
+        try:
+            result = agent.run_sync(prompt)
+            print(f"attempt {attempt}: {result.output}")
+        except SystemExit as e:
+            print(f"attempt {attempt}: stopped ({e})")
+    requests = sum(m.kind == "response" for m in messages)
+    tools = [p.tool_name for m in messages for p in m.parts if p.part_kind == "tool-call"]
+    tokens = sum(m.usage.input_tokens + m.usage.output_tokens for m in messages if m.kind == "response")
+    spent.append(requests)
+    print(f"  {requests} model requests, {tokens} tokens, tools called: {tools}")
+print(f"\n{sum(spent)} model requests in total for a run that needs {spent[-1]}: "
+      f"the {spent[0]} of attempt 1 were paid for and repeated.")
+'@
+                   run = 'Prepare a repair quote for a Volt 500 e-bike with a worn chain and squeaky brakes. (crash at step 3)'
+                   output = @'
+attempt 1: stopped (server restarted)
+  3 model requests, 2744 tokens, tools called: ['check_parts', 'labour_time', 'reserve_slot']
+attempt 2: Your Volt 500 quote comes to £127: a new chain (£34) and brake pads (£18), both in stock, plus 1.5 hours of labour at £50/hour (£75). I've reserved the next free workshop slot for Thursday at 10:00 in York.
+  4 model requests, 4075 tokens, tools called: ['check_parts', 'labour_time', 'reserve_slot']
+
+7 model requests in total for a run that needs 4: the 3 of attempt 1 were paid for and repeated.
+'@ }
+                @{ t = 'p'; x = 'The first attempt made three model requests and called three tools before the crash; all of that work was lost. The second attempt had to start from the beginning: 7 requests and about 6,800 tokens for a job that needs 4 requests. With a few steps that is a small waste. With an agent that runs for twenty minutes, calls dozens of tools or waits hours for a human approval (lecture 81), starting again is not acceptable, and tools with side effects (sending an email, charging a card) would run twice.' }
+
+                @{ t = 'table'; widths = @(2200, 6826); rows = @(
+                    ,@('Temporal term', 'Meaning')
+                    ,@('Server', 'Stores the history of every workflow. `temporal server start-dev` runs one on your computer.')
+                    ,@('Workflow', 'Your orchestration code, here `QuoteWorkflow` running the agent. It must be deterministic: it is replayed from the history.')
+                    ,@('Activity', 'One step with input and output: a model request or a tool call. Its result is recorded; on a replay it is read, not run again.')
+                    ,@('Worker', 'A process that runs workflows and activities. Kill it and start another: the work continues.')
+                ) }
+
+                @{ t = 'prompt'; k = 2
+                   learn = 'How do I make a Pydantic AI agent durable with Temporal, so that a run survives a crash of the process?'
+                   label = 'course_code/s15_production/p237_durable_agent.py'
+                   code = @'
+import asyncio
+import os
+import sys
+from datetime import timedelta
+from pathlib import Path
+
+from dotenv import load_dotenv
+from pydantic_ai import Agent
+from pydantic_ai.durable_exec.temporal import PydanticAIPlugin, PydanticAIWorkflow, TemporalDurability
+from pydantic_ai.models.anthropic import AnthropicModel  # noqa: F401  loaded now, not inside a workflow (see below)
+from temporalio import workflow
+from temporalio.client import Client
+from temporalio.worker import Worker
+
+PROMPT = "Prepare a repair quote for a Volt 500 e-bike with a worn chain and squeaky brakes."
+CRASH_FLAG = Path(__file__).with_name("crashed_once.flag")  # so the worker stops only the first time
+
+agent = Agent(
+    "anthropic:claude-haiku-5-5",
+    name="quote_agent",  # durable agents need a stable name
+    instructions=("You prepare repair quotes for Ridgeway Cycles. Call check_parts, then labour_time, then "
+                  "reserve_slot, one tool per step, then write the quote in two sentences."),
+    capabilities=[TemporalDurability(activity_config={"start_to_close_timeout": timedelta(seconds=30)})],
+)
+
+
+@agent.tool_plain
+def check_parts(parts: list[str]) -> str:
+    """Check the price and stock of the parts needed."""
+    print("  step: check_parts", flush=True)
+    return "chain 34 GBP, brake pads 18 GBP, all in stock"
+
+
+@agent.tool_plain
+def labour_time(jobs: list[str]) -> str:
+    """Estimate the workshop time for the jobs."""
+    print("  step: labour_time", flush=True)
+    return "1.5 hours at 50 GBP per hour"
+
+
+@agent.tool_plain
+def reserve_slot() -> str:
+    """Reserve the next free workshop slot."""
+    if not CRASH_FLAG.exists():
+        CRASH_FLAG.touch()
+        print("  step: reserve_slot -> the worker process dies now", flush=True)
+        os._exit(1)  # a real crash: no exception, no cleanup, the process is gone
+    print("  step: reserve_slot", flush=True)
+    return "Thursday 10:00, York"
+
+
+@workflow.defn
+class QuoteWorkflow(PydanticAIWorkflow):
+    __pydantic_ai_agents__ = [agent]  # registers the agent's model and tool activities with the worker
+
+    @workflow.run
+    async def run(self, prompt: str) -> str:
+        result = await agent.run(prompt)  # every model request and tool call becomes a recorded activity
+        return result.output
+
+
+async def run_worker() -> None:
+    load_dotenv()  # the worker calls the model, so it needs the key
+    client = await Client.connect("localhost:7233", plugins=[PydanticAIPlugin()])
+    async with Worker(client, task_queue="quotes", workflows=[QuoteWorkflow]):
+        print("worker running", flush=True)
+        await asyncio.Event().wait()  # until Ctrl+C
+
+
+async def start() -> None:
+    client = await Client.connect("localhost:7233", plugins=[PydanticAIPlugin()])
+    handle = await client.start_workflow(QuoteWorkflow.run, PROMPT, id="quote-volt-500", task_queue="quotes")
+    print(await handle.result())  # waits, even if the worker dies and comes back
+    print("\nworkflow history (each step is an activity, recorded when it completes):")
+    async for event in handle.fetch_history_events():
+        kind = event.WhichOneof("attributes")
+        if kind == "activity_task_scheduled_event_attributes":
+            step = event.activity_task_scheduled_event_attributes.activity_type.name.split("__")[-1]
+        elif kind == "activity_task_started_event_attributes":
+            attempt = event.activity_task_started_event_attributes.attempt
+        elif kind == "activity_task_completed_event_attributes":
+            print(f"  {step:<14} completed on attempt {attempt}")
+
+
+if __name__ == "__main__":
+    asyncio.run(run_worker() if sys.argv[1:] == ["worker"] else start())
+'@
+                   run = 'The same quote, with the worker process killed at step 3 and started again'
+                   output = @'
+--- terminal 2: python p237_durable_agent.py worker
+worker running
+  step: check_parts
+  step: labour_time
+  step: reserve_slot -> the worker process dies now
+
+--- terminal 2 again: python p237_durable_agent.py worker
+worker running
+  step: reserve_slot
+
+--- terminal 3: python p237_durable_agent.py start
+Your Volt 500 quote is £127: £52 for a new chain (£34) and brake pads (£18), plus 1.5 hours of labour at £50 per hour (£75), with both parts in stock. I've reserved the next free workshop slot for Thursday at 10:00 in York.
+
+workflow history (each step is an activity, recorded when it completes):
+  model_request  completed on attempt 1
+  call_tool      completed on attempt 1
+  model_request  completed on attempt 1
+  call_tool      completed on attempt 1
+  model_request  completed on attempt 1
+  call_tool      completed on attempt 2
+  model_request  completed on attempt 1
+'@ }
+                @{ t = 'p'; x = 'This time the crash was real: `os._exit(1)` killed the worker process at step 3. The `start` command kept waiting, because the workflow lives in the Temporal server, not in the worker. When the second worker started, it did **not** call `check_parts`, `labour_time` or the first three model requests again: their results were in the history. It ran only `reserve_slot` (attempt 2) and the last model request. In total, 4 model requests instead of 7. The pause of about 30 seconds was Temporal waiting for the `start_to_close_timeout` of the lost attempt before retrying it.' }
+                @{ t = 'table'; widths = @(3600, 5426); rows = @(
+                    ,@('In the code', 'Why')
+                    ,@('`capabilities=[TemporalDurability(...)]`', 'Turns model requests and tool calls into activities; outside a workflow the agent works as usual')
+                    ,@('`name="quote_agent"`', 'Activity names come from it, so it must not change between deploys')
+                    ,@('`class QuoteWorkflow(PydanticAIWorkflow)`', '`__pydantic_ai_agents__` registers the agent''s activities with the worker')
+                    ,@('`plugins=[PydanticAIPlugin()]`', 'Lets Temporal serialize Pydantic AI messages and results')
+                    ,@('`from pydantic_ai.models.anthropic import AnthropicModel`', 'Loads the Anthropic code before any workflow runs (see the table below)')
+                ) }
+                @{ t = 'callout'; kind = 'warn'; title = 'Durable execution is not free'; lines = @(
+                    'You run a Temporal server (or use Temporal Cloud) and workers, and every input and output must be serializable. Use it for long, expensive or side-effecting runs. For a chat answer of a few seconds, simply retry the request.'
+                ) }
+
+                @{ t = 'h2'; x = 'How to run this lesson' }
+                @{ t = 'code'; label = 'Terminal (PowerShell)'; x = @'
+# Once: install the Temporal Python SDK, and the Temporal CLI (see docs.temporal.io, "Temporal CLI")
+.venv\Scripts\Activate.ps1
+pip install temporalio
+
+# Terminal 1: a local Temporal server (web UI on http://localhost:8233)
+temporal server start-dev
+
+# Terminal 2: the worker; it dies at step 3, then run the same command again
+python course_code\s15_production\p237_durable_agent.py worker
+
+# Terminal 3: start the workflow and wait for the quote
+python course_code\s15_production\p237_durable_agent.py start
+'@ }
+                @{ t = 'table'; widths = @(4000, 5026); rows = @(
+                    ,@('If you see', 'Do this')
+                    ,@('`_DeadlockError: [TMPRL1101] Potential deadlock detected: workflow didn''t yield within 2 second(s).`', 'Slow imports inside the workflow sandbox: the Anthropic SDK was first imported during the run. Import it at the top of the file, as in the code.')
+                    ,@('`WorkflowAlreadyStartedError`', 'A workflow with the id `quote-volt-500` is still running, for example waiting for a dead worker. Start a worker, or use a new id.')
+                    ,@('The worker never dies the second time', 'By design: `crashed_once.flag` exists. Delete it to see the crash again.')
+                ) }
+
+                @{ t = 'callout'; kind = 'tip'; title = 'Try it yourself'; lines = @(
+                    '**1.** Open the Temporal web UI at http://localhost:8233 and find the history of `quote-volt-500`: every model request is there, with its input and output.'
+                    '**2.** Stop the Temporal server instead of the worker while a run is in progress. What happens with `start-dev` (in memory) and with `--db-filename temporal.db`?'
+                ) }
+                @{ t = 'h2'; x = 'Key takeaways' }
+                @{ t = 'bullets'; items = @(
+                    'A crash loses a normal agent run, and starting again costs every request again.'
+                    'With `TemporalDurability`, each model request and tool call is a recorded activity.'
+                    'A new worker continues the run; finished steps are not repeated.'
+                ) }
+            )
+        }
     )
 }
