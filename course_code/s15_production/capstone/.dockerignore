@@ -1,0 +1,5 @@
+.env
+__pycache__/
+*.db
+p248_tests.py
+p249_evals.py

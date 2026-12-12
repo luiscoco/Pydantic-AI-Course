@@ -1,0 +1,5 @@
+# What the chat app of Prompt #235 needs in the container (not the whole course environment)
+pydantic-ai-slim[anthropic]==2.78.0
+fastapi==0.167.0
+uvicorn==0.55.0
+python-dotenv==1.2.4
